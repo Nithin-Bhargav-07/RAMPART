@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rampart"
+version = "0.1.0"
+description = "Risk-Aware Monitoring and Protection for Adaptive Rollouts and Treatments"
+requires-python = ">=3.10,<4"
+dependencies = [
+    # Pinned to the verified release; SDK version and engine version are both
+    # fixed for reproducibility. See research/rampart_sdk_version_verification.md.
+    "flagsmith==6.5.0",
+    "flagsmith-flag-engine==11.1.2",
+    "prometheus-client>=0.14.0",
+    "pydantic>=2.0",
+    "sqlalchemy>=2.0",
+    "fastapi>=0.115.0",
+    "starlette>=0.38.0",
+    "uvicorn>=0.30.0",
+    "pydantic-settings>=2.0.0",
+    "bcrypt>=4.0.0",
+    "alembic>=1.13.0",
+    "psycopg2-binary>=2.9.0",
+    "httpx>=0.27.0",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.0",
+    "httpx>=0.27.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rampart", "app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-v", "--tb=short"]
+pythonpath = [".", "src"]
+
