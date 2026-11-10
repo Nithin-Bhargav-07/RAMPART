@@ -1,0 +1,183 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Shield, Lock, User, CheckCircle2, ArrowRight } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import {
+  Button,
+  Input,
+  ErrorBanner,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '../../components/ui';
+import { ApiClientError } from '../../api/client';
+
+export const SetupPage: React.FC = () => {
+  const { setup, setupRequired, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
+  const [username, setUsername] = useState('admin');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (setupRequired === false && !isAuthenticated) {
+      navigate('/login', { replace: true });
+    } else if (isAuthenticated) {
+      navigate('/app', { replace: true });
+    }
+  }, [setupRequired, isAuthenticated, navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+
+    const trimmedUsername = username.trim();
+    if (trimmedUsername.length < 3) {
+      setErrorMessage('Username must be at least 3 characters.');
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9_\-\.]+$/.test(trimmedUsername)) {
+      setErrorMessage('Username may only contain letters, numbers, underscores, hyphens, and dots.');
+      return;
+    }
+
+    if (password.length < 8) {
+      setErrorMessage('Password must be at least 8 characters long.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setErrorMessage('Passwords do not match.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await setup({
+        username: trimmedUsername,
+        password,
+      });
+      navigate('/app', { replace: true });
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setErrorMessage(err.message);
+      } else if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Failed to configure administrator account.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen w-full flex flex-col justify-center items-center p-4 bg-brand-ivory dark:bg-brand-slate-shell transition-colors">
+      <div className="w-full max-w-md space-y-6">
+        {/* Brand Header */}
+        <div className="flex flex-col items-center text-center space-y-2">
+          <Link to="/" className="inline-flex items-center gap-2.5 group">
+            <div className="h-11 w-11 rounded-xl bg-brand-teal flex items-center justify-center text-white shadow-md shadow-brand-teal/20 group-hover:bg-brand-teal-light transition-colors">
+              <Shield className="h-6 w-6" />
+            </div>
+            <span className="font-mono font-bold tracking-widest text-2xl text-stone-900 dark:text-stone-100">
+              RAMPART
+            </span>
+          </Link>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold uppercase bg-brand-teal-soft text-brand-teal dark:bg-teal-950/60 dark:text-teal-300 border border-brand-teal/30">
+            <CheckCircle2 className="h-3 w-3" /> Initial System Setup
+          </div>
+        </div>
+
+        {/* Setup Card */}
+        <Card className="shadow-lg border-stone-200/90 dark:border-brand-slate-border">
+          <CardHeader>
+            <CardTitle className="text-lg">Create Primary Administrator</CardTitle>
+            <CardDescription>
+              Configure the single operator account for this RAMPART instance.
+              This one-time setup establishes the root administrative session.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent>
+            {errorMessage && (
+              <ErrorBanner
+                title="Configuration error"
+                message={errorMessage}
+                onDismiss={() => setErrorMessage(null)}
+                className="mb-4"
+              />
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Input
+                label="Admin Username"
+                type="text"
+                autoComplete="username"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin"
+                helperText="Allowed: letters, numbers, _, -, ."
+                leftIcon={<User className="h-4 w-4" />}
+                disabled={isSubmitting}
+              />
+
+              <Input
+                label="Admin Password"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                helperText="Minimum 8 characters"
+                leftIcon={<Lock className="h-4 w-4" />}
+                disabled={isSubmitting}
+              />
+
+              <Input
+                label="Confirm Password"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="••••••••••••"
+                leftIcon={<Lock className="h-4 w-4" />}
+                disabled={isSubmitting}
+              />
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                className="w-full mt-2"
+                isLoading={isSubmitting}
+                rightIcon={<ArrowRight className="h-4 w-4" />}
+              >
+                Complete Setup & Launch Console
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Security Notice */}
+        <div className="text-center text-2xs text-stone-500 dark:text-stone-400 font-mono space-y-1">
+          <p>Single-Administrator Boundary • Passwords hashed with Argon2id</p>
+          <p>
+            <Link to="/" className="text-brand-teal hover:underline">
+              ← Return to landing page
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};

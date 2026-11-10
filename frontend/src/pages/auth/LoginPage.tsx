@@ -1,0 +1,143 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { Shield, Lock, User, ArrowRight } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { Button, Input, ErrorBanner, Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui';
+import { ApiClientError } from '../../api/client';
+
+export const LoginPage: React.FC = () => {
+  const { login, isAuthenticated, setupRequired } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/app';
+
+  useEffect(() => {
+    if (setupRequired) {
+      navigate('/setup', { replace: true });
+    } else if (isAuthenticated) {
+      navigate(from, { replace: true });
+    }
+  }, [isAuthenticated, setupRequired, navigate, from]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+
+    if (!username.trim() || !password) {
+      setErrorMessage('Please provide both username and password.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await login({ username: username.trim(), password });
+      navigate(from, { replace: true });
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setErrorMessage(err.message);
+      } else if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Failed to sign in. Please verify your credentials.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen w-full flex flex-col justify-center items-center p-4 bg-brand-ivory dark:bg-brand-slate-shell transition-colors">
+      <div className="w-full max-w-md space-y-6">
+        {/* Brand Header */}
+        <div className="flex flex-col items-center text-center space-y-2">
+          <Link to="/" className="inline-flex items-center gap-2.5 group">
+            <div className="h-11 w-11 rounded-xl bg-brand-teal flex items-center justify-center text-white shadow-md shadow-brand-teal/20 group-hover:bg-brand-teal-light transition-colors">
+              <Shield className="h-6 w-6" />
+            </div>
+            <span className="font-mono font-bold tracking-widest text-2xl text-stone-900 dark:text-stone-100">
+              RAMPART
+            </span>
+          </Link>
+          <p className="text-xs uppercase font-mono tracking-widest text-stone-500 dark:text-stone-400">
+            Autonomous Progressive Rollout Safety
+          </p>
+        </div>
+
+        {/* Login Card */}
+        <Card className="shadow-lg border-stone-200/90 dark:border-brand-slate-border">
+          <CardHeader>
+            <CardTitle className="text-lg">Operator Sign In</CardTitle>
+            <CardDescription>
+              Sign in with your configured administrator credentials.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent>
+            {errorMessage && (
+              <ErrorBanner
+                title="Authentication failed"
+                message={errorMessage}
+                onDismiss={() => setErrorMessage(null)}
+                className="mb-4"
+              />
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Input
+                label="Username"
+                type="text"
+                autoComplete="username"
+                autoFocus
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin"
+                leftIcon={<User className="h-4 w-4" />}
+                disabled={isSubmitting}
+              />
+
+              <Input
+                label="Password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                leftIcon={<Lock className="h-4 w-4" />}
+                disabled={isSubmitting}
+              />
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                className="w-full mt-2"
+                isLoading={isSubmitting}
+                rightIcon={<ArrowRight className="h-4 w-4" />}
+              >
+                Sign In
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Security Notice */}
+        <div className="text-center text-2xs text-stone-500 dark:text-stone-400 font-mono space-y-1">
+          <p>Single-Administrator Session • HttpOnly Cookies • CSRF Protected</p>
+          <p>
+            <Link to="/" className="text-brand-teal hover:underline">
+              ← Return to overview
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};

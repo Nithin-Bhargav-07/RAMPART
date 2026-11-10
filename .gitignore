@@ -56,6 +56,13 @@ dist/
 .eggs/
 wheels/
 
+# Node / Frontend dependencies & caches
+node_modules/
+.npm/
+.eslintcache
+.vite/
+*.tsbuildinfo
+
 # Logs and temporary files
 *.log
 *.pid
