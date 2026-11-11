@@ -14,6 +14,7 @@ from app.auth.models import AdminUser
 from app.database import get_db
 from app.investigations.db_models import InvestigationNoteRecord, InvestigationRecord
 from app.investigations.schemas import (
+    AssigneeResponse,
     CreateInvestigationNoteRequest,
     InvestigationNoteResponse,
     InvestigationResponse,
@@ -84,6 +85,36 @@ def _serialize_note(note: InvestigationNoteRecord) -> InvestigationNoteResponse:
         content=note.content,
         created_at=note.created_at,
     )
+
+
+@router.get(
+    "/assignees",
+    response_model=List[AssigneeResponse],
+    summary="List active operators and admins eligible for investigation assignment",
+)
+def list_eligible_assignees(
+    db: Session = Depends(get_db),
+    _user: AdminUser = Depends(require_operator),
+) -> List[AssigneeResponse]:
+    """Retrieve all active Admin and Operator accounts eligible for assignment."""
+    stmt = (
+        select(AdminUser)
+        .where(
+            AdminUser.is_active.is_(True),
+            AdminUser.role.in_(["ADMIN", "OPERATOR"]),
+        )
+        .order_by(AdminUser.username.asc())
+    )
+    users = db.execute(stmt).scalars().all()
+    return [
+        AssigneeResponse(
+            id=u.id,
+            username=u.username,
+            full_name=u.full_name,
+            role=u.role,
+        )
+        for u in users
+    ]
 
 
 @router.get(

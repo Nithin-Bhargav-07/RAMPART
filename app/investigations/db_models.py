@@ -147,3 +147,4 @@ class InvestigationNoteRecord(Base):
     # Relationships
     investigation = relationship("InvestigationRecord", back_populates="notes")
     author = relationship("AdminUser", foreign_keys=[author_id])
+

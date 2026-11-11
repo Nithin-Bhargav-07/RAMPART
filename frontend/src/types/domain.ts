@@ -31,6 +31,7 @@ export interface RolloutSummary {
   environment: string;
   experiment_id: string;
   snapshot_id?: string | null;
+  project_name?: string | null;
   status: string;
   is_experiment: boolean;
   rollout_type: string;
@@ -41,6 +42,9 @@ export interface RolloutSummary {
   last_gate_status?: string | null;
   last_guard_status?: string | null;
   last_guard_recommendation?: string | null;
+  evidence_quality?: string | null;
+  last_evaluated_at?: string | null;
+  consecutive_breaches?: number;
   created_at: string;
   updated_at: string;
 }
@@ -176,4 +180,105 @@ export interface UpdateInvestigationRequest {
   assignee_id?: number | null;
   resolution_reason?: string | null;
 }
+
+export interface AssigneeUser {
+  id: number;
+  username: string;
+  full_name?: string | null;
+  role: string;
+}
+
+export type MonitoringOverallStatus =
+  | 'BOTH_CONNECTED_HEALTHY'
+  | 'ONE_UNAVAILABLE'
+  | 'BOTH_UNAVAILABLE'
+  | 'DEGRADED';
+
+export interface MonitoringIntegrationHealth {
+  is_configured: boolean;
+  is_connected: boolean;
+  status: string;
+  target_info?: string | null;
+  last_activity_at?: string | null;
+  freshness_seconds?: number | null;
+  has_trusted_evidence: boolean;
+  last_error?: string | null;
+}
+
+export interface CommandCenterSummaryResponse {
+  active_rollouts_count: number;
+  needs_attention_count: number;
+  needs_attention_breakdown: Record<string, number>;
+  gate_assessments_24h_count: number;
+  gate_assessments_breakdown: Record<string, number>;
+  monitoring_status: string;
+  monitoring_label: string;
+  flagsmith_health: MonitoringIntegrationHealth;
+  prometheus_health: MonitoringIntegrationHealth;
+  last_refreshed_at: string;
+}
+
+export interface AttentionQueueMetricDetails {
+  metric_name: string;
+  observed_value?: number | null;
+  observed_value_formatted: string;
+  control_value?: number | null;
+  treatment_value?: number | null;
+  has_valid_comparison: boolean;
+  absolute_difference?: number | null;
+  relative_difference?: number | null;
+  sample_count_control?: number | null;
+  sample_count_treatment?: number | null;
+  window_start?: string | null;
+  window_end?: string | null;
+  configured_threshold?: number | null;
+  evidence_freshness_seconds?: number | null;
+  evidence_quality: string;
+  guard_recommendation: string;
+}
+
+export interface AttentionQueueItem {
+  rollout_id: string;
+  feature_name: string;
+  project_name?: string | null;
+  environment: string;
+  lifecycle_status: string;
+  guard_status: string;
+  investigation_status: string;
+  highest_severity: string;
+  main_metric: string;
+  observed_value?: number | null;
+  observed_value_formatted: string;
+  evidence_quality: string;
+  duration_sustained_breach?: string | null;
+  last_evaluated_at?: string | null;
+  assigned_operator?: string | null;
+  investigations: Investigation[];
+  metric_details?: AttentionQueueMetricDetails | null;
+}
+
+export interface CommandCenterActivityItem {
+  event_id: string;
+  event_type: string;
+  description: string;
+  feature_name?: string | null;
+  rollout_id?: string | null;
+  actor_username?: string | null;
+  timestamp: string;
+  evidence_kind: string;
+}
+
+export interface RecommendedActionItem {
+  id: string;
+  title: string;
+  reason: string;
+  target: string;
+  evidence: string;
+  action_type: string;
+  action_url: string;
+  action_label: string;
+  severity: string;
+  required_role: string;
+}
+
 

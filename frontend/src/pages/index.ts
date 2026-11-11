@@ -3,6 +3,7 @@ export * from './auth/LoginPage';
 export * from './auth/SetupPage';
 export * from './app/OverviewPage';
 export * from './app/RolloutsPage';
+export * from './app/RolloutDetailPage';
 export * from './app/GatePage';
 export * from './app/GuardPage';
 export * from './app/ChroniclePage';

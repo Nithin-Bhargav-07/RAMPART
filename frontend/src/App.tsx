@@ -9,6 +9,7 @@ import {
   SetupPage,
   OverviewPage,
   RolloutsPage,
+  RolloutDetailPage,
   GatePage,
   GuardPage,
   ChroniclePage,
@@ -33,6 +34,7 @@ export const App: React.FC = () => {
               <Route element={<AppShell />}>
                 <Route index element={<OverviewPage />} />
                 <Route path="rollouts" element={<RolloutsPage />} />
+                <Route path="rollouts/:rolloutId" element={<RolloutDetailPage />} />
                 <Route path="gate" element={<GatePage />} />
                 <Route path="guard" element={<GuardPage />} />
                 <Route path="chronicle" element={<ChroniclePage />} />

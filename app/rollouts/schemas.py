@@ -43,6 +43,10 @@ class RolloutResponse(BaseModel):
     last_gate_status: Optional[str] = None
     last_guard_status: Optional[str] = None
     last_guard_recommendation: Optional[str] = None
+    project_name: Optional[str] = None
+    evidence_quality: Optional[str] = None
+    last_evaluated_at: Optional[datetime] = None
+    consecutive_breaches: int = 0
     created_at: datetime
     updated_at: datetime
 

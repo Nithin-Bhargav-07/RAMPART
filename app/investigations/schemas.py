@@ -122,3 +122,15 @@ class InvestigationResponse(BaseModel):
     updated_at: datetime
     resolved_at: Optional[datetime] = None
     dismissed_at: Optional[datetime] = None
+
+
+class AssigneeResponse(BaseModel):
+    """User eligible for investigation assignment."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    full_name: Optional[str] = None
+    role: str
+

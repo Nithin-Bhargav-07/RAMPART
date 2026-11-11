@@ -170,3 +170,4 @@ def downgrade() -> None:
     op.drop_table("investigation_notes")
     op.drop_table("investigations")
     op.drop_table("rollout_lifecycle_transitions")
+

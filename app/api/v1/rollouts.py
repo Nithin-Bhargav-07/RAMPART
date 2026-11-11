@@ -25,7 +25,7 @@ from app.integrations.flagsmith.gate import GatePreparationError, GatePreparatio
 from app.integrations.flagsmith.models import FlagsmithConfigurationSnapshot
 from app.investigations.schemas import CreateInvestigationRequest, InvestigationResponse
 from app.investigations.service import InvestigationService
-from app.rollouts.db_models import RolloutRecord
+from app.rollouts.db_models import GuardStateRecord, RolloutRecord
 from app.rollouts.lifecycle import (
     RolloutLifecycleService,
     RolloutLifecycleTransitionRequest,
@@ -55,6 +55,35 @@ def _get_chronicle_repo(db: Session) -> ChronicleRepository:
     return ChronicleRepository(session_factory=factory)
 
 
+def _serialize_rollout(r: RolloutRecord, db: Session) -> RolloutResponse:
+    project_name = None
+    if r.snapshot_id:
+        snap = db.execute(
+            select(FlagsmithSnapshotRecord.project_name).where(
+                FlagsmithSnapshotRecord.snapshot_id == r.snapshot_id
+            )
+        ).scalar_one_or_none()
+        project_name = snap
+
+    assessment = r.last_guard_assessment or {}
+    evidence_quality = assessment.get("evidence_quality")
+    last_evaluated_at = assessment.get("window_end")
+
+    guard_state = db.execute(
+        select(GuardStateRecord).where(GuardStateRecord.rollout_id == r.rollout_id)
+    ).scalar_one_or_none()
+    consecutive_breaches = guard_state.consecutive_breaches if guard_state else 0
+    if not last_evaluated_at and guard_state:
+        last_evaluated_at = guard_state.last_evaluated_at
+
+    resp = RolloutResponse.model_validate(r)
+    resp.project_name = project_name
+    resp.evidence_quality = evidence_quality
+    resp.last_evaluated_at = last_evaluated_at
+    resp.consecutive_breaches = consecutive_breaches
+    return resp
+
+
 @router.get(
     "/",
     response_model=List[RolloutResponse],
@@ -77,7 +106,7 @@ def list_rollouts(
 
     stmt = stmt.order_by(RolloutRecord.created_at.desc())
     records = db.execute(stmt).scalars().all()
-    return [RolloutResponse.model_validate(r) for r in records]
+    return [_serialize_rollout(r, db) for r in records]
 
 
 @router.post(
@@ -194,7 +223,7 @@ def create_rollout(
     except Exception as exc:
         logger.error("Failed to append ROLLOUT_CREATED event to Chronicle: %s", exc)
 
-    return RolloutResponse.model_validate(record)
+    return _serialize_rollout(record, db)
 
 
 @router.get(
@@ -216,7 +245,7 @@ def get_rollout(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Rollout '{rollout_id}' not found.",
         )
-    return RolloutResponse.model_validate(record)
+    return _serialize_rollout(record, db)
 
 
 @router.post(
