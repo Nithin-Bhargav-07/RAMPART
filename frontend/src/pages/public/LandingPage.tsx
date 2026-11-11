@@ -112,12 +112,12 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-brand-slate-shell text-stone-100 flex flex-col font-sans selection:bg-brand-teal/30 selection:text-teal-200">
+    <div className="min-h-screen bg-brand-ivory text-stone-900 dark:bg-brand-slate-shell dark:text-stone-100 flex flex-col font-sans selection:bg-brand-teal/30 selection:text-teal-900 dark:selection:text-teal-200 transition-colors duration-200">
       {/* =========================================================================
           SECTION A: NAVIGATION
-          Dark frosted-glass header with anchor links, theme toggle, and auth actions
+          Frosted-glass header with anchor links, theme toggle, and auth actions
       ========================================================================= */}
-      <header className="sticky top-0 z-50 w-full border-b border-brand-slate-border bg-brand-slate-shell/95 backdrop-blur-md">
+      <header className="sticky top-0 z-50 w-full border-b border-stone-200/90 bg-white/95 dark:border-brand-slate-border dark:bg-brand-slate-shell/95 backdrop-blur-md transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           {/* Logo & Product Identity */}
           <div className="flex items-center">
@@ -131,11 +131,11 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-stone-300" aria-label="Main Navigation">
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-stone-600 dark:text-stone-300" aria-label="Main Navigation">
             <button
               type="button"
               onClick={() => scrollToSection('workflow')}
-              className="group relative py-1 text-sm font-medium text-stone-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-brand-slate-shell rounded"
+              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Workflow
               <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
@@ -143,7 +143,7 @@ export const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollToSection('visibility')}
-              className="group relative py-1 text-sm font-medium text-stone-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-brand-slate-shell rounded"
+              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Visibility
               <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
@@ -151,7 +151,7 @@ export const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollToSection('capabilities')}
-              className="group relative py-1 text-sm font-medium text-stone-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-brand-slate-shell rounded"
+              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Capabilities
               <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
@@ -159,7 +159,7 @@ export const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollToSection('architecture')}
-              className="group relative py-1 text-sm font-medium text-stone-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-brand-slate-shell rounded"
+              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Architecture & Trust
               <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
@@ -172,10 +172,10 @@ export const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg border border-brand-slate-border text-stone-400 hover:text-white hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+              className="p-2 rounded-lg border border-stone-300 dark:border-brand-slate-border text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
               aria-label="Toggle theme"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-stone-300" />}
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-stone-600" />}
             </button>
 
             {/* Authentication Entry Actions */}
@@ -185,7 +185,7 @@ export const LandingPage: React.FC = () => {
                   variant="ghost"
                   size="sm"
                   onClick={() => navigate('/login')}
-                  className="text-stone-300 hover:text-white"
+                  className="text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white"
                 >
                   Sign In
                 </Button>
@@ -225,15 +225,15 @@ export const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg border border-brand-slate-border text-stone-400"
+              className="p-2 rounded-lg border border-stone-300 dark:border-brand-slate-border text-stone-600 dark:text-stone-400"
               aria-label="Toggle theme"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-stone-600" />}
             </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="p-2 rounded-lg border border-brand-slate-border text-stone-300 hover:text-white"
+              className="p-2 rounded-lg border border-stone-300 dark:border-brand-slate-border text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white"
               aria-label="Toggle menu"
               aria-expanded={mobileMenuOpen}
             >
@@ -244,15 +244,15 @@ export const LandingPage: React.FC = () => {
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-brand-slate-border bg-brand-slate p-6 space-y-4 animate-in slide-in-from-top-4">
-            <nav className="flex flex-col space-y-2 text-sm font-medium text-stone-300">
+          <div className="md:hidden border-t border-stone-200 bg-stone-50 dark:border-brand-slate-border dark:bg-brand-slate p-6 space-y-4 animate-in slide-in-from-top-4">
+            <nav className="flex flex-col space-y-2 text-sm font-medium text-stone-700 dark:text-stone-300">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   scrollToSection('workflow');
                 }}
-                className="text-left py-2 px-1 hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
+                className="text-left py-2 px-1 hover:text-brand-teal dark:hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
               >
                 Workflow
               </button>
@@ -262,7 +262,7 @@ export const LandingPage: React.FC = () => {
                   setMobileMenuOpen(false);
                   scrollToSection('visibility');
                 }}
-                className="text-left py-2 px-1 hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
+                className="text-left py-2 px-1 hover:text-brand-teal dark:hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
               >
                 Visibility
               </button>
@@ -272,7 +272,7 @@ export const LandingPage: React.FC = () => {
                   setMobileMenuOpen(false);
                   scrollToSection('capabilities');
                 }}
-                className="text-left py-2 px-1 hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
+                className="text-left py-2 px-1 hover:text-brand-teal dark:hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
               >
                 Capabilities
               </button>
@@ -282,13 +282,13 @@ export const LandingPage: React.FC = () => {
                   setMobileMenuOpen(false);
                   scrollToSection('architecture');
                 }}
-                className="text-left py-2 px-1 hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
+                className="text-left py-2 px-1 hover:text-brand-teal dark:hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
               >
                 Architecture & Trust
               </button>
             </nav>
 
-            <div className="pt-4 border-t border-brand-slate-border flex flex-col gap-2.5">
+            <div className="pt-4 border-t border-stone-200 dark:border-brand-slate-border flex flex-col gap-2.5">
               {setupRequired ? (
                 <>
                   <Button
@@ -332,15 +332,15 @@ export const LandingPage: React.FC = () => {
       </header>
 
       {/* =========================================================================
-          SECTION B: HERO SECTION (Dark Section)
+          SECTION B: HERO SECTION
           Positioning: "Deploy with confidence. Know what happens next."
       ========================================================================= */}
-      <section className="relative w-full pt-14 pb-16 md:pt-20 md:pb-24 border-b border-brand-slate-border bg-brand-slate-shell overflow-hidden">
+      <section className="relative w-full pt-14 pb-16 md:pt-20 md:pb-24 border-b border-stone-200/90 dark:border-brand-slate-border bg-brand-ivory dark:bg-brand-slate-shell overflow-hidden transition-colors duration-200">
         {/* Restrained architectural grid */}
         <div
-          className="absolute inset-0 opacity-20 pointer-events-none"
+          className="absolute inset-0 pointer-events-none opacity-40 dark:opacity-20 text-stone-400 dark:text-slate-700"
           style={{
-            backgroundImage: `linear-gradient(to right, #243344 1px, transparent 1px), linear-gradient(to bottom, #243344 1px, transparent 1px)`,
+            backgroundImage: `linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)`,
             backgroundSize: '48px 48px',
             maskImage: 'radial-gradient(ellipse 75% 65% at 50% 30%, #000 60%, transparent 100%)',
             WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 30%, #000 60%, transparent 100%)',
@@ -350,19 +350,19 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-6 relative z-10">
           <div className="flex flex-col items-start text-left max-w-3xl">
             {/* Eyebrow Pill */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded text-2xs font-mono font-medium tracking-wider uppercase bg-brand-teal/10 text-teal-300 border border-brand-teal/30 mb-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded text-2xs font-mono font-medium tracking-wider uppercase bg-teal-50 text-teal-800 border border-teal-200 dark:bg-brand-teal/10 dark:text-teal-300 dark:border-brand-teal/30 mb-6 transition-colors">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-teal animate-pulse" />
               <span>Deterministic Rollout Safety Infrastructure</span>
             </div>
 
             {/* Restrained Headline */}
-            <h1 className="font-display tracking-tight text-3xl sm:text-5xl md:text-6xl font-medium sm:font-semibold text-brand-ivory leading-[1.08] max-w-2xl mb-5">
+            <h1 className="font-display tracking-tight text-3xl sm:text-5xl md:text-6xl font-medium sm:font-semibold text-stone-900 dark:text-brand-ivory leading-[1.08] max-w-2xl mb-5 transition-colors">
               Deploy with confidence.{' '}
-              <span className="text-teal-400">Know what happens next.</span>
+              <span className="text-brand-teal dark:text-teal-400">Know what happens next.</span>
             </h1>
 
             {/* Supporting Subtitle */}
-            <p className="text-base sm:text-lg text-stone-300 max-w-2xl leading-relaxed font-sans font-normal mb-8">
+            <p className="text-base sm:text-lg text-stone-600 dark:text-stone-300 max-w-2xl leading-relaxed font-sans font-normal mb-8 transition-colors">
               A safety and evidence layer for feature rollouts. Validate configurations,
               monitor production behaviour and understand every operational decision.
             </p>
@@ -381,31 +381,31 @@ export const LandingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => scrollToSection('workflow')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-brand-slate-border text-sm font-medium text-stone-300 hover:text-white hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-stone-300 dark:border-brand-slate-border text-sm font-medium text-stone-700 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-300 dark:hover:text-white dark:hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
               >
                 Explore Safety Lifecycle
-                <ChevronRight className="h-4 w-4 text-stone-400" />
+                <ChevronRight className="h-4 w-4 text-stone-400 dark:text-stone-500" />
               </button>
             </div>
           </div>
 
           {/* Product Interface Preview: Real Rollout & Decision Terminal */}
-          <div className="mt-10 sm:mt-12 max-w-5xl mx-auto rounded-xl border border-brand-slate-border bg-brand-slate-card shadow-2xl overflow-hidden">
+          <div className="mt-10 sm:mt-12 max-w-5xl mx-auto rounded-xl border border-stone-200/90 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-xl dark:shadow-2xl overflow-hidden transition-colors">
             {/* Terminal Window Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-brand-slate-border bg-brand-slate text-xs font-mono">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-stone-200/90 dark:border-brand-slate-border bg-stone-100/90 dark:bg-brand-slate text-xs font-mono transition-colors">
               <div className="flex items-center gap-2">
                 <div className="h-3 w-3 rounded-full bg-rose-500/80" />
                 <div className="h-3 w-3 rounded-full bg-amber-500/80" />
                 <div className="h-3 w-3 rounded-full bg-emerald-500/80" />
-                <span className="ml-2 text-stone-400 text-2xs truncate">
+                <span className="ml-2 text-stone-500 dark:text-stone-400 text-2xs truncate">
                   rampart-console // production-us-east // rollout-8f4a
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800 text-3xs font-semibold">
+                <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 text-3xs font-semibold">
                   GATE: READY (6/6 SCENARIOS PASS)
                 </span>
-                <span className="px-2 py-0.5 rounded bg-blue-950/60 text-blue-300 border border-blue-800 text-3xs font-semibold">
+                <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 text-3xs font-semibold">
                   GUARD: CONTINUE
                 </span>
               </div>
@@ -417,63 +417,63 @@ export const LandingPage: React.FC = () => {
               <div className="lg:col-span-7 space-y-4">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-3xs uppercase tracking-wider text-stone-400 font-semibold">
+                    <span className="text-3xs uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
                       Target Feature Flag
                     </span>
-                    <h3 className="text-sm font-bold text-white mt-0.5 flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-white mt-0.5 flex items-center gap-2">
                       checkout_v2_express_payment
                       <Badge variant="teal" size="sm">CANARY (25%)</Badge>
                     </h3>
                   </div>
-                  <span className="text-3xs text-stone-400">
-                    Snap: <code className="text-teal-300">snap-9a4f21b7</code>
+                  <span className="text-3xs text-stone-500 dark:text-stone-400">
+                    Snap: <code className="text-brand-teal dark:text-teal-300 font-bold">snap-9a4f21b7</code>
                   </span>
                 </div>
 
                 {/* Variant Allocation Visual Bar */}
                 <div className="space-y-1.5 pt-1">
-                  <div className="flex justify-between text-2xs text-stone-300">
+                  <div className="flex justify-between text-2xs text-stone-600 dark:text-stone-300">
                     <span>Control (Baseline): 75.0%</span>
                     <span>Treatment (Canary): 25.0%</span>
                   </div>
-                  <div className="h-3 w-full rounded bg-brand-slate overflow-hidden flex border border-brand-slate-border">
-                    <div style={{ width: '75%' }} className="bg-stone-600" />
+                  <div className="h-3 w-full rounded bg-stone-200 dark:bg-brand-slate overflow-hidden flex border border-stone-300 dark:border-brand-slate-border">
+                    <div style={{ width: '75%' }} className="bg-stone-400 dark:bg-stone-600" />
                     <div style={{ width: '25%' }} className="bg-brand-teal" />
                   </div>
                 </div>
 
                 {/* Gate Pre-Validation Failure Scenarios */}
-                <div className="p-3.5 rounded-lg bg-brand-slate/80 border border-brand-slate-border space-y-2 text-2xs">
-                  <div className="flex items-center justify-between text-stone-300 font-semibold border-b border-brand-slate-border pb-1.5">
+                <div className="p-3.5 rounded-lg bg-stone-50 dark:bg-brand-slate/80 border border-stone-200 dark:border-brand-slate-border space-y-2 text-2xs transition-colors">
+                  <div className="flex items-center justify-between text-stone-800 dark:text-stone-300 font-semibold border-b border-stone-200 dark:border-brand-slate-border pb-1.5">
                     <span className="flex items-center gap-1.5">
                       <ShieldCheck className="h-3.5 w-3.5 text-brand-teal" />
                       Gate Pre-Rollout Failure Scenarios
                     </span>
-                    <span className="text-emerald-400 font-bold">ALL 6 PASS</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">ALL 6 PASS</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-stone-400">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-stone-600 dark:text-stone-400">
                     <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-400" />
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                       <span>Normal Conditions: HEALTHY</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-400" />
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                       <span>Error Spike: AT_RISK Catch</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-400" />
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                       <span>Latency Spike: CRITICAL Catch</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-400" />
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                       <span>Low Traffic: Evidence Check</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-400" />
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                       <span>Stale Metrics: Lag Detected</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-400" />
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                       <span>Missing Telemetry: Gap Caught</span>
                     </div>
                   </div>
@@ -481,53 +481,53 @@ export const LandingPage: React.FC = () => {
               </div>
 
               {/* Right Column: Live Guard Telemetry & Prescriptive Action (5 cols) */}
-              <div className="lg:col-span-5 p-4 rounded-lg bg-brand-slate border border-brand-slate-border flex flex-col justify-between">
+              <div className="lg:col-span-5 p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border flex flex-col justify-between transition-colors">
                 <div>
                   <div className="flex items-center justify-between text-2xs mb-2">
-                    <span className="text-stone-400 font-semibold uppercase tracking-wider">
+                    <span className="text-stone-500 dark:text-stone-400 font-semibold uppercase tracking-wider">
                       Guard Telemetry Window
                     </span>
-                    <span className="text-stone-500">5m sliding window</span>
+                    <span className="text-stone-500 font-normal">5m sliding window</span>
                   </div>
 
                   {/* Telemetry Metric Comparison */}
                   <div className="space-y-2 text-2xs mb-4">
-                    <div className="flex justify-between items-center p-2 rounded bg-brand-slate-shell/80 border border-brand-slate-border">
-                      <span className="text-stone-300">P95 Latency</span>
-                      <span className="text-white font-bold">142ms <span className="text-stone-500 font-normal">(Threshold: 200ms)</span></span>
+                    <div className="flex justify-between items-center p-2 rounded bg-white dark:bg-brand-slate-shell/80 border border-stone-200 dark:border-brand-slate-border">
+                      <span className="text-stone-600 dark:text-stone-300">P95 Latency</span>
+                      <span className="text-stone-900 dark:text-white font-bold">142ms <span className="text-stone-400 dark:text-stone-500 font-normal">(Threshold: 200ms)</span></span>
                     </div>
-                    <div className="flex justify-between items-center p-2 rounded bg-brand-slate-shell/80 border border-brand-slate-border">
-                      <span className="text-stone-300">Error Rate</span>
-                      <span className="text-emerald-400 font-bold">0.012% <span className="text-stone-500 font-normal">(Threshold: 0.050%)</span></span>
+                    <div className="flex justify-between items-center p-2 rounded bg-white dark:bg-brand-slate-shell/80 border border-stone-200 dark:border-brand-slate-border">
+                      <span className="text-stone-600 dark:text-stone-300">Error Rate</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">0.012% <span className="text-stone-400 dark:text-stone-500 font-normal">(Threshold: 0.050%)</span></span>
                     </div>
                   </div>
 
                   {/* Prescriptive Recommendation Card */}
-                  <div className="p-3 rounded-lg bg-emerald-950/40 border border-emerald-800 text-emerald-300 text-2xs space-y-1">
+                  <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-2xs space-y-1 transition-colors">
                     <div className="font-bold flex items-center justify-between">
-                      <span className="flex items-center gap-1">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                      <span className="flex items-center gap-1 text-emerald-800 dark:text-emerald-300">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                         RECOMMENDATION: CONTINUE
                       </span>
-                      <span className="text-3xs text-emerald-300 font-mono">EVIDENCE: SUFFICIENT</span>
+                      <span className="text-3xs text-emerald-700 dark:text-emerald-300 font-mono font-semibold">EVIDENCE: SUFFICIENT</span>
                     </div>
-                    <p className="text-stone-300 text-3xs font-sans leading-tight">
+                    <p className="text-stone-600 dark:text-stone-300 text-3xs font-sans leading-tight">
                       Metrics stable across 2 consecutive 5-minute sampling windows. Ready for operator promotion.
                     </p>
                   </div>
                 </div>
 
                 {/* Chronicle SHA-256 Stamp */}
-                <div className="mt-3 pt-2 border-t border-brand-slate-border flex items-center justify-between text-3xs text-stone-500 font-mono">
+                <div className="mt-3 pt-2 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-3xs text-stone-500 font-mono">
                   <span>Hash Chain Verified (SHA-256)</span>
-                  <span className="text-teal-400/80">8f4a10c...3d9e</span>
+                  <span className="text-brand-teal dark:text-teal-400 font-semibold">8f4a10c...3d9e</span>
                 </div>
               </div>
             </div>
 
             {/* Interface Banner Caption */}
-            <div className="px-4 py-2 border-t border-brand-slate-border bg-brand-slate-shell/60 text-center text-3xs font-mono text-stone-400">
-              <span className="px-2 py-0.5 rounded bg-brand-slate-border/50 text-stone-300">
+            <div className="px-4 py-2 border-t border-stone-200/90 dark:border-brand-slate-border bg-stone-100/70 dark:bg-brand-slate-shell/60 text-center text-3xs font-mono text-stone-500 dark:text-stone-400">
+              <span className="px-2 py-0.5 rounded bg-stone-200/80 dark:bg-brand-slate-border/50 text-stone-700 dark:text-stone-300">
                 ILLUSTRATIVE PRODUCT PREVIEW • DEMONSTRATION DATA
               </span>
             </div>
@@ -536,66 +536,66 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          SECTION C: METRICS & INTEGRATION STRIP (Light Section)
-          Alternating contrast section inspired by bem's "Running in production today."
+          SECTION C: METRICS & INTEGRATION STRIP
+          Alternating contrast section
       ========================================================================= */}
-      <section className="w-full py-16 bg-brand-ivory text-stone-900 border-b border-stone-200">
+      <section className="w-full py-16 bg-white dark:bg-brand-slate/60 text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400">
               Pre-Rollout & Operational Telemetry
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 mt-1 font-sans">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
               Rigorous safety checks built into the engine.
             </h2>
           </div>
 
           {/* Big Editorial Metric Numbers */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center pb-12 border-b border-stone-200">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center pb-12 border-b border-stone-200 dark:border-brand-slate-border">
             <div>
-              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 font-sans tracking-tight">
+              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
                 6
               </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal mt-1 font-mono">
+              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400 mt-1 font-mono">
                 Pre-Rollout Scenarios
               </div>
-              <p className="text-xs text-stone-600 mt-1 max-w-xs mx-auto leading-relaxed">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
                 Deterministic failure simulations evaluated through Guard before an operator proceeds.
               </p>
             </div>
 
             <div>
-              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 font-sans tracking-tight">
+              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
                 100%
               </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal mt-1 font-mono">
+              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400 mt-1 font-mono">
                 Read-Only Adapter
               </div>
-              <p className="text-xs text-stone-600 mt-1 max-w-xs mx-auto leading-relaxed">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
                 Zero remote flag mutations. RAMPART never alters live Flagsmith state.
               </p>
             </div>
 
             <div>
-              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 font-sans tracking-tight">
+              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
                 SHA-256
               </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal mt-1 font-mono">
+              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400 mt-1 font-mono">
                 Hash Chaining
               </div>
-              <p className="text-xs text-stone-600 mt-1 max-w-xs mx-auto leading-relaxed">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
                 Every snapshot, Gate assessment, and Guard recommendation is cryptographically chained.
               </p>
             </div>
 
             <div>
-              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 font-sans tracking-tight">
+              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
                 0ms
               </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal mt-1 font-mono">
+              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400 mt-1 font-mono">
                 User Path Overhead
               </div>
-              <p className="text-xs text-stone-600 mt-1 max-w-xs mx-auto leading-relaxed">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
                 Out-of-band evaluation prevents any latency penalty on end-user traffic.
               </p>
             </div>
@@ -603,23 +603,23 @@ export const LandingPage: React.FC = () => {
 
           {/* Integration Ecosystem Badges */}
           <div className="pt-10 flex flex-wrap items-center justify-center gap-8 text-stone-500 font-mono text-xs">
-            <span className="text-stone-400 font-semibold uppercase tracking-wider text-2xs">
+            <span className="text-stone-500 dark:text-stone-400 font-semibold uppercase tracking-wider text-2xs">
               Directly Integrates With:
             </span>
-            <div className="flex items-center gap-2 text-stone-800 font-semibold">
-              <Cpu className="h-4 w-4 text-brand-teal" />
+            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold">
+              <Cpu className="h-4 w-4 text-brand-teal dark:text-teal-400" />
               <span>Flagsmith Management API</span>
             </div>
-            <div className="flex items-center gap-2 text-stone-800 font-semibold">
-              <Activity className="h-4 w-4 text-brand-blue" />
+            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold">
+              <Activity className="h-4 w-4 text-brand-blue dark:text-blue-400" />
               <span>Prometheus Observability</span>
             </div>
-            <div className="flex items-center gap-2 text-stone-800 font-semibold">
-              <Database className="h-4 w-4 text-stone-700" />
+            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold">
+              <Database className="h-4 w-4 text-stone-700 dark:text-stone-400" />
               <span>PostgreSQL ACID Store</span>
             </div>
-            <div className="flex items-center gap-2 text-stone-800 font-semibold">
-              <Server className="h-4 w-4 text-emerald-700" />
+            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold">
+              <Server className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
               <span>FastAPI ASGI Core</span>
             </div>
           </div>
@@ -627,78 +627,78 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          SECTION D: ARCHITECTURAL PILLARS (Dark Section)
+          SECTION D: ARCHITECTURAL PILLARS
           "Composable. Predictable. Trustworthy."
       ========================================================================= */}
-      <section className="w-full py-20 bg-brand-slate text-stone-100 border-b border-brand-slate-border">
+      <section className="w-full py-20 bg-stone-100/70 dark:bg-brand-slate text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white font-sans">
+            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white font-sans">
               Composable. Predictable. Trustworthy.
             </h2>
-            <p className="mt-4 text-stone-300 text-base leading-relaxed font-light">
+            <p className="mt-4 text-stone-600 dark:text-stone-300 text-base leading-relaxed font-light">
               Designed as independent, testable Unix-philosophy components that combine into an autonomous rollout control loop.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Pillar 1: Gate */}
-            <div className="p-7 rounded-xl border border-brand-slate-border bg-brand-slate-card hover:border-brand-teal/50 transition-colors flex flex-col justify-between">
+            <div className="p-7 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card hover:border-brand-teal/50 shadow-xs transition-colors flex flex-col justify-between">
               <div>
-                <div className="h-10 w-10 rounded-lg bg-teal-950/60 border border-brand-teal/30 text-teal-400 flex items-center justify-center mb-5">
+                <div className="h-10 w-10 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-brand-teal/30 text-brand-teal dark:text-teal-400 flex items-center justify-center mb-5">
                   <Scale className="h-5 w-5" />
                 </div>
-                <h3 className="text-xl font-bold text-white mb-2 font-sans">
+                <h3 className="text-xl font-bold text-stone-900 dark:text-white mb-2 font-sans">
                   Gate: Pre-Rollout Simulation
                 </h3>
-                <p className="text-xs text-stone-300 leading-relaxed font-light">
+                <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-light">
                   A deterministic scenario evaluation engine. Tests proposed rollout configurations against 6 simulated failure conditions
                   (error spikes, latency regressions, traffic dips, stale metrics, missing telemetry, and nominal baseline) to assess
                   operator readiness before release.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-brand-slate-border flex items-center justify-between text-2xs font-mono text-teal-300">
+              <div className="mt-6 pt-4 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-2xs font-mono text-brand-teal dark:text-teal-300">
                 <span>Readiness Assessment</span>
                 <span className="font-bold">READY / WARNING / BLOCKED</span>
               </div>
             </div>
 
             {/* Pillar 2: Guard */}
-            <div className="p-7 rounded-xl border border-brand-slate-border bg-brand-slate-card hover:border-brand-blue/50 transition-colors flex flex-col justify-between">
+            <div className="p-7 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card hover:border-brand-blue/50 shadow-xs transition-colors flex flex-col justify-between">
               <div>
-                <div className="h-10 w-10 rounded-lg bg-blue-950/60 border border-brand-blue/30 text-blue-400 flex items-center justify-center mb-5">
+                <div className="h-10 w-10 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-brand-blue/30 text-brand-blue dark:text-blue-400 flex items-center justify-center mb-5">
                   <Activity className="h-5 w-5" />
                 </div>
-                <h3 className="text-xl font-bold text-white mb-2 font-sans">
+                <h3 className="text-xl font-bold text-stone-900 dark:text-white mb-2 font-sans">
                   Guard: Telemetry Risk
                 </h3>
-                <p className="text-xs text-stone-300 leading-relaxed font-light">
+                <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-light">
                   Continuous operational telemetry monitoring. Evaluates live Prometheus PromQL metrics with
                   hysteresis dampening, cooldown timers, and consecutive-window requirements to eliminate alert
                   oscillation and premature rollbacks.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-brand-slate-border flex items-center justify-between text-2xs font-mono text-blue-300">
+              <div className="mt-6 pt-4 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-2xs font-mono text-brand-blue dark:text-blue-300">
                 <span>Operator Guidance</span>
                 <span className="font-bold">CONTINUE / INVESTIGATE / PAUSE / ROLLBACK</span>
               </div>
             </div>
 
             {/* Pillar 3: Chronicle */}
-            <div className="p-7 rounded-xl border border-brand-slate-border bg-brand-slate-card hover:border-stone-500/50 transition-colors flex flex-col justify-between">
+            <div className="p-7 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card hover:border-stone-400 dark:hover:border-stone-500/50 shadow-xs transition-colors flex flex-col justify-between">
               <div>
-                <div className="h-10 w-10 rounded-lg bg-stone-800 border border-stone-700 text-stone-300 flex items-center justify-center mb-5">
+                <div className="h-10 w-10 rounded-lg bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 flex items-center justify-center mb-5">
                   <Hash className="h-5 w-5" />
                 </div>
-                <h3 className="text-xl font-bold text-white mb-2 font-sans">
+                <h3 className="text-xl font-bold text-stone-900 dark:text-white mb-2 font-sans">
                   Chronicle: Tamper-Evident History
                 </h3>
-                <p className="text-xs text-stone-300 leading-relaxed font-light">
+                <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-light">
                   An append-only event ledger. Every configuration snapshot, Gate assessment, and Guard recommendation is recorded in
                   sequence and linked via SHA-256 hash chaining, enabling post-incident verification of historical operational state.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-brand-slate-border flex items-center justify-between text-2xs font-mono text-stone-300">
+              <div className="mt-6 pt-4 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-2xs font-mono text-stone-700 dark:text-stone-300">
                 <span>Tamper-Evident Chain</span>
                 <span className="font-bold">SHA-256 CHAINED</span>
               </div>
@@ -708,19 +708,19 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          SECTION E: PRODUCT IN ACTION (Light Section)
+          SECTION E: PRODUCT IN ACTION (Workflow)
           Horizontal connected workflow: Gate -> Guard -> Chronicle
       ========================================================================= */}
-      <section id="workflow" className="w-full py-20 bg-brand-ivory text-stone-900 border-b border-stone-200 scroll-mt-16">
+      <section id="workflow" className="w-full py-20 bg-white dark:bg-brand-slate-shell text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400">
               Product in Action
             </span>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 mt-1 font-sans">
+            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
               How RAMPART secures your rollout lifecycle.
             </h2>
-            <p className="mt-3 text-stone-600 text-base leading-relaxed">
+            <p className="mt-3 text-stone-600 dark:text-stone-400 text-base leading-relaxed">
               A connected workflow spanning pre-flight failure simulation, real-time telemetry observation with hysteresis,
               and tamper-evident evidence recording.
             </p>
@@ -760,27 +760,27 @@ export const LandingPage: React.FC = () => {
                 onKeyDown={(e) => handleWorkflowKeyDown(e, idx)}
                 className={`p-5 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal ${
                   activeWorkflowStep === idx
-                    ? 'bg-white border-brand-teal shadow-md ring-1 ring-brand-teal'
-                    : 'bg-stone-50/70 border-stone-200/90 hover:bg-white text-stone-600'
+                    ? 'bg-brand-ivory dark:bg-brand-slate-card border-brand-teal shadow-md ring-1 ring-brand-teal'
+                    : 'bg-stone-50/80 dark:bg-brand-slate/40 border-stone-200/90 dark:border-brand-slate-border hover:bg-stone-100/70 dark:hover:bg-brand-slate-card/60 text-stone-600 dark:text-stone-400'
                 }`}
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono font-bold text-brand-teal">
+                  <span className="text-xs font-mono font-bold text-brand-teal dark:text-teal-400">
                     STEP {item.step}
                   </span>
-                  <span className="text-3xs font-mono px-2 py-0.5 rounded bg-stone-200/80 text-stone-700 font-semibold">
+                  <span className="text-3xs font-mono px-2 py-0.5 rounded bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-semibold">
                     {item.tag}
                   </span>
                 </div>
-                <h4 className="text-sm font-bold text-stone-900 font-sans">{item.title}</h4>
-                <p className="text-xs text-stone-600 mt-1 leading-relaxed">{item.desc}</p>
+                <h4 className="text-sm font-bold text-stone-900 dark:text-white font-sans">{item.title}</h4>
+                <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">{item.desc}</p>
               </button>
             ))}
           </div>
 
           {/* Active Step Deep-Dive Showcase Box with ARIA Tabpanel */}
           <div
-            className="rounded-xl border border-stone-200 bg-white p-6 sm:p-8 shadow-sm overflow-hidden"
+            className="rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/50 dark:bg-brand-slate-card/80 p-6 sm:p-8 shadow-xs dark:shadow-xl overflow-hidden transition-colors"
             role="tabpanel"
             id={`workflow-panel-${activeWorkflowStep}`}
             aria-labelledby={`workflow-tab-${activeWorkflowStep}`}
@@ -789,31 +789,31 @@ export const LandingPage: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-6 space-y-4">
                   <Badge variant="teal">STAGE 1: GATE PRE-ROLLOUT VALIDATION</Badge>
-                  <h3 className="text-2xl font-bold text-stone-900 font-sans">
+                  <h3 className="text-2xl font-bold text-stone-900 dark:text-white font-sans">
                     Evaluate failure scenarios before advancing a rollout.
                   </h3>
-                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
                     Gate inspects proposed rollout configurations (validating variant percentages and Prometheus label safety) and
                     runs 6 deterministic failure simulations through the Guard engine. It produces an evidence-backed assessment
                     (READY, WARNING, or BLOCKED) so operators can verify that alert thresholds and recovery logic behave as expected
                     before manual traffic changes are published in Flagsmith.
                   </p>
-                  <ul className="space-y-2 text-xs text-stone-700 font-mono">
+                  <ul className="space-y-2 text-xs text-stone-700 dark:text-stone-300 font-mono">
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
                       Static configuration checks (non-negative weights, distinct variants)
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
                       6 simulated failure conditions tested through real Guard logic
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
                       Readiness assessment informs operator decisions without mutating Flagsmith
                     </li>
                   </ul>
                 </div>
-                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 overflow-hidden">
+                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 dark:bg-brand-slate-shell text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 dark:border-brand-slate-border overflow-hidden">
                   <div className="text-stone-400">// Gate Pre-Rollout Scenario Output</div>
                   <div className="text-emerald-400 font-bold">&gt; EVALUATING SNAPSHOT: snap-7c3a09</div>
                   <div className="text-stone-300">✓ Scenario 1 (Normal Rollout): HEALTHY baseline confirmed [PASSED]</div>
@@ -822,7 +822,7 @@ export const LandingPage: React.FC = () => {
                   <div className="text-stone-300">✓ Scenario 4 (Insufficient Traffic): Catches INSUFFICIENT_EVIDENCE [PASSED]</div>
                   <div className="text-stone-300">✓ Scenario 5 (Stale Metrics): Telemetry lag detected [PASSED]</div>
                   <div className="text-stone-300">✓ Scenario 6 (Missing Monitoring): Telemetry omission caught [PASSED]</div>
-                  <div className="mt-2 pt-2 border-t border-stone-800 text-emerald-300 font-bold">
+                  <div className="mt-2 pt-2 border-t border-stone-800 dark:border-brand-slate-border text-emerald-300 font-bold">
                     GATE ASSESSMENT: READY (Pre-rollout scenarios validated)
                   </div>
                 </div>
@@ -833,30 +833,30 @@ export const LandingPage: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-6 space-y-4">
                   <Badge variant="blue">STAGE 2: GUARD MONITORING</Badge>
-                  <h3 className="text-2xl font-bold text-stone-900 font-sans">
+                  <h3 className="text-2xl font-bold text-stone-900 dark:text-white font-sans">
                     Continuous telemetry evaluation with hysteresis dampening.
                   </h3>
-                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
                     Once a canary is active, Guard queries Prometheus for actual system response across a configurable sliding window.
                     Unlike simple alert rules that flap on transient spikes, Guard enforces minimum cooldown dwell times and requires
                     consecutive clean windows before recommending rollout continuation.
                   </p>
-                  <ul className="space-y-2 text-xs text-stone-700 font-mono">
+                  <ul className="space-y-2 text-xs text-stone-700 dark:text-stone-300 font-mono">
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-blue shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-brand-blue dark:text-blue-400 shrink-0" />
                       PromQL latency percentiles (P50, P90, P95) and error rate tracking
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-blue shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-brand-blue dark:text-blue-400 shrink-0" />
                       Dual-threshold gating: warning investigation vs critical rollback advice
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-blue shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-brand-blue dark:text-blue-400 shrink-0" />
                       Stateful cooldown timers prevent premature rollout step progression
                     </li>
                   </ul>
                 </div>
-                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 overflow-hidden">
+                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 dark:bg-brand-slate-shell text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 dark:border-brand-slate-border overflow-hidden">
                   <div className="text-stone-400">// Guard Observation Window (5 Minutes)</div>
                   <div className="text-blue-400 font-bold">&gt; OBSERVATION: CANARY ALLOCATION 25%</div>
                   <div className="text-stone-300">Target Metric: http_requests_duration_seconds:p95</div>
@@ -864,7 +864,7 @@ export const LandingPage: React.FC = () => {
                   <div className="text-stone-300">Observed Error Rate: 0.012% | Threshold: 0.050%</div>
                   <div className="text-stone-300">Cooldown Dwell: 00:04:45 / 00:05:00 (Elapsed)</div>
                   <div className="text-stone-300">Consecutive Clean Windows: 2 / 2 required</div>
-                  <div className="mt-2 pt-2 border-t border-stone-800 text-emerald-300 font-bold">
+                  <div className="mt-2 pt-2 border-t border-stone-800 dark:border-brand-slate-border text-emerald-300 font-bold">
                     RECOMMENDATION: CONTINUE (Safe for operator to advance)
                   </div>
                 </div>
@@ -875,30 +875,30 @@ export const LandingPage: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-6 space-y-4">
                   <Badge variant="teal">STAGE 3: CHRONICLE EVIDENCE RECORDING</Badge>
-                  <h3 className="text-2xl font-bold text-stone-900 font-sans">
+                  <h3 className="text-2xl font-bold text-stone-900 dark:text-white font-sans">
                     Preserve tamper-evident context behind every operational event.
                   </h3>
-                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
                     Chronicle packages configuration snapshots, Gate simulation outcomes, telemetry observation summaries, and operator
                     decisions into an append-only PostgreSQL table linked via SHA-256 hash chaining. If an incident is reviewed later,
                     the sequential hash chain allows verification that historical records were not altered retroactively.
                   </p>
-                  <ul className="space-y-2 text-xs text-stone-700 font-mono">
+                  <ul className="space-y-2 text-xs text-stone-700 dark:text-stone-300 font-mono">
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
                       SHA-256 hash chaining: envelope and payload cryptographically linked
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
                       Append-only event history stored directly in PostgreSQL
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
                       Provides verifiable evidence during post-incident investigations
                     </li>
                   </ul>
                 </div>
-                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 overflow-hidden">
+                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 dark:bg-brand-slate-shell text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 dark:border-brand-slate-border overflow-hidden">
                   <div className="text-stone-400">// Chronicle Event Envelope (SHA-256 Chained)</div>
                   <div className="text-teal-400 font-bold">&gt; EVENT ID: evt-018f4a10c9d7</div>
                   <div className="text-stone-300">event_type: ROLLOUT_CANARY_PROMOTED</div>
@@ -910,7 +910,7 @@ export const LandingPage: React.FC = () => {
                   </div>
                   <div className="text-stone-300">evidence_kind: EVIDENCE_GUARD_TELEMETRY</div>
                   <div className="text-stone-300">chain_verified: true (Sequential hash linkage valid)</div>
-                  <div className="mt-2 pt-2 border-t border-stone-800 text-teal-300 font-bold">
+                  <div className="mt-2 pt-2 border-t border-stone-800 dark:border-brand-slate-border text-teal-300 font-bold">
                     STATUS: COMMITTED TO TAMPER-EVIDENT EVENT HISTORY
                   </div>
                 </div>
@@ -921,27 +921,27 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          SECTION F: OPERATIONAL VISIBILITY (Dark Section)
+          SECTION F: OPERATIONAL VISIBILITY
           Realistic Product Interface Preview demonstrating:
           Rollout status, Risk indicators, Monitoring evidence, Operator recommendations
       ========================================================================= */}
-      <section id="visibility" className="w-full py-20 bg-brand-slate-shell text-stone-100 border-b border-brand-slate-border scroll-mt-16">
+      <section id="visibility" className="w-full py-20 bg-stone-100/70 dark:bg-brand-slate-shell text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-teal-400">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400">
               Operational Visibility
             </span>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mt-1 font-sans">
+            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
               Total transparency at every rollout milestone.
             </h2>
-            <p className="mt-3 text-stone-400 text-base leading-relaxed font-light">
+            <p className="mt-3 text-stone-600 dark:text-stone-400 text-base leading-relaxed font-light">
               No black boxes or hidden heuristics. Every decision recommendation is presented with observed telemetry,
               configured policy thresholds, and audit evidence.
             </p>
           </div>
 
           {/* Facet Navigation Tabs with ARIA */}
-          <div className="flex flex-wrap gap-2 mb-6 border-b border-brand-slate-border pb-3" role="tablist" aria-label="Operational Facet Tabs">
+          <div className="flex flex-wrap gap-2 mb-6 border-b border-stone-200 dark:border-brand-slate-border pb-3" role="tablist" aria-label="Operational Facet Tabs">
             {[
               { id: 'rollout', label: '1. Rollout State & Allocations' },
               { id: 'telemetry', label: '2. Live Risk Indicators' },
@@ -961,7 +961,7 @@ export const LandingPage: React.FC = () => {
                 className={`px-4 py-2 rounded-lg text-xs font-mono font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal ${
                   activeVisibilityFacet === facet.id
                     ? 'bg-brand-teal text-white shadow-sm'
-                    : 'bg-brand-slate-card text-stone-400 hover:text-white hover:bg-brand-slate border border-brand-slate-border'
+                    : 'bg-white dark:bg-brand-slate-card text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-50 dark:hover:bg-brand-slate border border-stone-200 dark:border-brand-slate-border'
                 }`}
               >
                 {facet.label}
@@ -971,75 +971,75 @@ export const LandingPage: React.FC = () => {
 
           {/* Interactive Interface Facet Display with ARIA Tabpanel */}
           <div
-            className="rounded-xl border border-brand-slate-border bg-brand-slate-card p-6 shadow-xl overflow-hidden"
+            className="rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card p-6 shadow-md dark:shadow-xl overflow-hidden transition-colors"
             role="tabpanel"
             id={`facet-panel-${activeVisibilityFacet}`}
             aria-labelledby={`facet-tab-${activeVisibilityFacet}`}
           >
             {activeVisibilityFacet === 'rollout' && (
               <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-brand-slate-border">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200 dark:border-brand-slate-border">
                   <div>
-                    <span className="text-3xs uppercase tracking-wider text-stone-400 font-mono">
+                    <span className="text-3xs uppercase tracking-wider text-stone-500 dark:text-stone-400 font-mono">
                       Feature Flag
                     </span>
-                    <h3 className="text-base font-bold text-white font-mono flex items-center gap-2">
+                    <h3 className="text-base font-bold text-stone-900 dark:text-white font-mono flex items-center gap-2">
                       payment_orchestrator_v3
-                      <span className="text-3xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+                      <span className="text-3xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
                         ACTIVE CANARY
                       </span>
                     </h3>
                   </div>
                   <div className="flex items-center gap-3 text-xs font-mono">
-                    <span className="text-stone-400">Environment: <strong className="text-white">production</strong></span>
-                    <span className="text-stone-400">Snapshot: <strong className="text-teal-300">snap-48a192b</strong></span>
+                    <span className="text-stone-500 dark:text-stone-400">Environment: <strong className="text-stone-800 dark:text-white">production</strong></span>
+                    <span className="text-stone-500 dark:text-stone-400">Snapshot: <strong className="text-brand-teal dark:text-teal-300">snap-48a192b</strong></span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-                  <div className="p-4 rounded-lg bg-brand-slate border border-brand-slate-border">
-                    <span className="text-stone-400 text-3xs uppercase">Control Allocation</span>
-                    <div className="text-lg font-bold text-white mt-1">70.0%</div>
+                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
+                    <span className="text-stone-500 dark:text-stone-400 text-3xs uppercase">Control Allocation</span>
+                    <div className="text-lg font-bold text-stone-900 dark:text-white mt-1">70.0%</div>
                     <span className="text-stone-500 text-2xs">Variant: legacy_checkout</span>
                   </div>
-                  <div className="p-4 rounded-lg bg-brand-slate border border-brand-teal/40">
-                    <span className="text-teal-400 text-3xs uppercase">Treatment Canary</span>
-                    <div className="text-lg font-bold text-teal-300 mt-1">30.0%</div>
-                    <span className="text-stone-400 text-2xs">Variant: express_checkout_v3</span>
+                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-brand-teal/40 transition-colors">
+                    <span className="text-brand-teal dark:text-teal-400 text-3xs uppercase">Treatment Canary</span>
+                    <div className="text-lg font-bold text-brand-teal dark:text-teal-300 mt-1">30.0%</div>
+                    <span className="text-stone-500 dark:text-stone-400 text-2xs">Variant: express_checkout_v3</span>
                   </div>
-                  <div className="p-4 rounded-lg bg-brand-slate border border-brand-slate-border">
-                    <span className="text-stone-400 text-3xs uppercase">Fallback Behavior</span>
-                    <div className="text-lg font-bold text-emerald-400 mt-1">DEFINED</div>
+                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
+                    <span className="text-stone-500 dark:text-stone-400 text-3xs uppercase">Fallback Behavior</span>
+                    <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1">DEFINED</div>
                     <span className="text-stone-500 text-2xs">Default: legacy_checkout</span>
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-brand-slate/60 border border-brand-slate-border text-2xs text-stone-400 flex items-center justify-between">
+                <div className="p-3 rounded-lg bg-stone-50 dark:bg-brand-slate/60 border border-stone-200 dark:border-brand-slate-border text-2xs text-stone-600 dark:text-stone-400 flex items-center justify-between">
                   <span>Configuration Validation: Allocations sum to 100.0% (Verified in Snapshot)</span>
-                  <span className="text-emerald-400 font-bold font-mono">100.00%</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-bold font-mono">100.00%</span>
                 </div>
               </div>
             )}
 
             {activeVisibilityFacet === 'telemetry' && (
               <div className="space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-brand-slate-border">
-                  <h3 className="text-base font-bold text-white font-mono">
+                <div className="flex items-center justify-between pb-4 border-b border-stone-200 dark:border-brand-slate-border">
+                  <h3 className="text-base font-bold text-stone-900 dark:text-white font-mono">
                     Prometheus Telemetry Observations
                   </h3>
-                  <span className="text-2xs font-mono text-stone-400">
+                  <span className="text-2xs font-mono text-stone-500 dark:text-stone-400">
                     Resolution: 15s • Sliding Window: 5m
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
-                  <div className="p-4 rounded-lg bg-brand-slate border border-brand-slate-border space-y-2">
+                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border space-y-2 transition-colors">
                     <div className="flex justify-between text-2xs">
-                      <span className="text-stone-400">P95 LATENCY OBSERVATION</span>
-                      <span className="text-emerald-400 font-bold">NOMINAL</span>
+                      <span className="text-stone-500 dark:text-stone-400">P95 LATENCY OBSERVATION</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">NOMINAL</span>
                     </div>
-                    <div className="text-2xl font-bold text-white">142ms</div>
-                    <div className="h-1.5 w-full bg-brand-slate-shell rounded overflow-hidden">
+                    <div className="text-2xl font-bold text-stone-900 dark:text-white">142ms</div>
+                    <div className="h-1.5 w-full bg-stone-200 dark:bg-brand-slate-shell rounded overflow-hidden">
                       <div className="h-full bg-brand-teal" style={{ width: '71%' }} />
                     </div>
                     <span className="text-3xs text-stone-500">
@@ -1047,13 +1047,13 @@ export const LandingPage: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="p-4 rounded-lg bg-brand-slate border border-brand-slate-border space-y-2">
+                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border space-y-2 transition-colors">
                     <div className="flex justify-between text-2xs">
-                      <span className="text-stone-400">HTTP ERROR RATE</span>
-                      <span className="text-emerald-400 font-bold">STABLE</span>
+                      <span className="text-stone-500 dark:text-stone-400">HTTP ERROR RATE</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">STABLE</span>
                     </div>
-                    <div className="text-2xl font-bold text-white">0.012%</div>
-                    <div className="h-1.5 w-full bg-brand-slate-shell rounded overflow-hidden">
+                    <div className="text-2xl font-bold text-stone-900 dark:text-white">0.012%</div>
+                    <div className="h-1.5 w-full bg-stone-200 dark:bg-brand-slate-shell rounded overflow-hidden">
                       <div className="h-full bg-emerald-500" style={{ width: '24%' }} />
                     </div>
                     <span className="text-3xs text-stone-500">
@@ -1062,33 +1062,33 @@ export const LandingPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-brand-slate/60 border border-brand-slate-border text-2xs text-stone-400 flex items-center justify-between font-mono">
+                <div className="p-3 rounded-lg bg-stone-50 dark:bg-brand-slate/60 border border-stone-200 dark:border-brand-slate-border text-2xs text-stone-600 dark:text-stone-400 flex items-center justify-between font-mono">
                   <span>Outbound Prometheus Query: Host validated against private IP restrictions</span>
-                  <span className="text-teal-400">VALIDATED</span>
+                  <span className="text-brand-teal dark:text-teal-400 font-semibold">VALIDATED</span>
                 </div>
               </div>
             )}
 
             {activeVisibilityFacet === 'recommendation' && (
               <div className="space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-brand-slate-border">
-                  <h3 className="text-base font-bold text-white font-mono">
+                <div className="flex items-center justify-between pb-4 border-b border-stone-200 dark:border-brand-slate-border">
+                  <h3 className="text-base font-bold text-stone-900 dark:text-white font-mono">
                     Guard Telemetry Assessment & Guidance
                   </h3>
                   <Badge variant="teal" size="sm">EVIDENCE QUALITY: SUFFICIENT</Badge>
                 </div>
 
-                <div className="p-5 rounded-lg bg-emerald-950/40 border border-emerald-800 text-emerald-200 space-y-3">
+                <div className="p-5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 space-y-3 transition-colors">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span className="text-sm font-bold font-mono">RECOMMENDED ACTION: CONTINUE</span>
                     </div>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-900/60 border border-emerald-700">
+                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-700">
                       Cooldown Dwell Met (05:00 elapsed)
                     </span>
                   </div>
-                  <p className="text-xs text-stone-300 font-sans leading-relaxed">
+                  <p className="text-xs text-stone-700 dark:text-stone-300 font-sans leading-relaxed">
                     Telemetry evaluation indicates that all observed metrics are comfortably within configured policy thresholds.
                     Zero threshold breaches have occurred across 2 consecutive 5-minute sampling windows. The Guard engine recommends
                     that it is safe for an operator to continue advancing the canary allocation.
@@ -1096,17 +1096,17 @@ export const LandingPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-2xs">
-                  <div className="p-3 rounded bg-brand-slate border border-brand-slate-border">
-                    <span className="text-stone-400">Evaluation Window</span>
-                    <div className="text-white font-bold mt-0.5">5 Minutes (Sliding)</div>
+                  <div className="p-3 rounded bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
+                    <span className="text-stone-500 dark:text-stone-400">Evaluation Window</span>
+                    <div className="text-stone-900 dark:text-white font-bold mt-0.5">5 Minutes (Sliding)</div>
                   </div>
-                  <div className="p-3 rounded bg-brand-slate border border-brand-slate-border">
-                    <span className="text-stone-400">Consecutive Clean Windows</span>
-                    <div className="text-emerald-400 font-bold mt-0.5">2 / 2 Required</div>
+                  <div className="p-3 rounded bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
+                    <span className="text-stone-500 dark:text-stone-400">Consecutive Clean Windows</span>
+                    <div className="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">2 / 2 Required</div>
                   </div>
-                  <div className="p-3 rounded bg-brand-slate border border-brand-slate-border">
-                    <span className="text-stone-400">Evidence Freshness</span>
-                    <div className="text-stone-300 font-bold mt-0.5">10s Lag (Nominal)</div>
+                  <div className="p-3 rounded bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
+                    <span className="text-stone-500 dark:text-stone-400">Evidence Freshness</span>
+                    <div className="text-stone-700 dark:text-stone-300 font-bold mt-0.5">10s Lag (Nominal)</div>
                   </div>
                 </div>
               </div>
@@ -1114,11 +1114,11 @@ export const LandingPage: React.FC = () => {
 
             {activeVisibilityFacet === 'chronicle' && (
               <div className="space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-brand-slate-border">
-                  <h3 className="text-base font-bold text-white font-mono">
+                <div className="flex items-center justify-between pb-4 border-b border-stone-200 dark:border-brand-slate-border">
+                  <h3 className="text-base font-bold text-stone-900 dark:text-white font-mono">
                     Recent Tamper-Evident Evidence Chain
                   </h3>
-                  <span className="text-2xs font-mono text-emerald-400 flex items-center gap-1">
+                  <span className="text-2xs font-mono text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-semibold">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Chain Verified (SHA-256)
                   </span>
                 </div>
@@ -1156,15 +1156,15 @@ export const LandingPage: React.FC = () => {
                   ].map((evt) => (
                     <div
                       key={evt.id}
-                      className="p-3 rounded-lg bg-brand-slate border border-brand-slate-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 overflow-hidden"
+                      className="p-3 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 overflow-hidden transition-colors"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <Hash className="h-3.5 w-3.5 text-brand-teal shrink-0" />
-                        <span className="text-white font-bold truncate">{evt.type}</span>
+                        <Hash className="h-3.5 w-3.5 text-brand-teal dark:text-teal-400 shrink-0" />
+                        <span className="text-stone-900 dark:text-white font-bold truncate">{evt.type}</span>
                         <span className="text-stone-500 font-sans text-3xs shrink-0">by {evt.source}</span>
                       </div>
-                      <div className="flex items-center gap-4 text-stone-400 min-w-0 shrink-0">
-                        <span className="text-teal-400/80 font-mono text-3xs truncate max-w-[200px]">{evt.hash}...</span>
+                      <div className="flex items-center gap-4 text-stone-500 dark:text-stone-400 min-w-0 shrink-0">
+                        <span className="text-brand-teal dark:text-teal-400/80 font-mono text-3xs truncate max-w-[200px]">{evt.hash}...</span>
                         <span className="text-stone-500 shrink-0">{evt.time}</span>
                       </div>
                     </div>
@@ -1173,8 +1173,8 @@ export const LandingPage: React.FC = () => {
               </div>
             )}
 
-            <div className="mt-6 pt-3 border-t border-brand-slate-border text-center text-3xs font-mono text-stone-400">
-              <span className="px-2 py-0.5 rounded bg-brand-slate-border/50 text-stone-300">
+            <div className="mt-6 pt-3 border-t border-stone-200 dark:border-brand-slate-border text-center text-3xs font-mono text-stone-500 dark:text-stone-400">
+              <span className="px-2 py-0.5 rounded bg-stone-200/80 dark:bg-brand-slate-border/50 text-stone-700 dark:text-stone-300">
                 ILLUSTRATIVE OPERATOR CONSOLE PREVIEW • DEMONSTRATION DATA
               </span>
             </div>
@@ -1183,97 +1183,97 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          SECTION G: STRUCTURED CAPABILITIES (Light Section)
+          SECTION G: STRUCTURED CAPABILITIES
           What users accomplish with RAMPART
       ========================================================================= */}
-      <section id="capabilities" className="w-full py-20 bg-brand-ivory text-stone-900 border-b border-stone-200 scroll-mt-16">
+      <section id="capabilities" className="w-full py-20 bg-white dark:bg-brand-slate text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400">
               System Capabilities
             </span>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 mt-1 font-sans">
+            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
               Engineered for progressive rollout safety.
             </h2>
-            <p className="mt-3 text-stone-600 text-base leading-relaxed">
+            <p className="mt-3 text-stone-600 dark:text-stone-400 text-base leading-relaxed">
               Purpose-built capabilities designed to bridge feature flagging and observability into a reliable safety harness.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="p-6 rounded-xl border border-stone-200 bg-white shadow-xs">
-              <div className="h-9 w-9 rounded-lg bg-teal-50 text-brand-teal flex items-center justify-center mb-4 border border-brand-teal/20">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
+              <div className="h-9 w-9 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-brand-teal dark:text-teal-300 flex items-center justify-center mb-4 border border-teal-200 dark:border-brand-teal/30">
                 <Cpu className="h-5 w-5" />
               </div>
-              <h3 className="text-base font-bold text-stone-900 mb-2 font-sans">
+              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
                 Flagsmith Management Adapter
               </h3>
-              <p className="text-xs text-stone-600 leading-relaxed font-sans">
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
                 Discovers projects, environments, and feature versioning (v1 & v2) via read-only endpoints.
                 Computes deterministic configuration fingerprints with zero remote mutation risk.
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-stone-200 bg-white shadow-xs">
-              <div className="h-9 w-9 rounded-lg bg-blue-50 text-brand-blue flex items-center justify-center mb-4 border border-brand-blue/20">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
+              <div className="h-9 w-9 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-brand-blue dark:text-blue-300 flex items-center justify-center mb-4 border border-blue-200 dark:border-brand-blue/30">
                 <Activity className="h-5 w-5" />
               </div>
-              <h3 className="text-base font-bold text-stone-900 mb-2 font-sans">
+              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
                 Prometheus Observability Engine
               </h3>
-              <p className="text-xs text-stone-600 leading-relaxed font-sans">
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
                 Executes native PromQL queries for latency percentiles, error rates, and traffic throughput.
                 Parses Prometheus histogram formats and validates outbound request endpoints.
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-stone-200 bg-white shadow-xs">
-              <div className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center mb-4 border border-emerald-200">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
+              <div className="h-9 w-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mb-4 border border-emerald-200 dark:border-emerald-800">
                 <Scale className="h-5 w-5" />
               </div>
-              <h3 className="text-base font-bold text-stone-900 mb-2 font-sans">
+              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
                 Deterministic Gate Scenarios
               </h3>
-              <p className="text-xs text-stone-600 leading-relaxed font-sans">
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
                 Simulates 6 predefined failure scenarios through the real Guard engine. Tests policy response against
                 error spikes, latency regressions, traffic dips, stale metrics, and omitted monitoring before operators change live traffic.
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-stone-200 bg-white shadow-xs">
-              <div className="h-9 w-9 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center mb-4 border border-amber-200">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
+              <div className="h-9 w-9 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center mb-4 border border-amber-200 dark:border-amber-800">
                 <Clock className="h-5 w-5" />
               </div>
-              <h3 className="text-base font-bold text-stone-900 mb-2 font-sans">
+              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
                 Hysteresis & Cooldown Dampening
               </h3>
-              <p className="text-xs text-stone-600 leading-relaxed font-sans">
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
                 Prevents alert flapping through dual threshold gates and minimum stabilization dwell times.
                 Requires multiple consecutive clean windows before recommending rollout progression.
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-stone-200 bg-white shadow-xs">
-              <div className="h-9 w-9 rounded-lg bg-teal-50 text-brand-teal flex items-center justify-center mb-4 border border-brand-teal/20">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
+              <div className="h-9 w-9 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-brand-teal dark:text-teal-300 flex items-center justify-center mb-4 border border-teal-200 dark:border-brand-teal/30">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <h3 className="text-base font-bold text-stone-900 mb-2 font-sans">
+              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
                 Evidence-Backed Recommendations
               </h3>
-              <p className="text-xs text-stone-600 leading-relaxed font-sans">
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
                 Produces prescriptive operator guidance (CONTINUE, INVESTIGATE, PAUSE_ROLLOUT, ROLLBACK_RECOMMENDED) backed by
                 observed telemetry values, threshold deltas, and evidence sufficiency assessments.
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-stone-200 bg-white shadow-xs">
-              <div className="h-9 w-9 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center mb-4 border border-stone-300">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
+              <div className="h-9 w-9 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center mb-4 border border-stone-300 dark:border-stone-700">
                 <Hash className="h-5 w-5" />
               </div>
-              <h3 className="text-base font-bold text-stone-900 mb-2 font-sans">
+              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
                 Tamper-Evident Event History
               </h3>
-              <p className="text-xs text-stone-600 leading-relaxed font-sans">
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
                 Preserves configuration snapshots, pre-rollout simulations, and Guard telemetry assessments in an
                 append-only PostgreSQL table chained with SHA-256 hashes for post-incident review and integrity verification.
               </p>
@@ -1283,86 +1283,86 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          SECTION H: ARCHITECTURE & TRUST (Dark Section)
+          SECTION H: ARCHITECTURE & TRUST
           Real engineering guarantees without hype
       ========================================================================= */}
-      <section id="architecture" className="w-full py-20 bg-brand-slate text-stone-100 border-b border-brand-slate-border scroll-mt-16">
+      <section id="architecture" className="w-full py-20 bg-stone-100/70 dark:bg-brand-slate text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-teal-400">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400">
               Architecture & Security
             </span>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mt-1 font-sans">
+            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
               Built for high-assurance infrastructure.
             </h2>
-            <p className="mt-3 text-stone-300 text-base leading-relaxed font-light">
+            <p className="mt-3 text-stone-600 dark:text-stone-300 text-base leading-relaxed font-light">
               RAMPART is self-hosted, deterministic, and built strictly within zero-trust architectural boundaries.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="p-6 rounded-xl border border-brand-slate-border bg-brand-slate-card">
-              <div className="flex items-center gap-2 text-teal-400 font-mono text-xs font-bold mb-2">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
+              <div className="flex items-center gap-2 text-brand-teal dark:text-teal-400 font-mono text-xs font-bold mb-2">
                 <Server className="h-4 w-4" />
                 <span>SELF-HOSTED DEPLOYMENT</span>
               </div>
-              <h4 className="text-base font-bold text-white mb-1.5 font-sans">Self-Hosted Infrastructure</h4>
-              <p className="text-xs text-stone-400 leading-relaxed font-light">
+              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">Self-Hosted Infrastructure</h4>
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
                 Runs on your own servers or VMs via Docker Compose. Operates without sending telemetry or feature configuration to third-party SaaS analytics services.
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-brand-slate-border bg-brand-slate-card">
-              <div className="flex items-center gap-2 text-teal-400 font-mono text-xs font-bold mb-2">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
+              <div className="flex items-center gap-2 text-brand-teal dark:text-teal-400 font-mono text-xs font-bold mb-2">
                 <Database className="h-4 w-4" />
                 <span>POSTGRESQL PERSISTENCE</span>
               </div>
-              <h4 className="text-base font-bold text-white mb-1.5 font-sans">ACID Relational Storage</h4>
-              <p className="text-xs text-stone-400 leading-relaxed font-light">
+              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">ACID Relational Storage</h4>
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
                 Backed by robust PostgreSQL tables with Alembic schema migrations. Snapshots and Chronicle events are transactionally committed with strict schema constraints.
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-brand-slate-border bg-brand-slate-card">
-              <div className="flex items-center gap-2 text-teal-400 font-mono text-xs font-bold mb-2">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
+              <div className="flex items-center gap-2 text-brand-teal dark:text-teal-400 font-mono text-xs font-bold mb-2">
                 <Lock className="h-4 w-4" />
                 <span>READ-ONLY FLAGSMITH ADAPTER</span>
               </div>
-              <h4 className="text-base font-bold text-white mb-1.5 font-sans">Immutable Remote Flags</h4>
-              <p className="text-xs text-stone-400 leading-relaxed font-light">
+              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">Immutable Remote Flags</h4>
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
                 The Flagsmith adapter possesses zero mutating endpoints. It cannot create, update, or delete production flags, safeguarding against unauthorized changes.
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-brand-slate-border bg-brand-slate-card">
-              <div className="flex items-center gap-2 text-blue-400 font-mono text-xs font-bold mb-2">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
+              <div className="flex items-center gap-2 text-brand-blue dark:text-blue-400 font-mono text-xs font-bold mb-2">
                 <Scale className="h-4 w-4" />
                 <span>DETERMINISTIC EVALUATION</span>
               </div>
-              <h4 className="text-base font-bold text-white mb-1.5 font-sans">Pure Mathematical Verification</h4>
-              <p className="text-xs text-stone-400 leading-relaxed font-light">
+              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">Pure Mathematical Verification</h4>
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
                 Policy decisions are computed using explicit, reproducible rules and hysteresis windows. No opaque AI models or unpredictable heuristic judgements.
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-brand-slate-border bg-brand-slate-card">
-              <div className="flex items-center gap-2 text-blue-400 font-mono text-xs font-bold mb-2">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
+              <div className="flex items-center gap-2 text-brand-blue dark:text-blue-400 font-mono text-xs font-bold mb-2">
                 <ShieldCheck className="h-4 w-4" />
                 <span>OUTBOUND TARGET VALIDATION</span>
               </div>
-              <h4 className="text-base font-bold text-white mb-1.5 font-sans">Outbound SSRF Filtering</h4>
-              <p className="text-xs text-stone-400 leading-relaxed font-light">
+              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">Outbound SSRF Filtering</h4>
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
                 All outbound HTTP requests to Flagsmith and Prometheus validate destination IPs against private, link-local, and cloud metadata blocks (with environment-level developer overrides).
               </p>
             </div>
 
-            <div className="p-6 rounded-xl border border-brand-slate-border bg-brand-slate-card">
-              <div className="flex items-center gap-2 text-stone-300 font-mono text-xs font-bold mb-2">
+            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
+              <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-mono text-xs font-bold mb-2">
                 <Lock className="h-4 w-4" />
                 <span>SESSION HARDENING</span>
               </div>
-              <h4 className="text-base font-bold text-white mb-1.5 font-sans">Single-Admin Security Boundary</h4>
-              <p className="text-xs text-stone-400 leading-relaxed font-light">
+              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">Single-Admin Security Boundary</h4>
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
                 Root operator authentication is secured via Argon2id password hashing, server-side HttpOnly cookies, in-memory CSRF tokens, and zero tokens stored in localStorage.
               </p>
             </div>
@@ -1371,10 +1371,10 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          SECTION I: FINAL CALL TO ACTION (High-Contrast Closing Section)
-          Massive editorial typography inspired by bem's "Start free."
+          SECTION I: FINAL CALL TO ACTION
+          Massive editorial typography
       ========================================================================= */}
-      <section className="w-full py-24 md:py-32 bg-black text-white border-b border-brand-slate-border">
+      <section className="w-full py-24 md:py-32 bg-stone-900 dark:bg-black text-white border-b border-stone-800 dark:border-brand-slate-border transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-4xl">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-teal-400">
@@ -1382,7 +1382,7 @@ export const LandingPage: React.FC = () => {
             </span>
             <h2 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white mt-2 mb-6 font-sans leading-none">
               Zero blind rollouts.{' '}
-              <span className="text-stone-500">
+              <span className="text-stone-400 dark:text-stone-500">
                 Total operational accountability.
               </span>
             </h2>
@@ -1403,11 +1403,11 @@ export const LandingPage: React.FC = () => {
                 href="https://github.com/Nithin-Bhargav-07/Rampart-demo"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-stone-800 text-sm font-medium text-stone-300 hover:text-white hover:bg-stone-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-stone-700 dark:border-stone-800 bg-stone-800/80 dark:bg-stone-900 text-sm font-medium text-stone-200 dark:text-stone-300 hover:text-white hover:bg-stone-700 dark:hover:bg-stone-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
               >
                 <Terminal className="h-4 w-4" />
                 View on GitHub
-                <ArrowUpRight className="h-3.5 w-3.5 text-stone-500" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-stone-400 dark:text-stone-500" />
               </a>
             </div>
           </div>
@@ -1415,21 +1415,22 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          FOOTER (Dark Multi-Column Footer)
+          SECTION J: FOOTER
+          Multi-Column Footer adapting cleanly in both themes
       ========================================================================= */}
-      <footer className="w-full py-14 bg-brand-slate-shell text-stone-400 font-sans text-xs border-t border-brand-slate-border">
+      <footer className="w-full py-14 bg-stone-100 text-stone-600 dark:bg-brand-slate-shell dark:text-stone-400 font-sans text-xs border-t border-stone-200/90 dark:border-brand-slate-border transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-10 pb-12 border-b border-brand-slate-border">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-10 pb-12 border-b border-stone-200 dark:border-brand-slate-border">
             {/* Brand Column */}
             <div className="md:col-span-2 space-y-4">
               <RampartLogo iconSize="sm" showWordmark={true} />
-              <p className="text-xs text-stone-400 max-w-sm leading-relaxed font-light">
+              <p className="text-xs text-stone-600 dark:text-stone-400 max-w-sm leading-relaxed font-light">
                 Risk-Aware Monitoring and Protection for Adaptive Rollouts and Treatments.
                 A self-hosted safety engine bridging feature flags and observability.
               </p>
               {systemOnline !== null && (
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-brand-slate border border-brand-slate-border text-3xs font-mono text-stone-300">
-                  <span className={`h-1.5 w-1.5 rounded-full ${systemOnline ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-stone-200/80 dark:bg-brand-slate border border-stone-300 dark:border-brand-slate-border text-3xs font-mono text-stone-700 dark:text-stone-300 transition-colors">
+                  <span className={`h-1.5 w-1.5 rounded-full ${systemOnline ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-rose-500 dark:bg-rose-400'}`} />
                   {systemOnline ? 'System Core: Online (PostgreSQL Ready)' : 'System Core: Degraded'}
                 </div>
               )}
@@ -1437,42 +1438,42 @@ export const LandingPage: React.FC = () => {
 
             {/* Column 1: Engines */}
             <div className="space-y-3">
-              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-stone-900 dark:text-white">
                 Safety Engines
               </h4>
-              <ul className="space-y-2 text-stone-400">
-                <li><button type="button" onClick={() => scrollToSection('workflow')} className="hover:text-white transition-colors">Gate Pre-Rollout</button></li>
-                <li><button type="button" onClick={() => scrollToSection('workflow')} className="hover:text-white transition-colors">Guard Telemetry</button></li>
-                <li><button type="button" onClick={() => scrollToSection('workflow')} className="hover:text-white transition-colors">Chronicle Journal</button></li>
-                <li><button type="button" onClick={() => scrollToSection('visibility')} className="hover:text-white transition-colors">Operational Visibility</button></li>
+              <ul className="space-y-2 text-stone-600 dark:text-stone-400">
+                <li><button type="button" onClick={() => scrollToSection('workflow')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Gate Pre-Rollout</button></li>
+                <li><button type="button" onClick={() => scrollToSection('workflow')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Guard Telemetry</button></li>
+                <li><button type="button" onClick={() => scrollToSection('workflow')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Chronicle Journal</button></li>
+                <li><button type="button" onClick={() => scrollToSection('visibility')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Operational Visibility</button></li>
               </ul>
             </div>
 
             {/* Column 2: Architecture */}
             <div className="space-y-3">
-              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-stone-900 dark:text-white">
                 Architecture
               </h4>
-              <ul className="space-y-2 text-stone-400">
-                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-white transition-colors">Read-Only Adapter</button></li>
-                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-white transition-colors">Prometheus PromQL</button></li>
-                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-white transition-colors">PostgreSQL Persistence</button></li>
-                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-white transition-colors">SHA-256 Ledger</button></li>
+              <ul className="space-y-2 text-stone-600 dark:text-stone-400">
+                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Read-Only Adapter</button></li>
+                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Prometheus PromQL</button></li>
+                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-stone-900 dark:hover:text-white transition-colors">PostgreSQL Persistence</button></li>
+                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-stone-900 dark:hover:text-white transition-colors">SHA-256 Ledger</button></li>
               </ul>
             </div>
 
             {/* Column 3: Resources */}
             <div className="space-y-3">
-              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-stone-900 dark:text-white">
                 Repository
               </h4>
-              <ul className="space-y-2 text-stone-400">
+              <ul className="space-y-2 text-stone-600 dark:text-stone-400">
                 <li>
                   <a
                     href="https://github.com/Nithin-Bhargav-07/Rampart-demo"
                     target="_blank"
                     rel="noreferrer"
-                    className="hover:text-white transition-colors inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded"
+                    className="hover:text-stone-900 dark:hover:text-white transition-colors inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded"
                   >
                     GitHub Source <ExternalLink className="h-3 w-3" />
                   </a>

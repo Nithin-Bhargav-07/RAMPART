@@ -87,7 +87,7 @@ export const RampartLogo: React.FC<RampartLogoProps> = ({
         <span
           className={clsx(
             sizeClasses.text,
-            'font-mono font-bold tracking-[0.18em] text-white select-none transition-colors'
+            'font-mono font-bold tracking-[0.18em] text-stone-900 dark:text-white select-none transition-colors'
           )}
         >
           RAMPART
