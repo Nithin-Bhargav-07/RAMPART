@@ -34,17 +34,35 @@ def _get_chronicle_repo(db: Session) -> ChronicleRepository:
     return ChronicleRepository(session_factory=factory)
 
 
+def _serialize_note(note: InvestigationNoteRecord) -> InvestigationNoteResponse:
+    return InvestigationNoteResponse(
+        id=note.id,
+        note_id=note.note_id,
+        investigation_id=note.investigation_id,
+        author_id=note.author_id,
+        author_username=note.author.username if note.author else "unknown",
+        author_role=note.author.role if note.author else "DEVELOPER",
+        content=note.content,
+        created_at=note.created_at,
+    )
+
+
 def _serialize_investigation(record: InvestigationRecord, db: Session) -> InvestigationResponse:
     assignee_username = record.assignee.username if record.assignee else None
     assignee_role = record.assignee.role if record.assignee else None
     created_by_username = record.created_by.username if record.created_by else None
 
-    # Count notes
-    notes_count = db.execute(
-        select(func.count(InvestigationNoteRecord.id)).where(
-            InvestigationNoteRecord.investigation_id == record.investigation_id
+    # Retrieve notes
+    notes_records = (
+        db.execute(
+            select(InvestigationNoteRecord)
+            .where(InvestigationNoteRecord.investigation_id == record.investigation_id)
+            .order_by(InvestigationNoteRecord.created_at.asc())
         )
-    ).scalar() or 0
+        .scalars()
+        .all()
+    )
+    notes_list = [_serialize_note(n) for n in notes_records]
 
     return InvestigationResponse(
         id=record.id,
@@ -64,26 +82,14 @@ def _serialize_investigation(record: InvestigationRecord, db: Session) -> Invest
         dismissal_reason=record.dismissal_reason,
         occurrence_count=record.occurrence_count,
         evaluation_history=record.evaluation_history or [],
-        notes_count=notes_count,
+        notes_count=len(notes_list),
+        notes=notes_list,
         first_seen_at=record.first_seen_at,
         last_seen_at=record.last_seen_at,
         created_at=record.created_at,
         updated_at=record.updated_at,
         resolved_at=record.resolved_at,
         dismissed_at=record.dismissed_at,
-    )
-
-
-def _serialize_note(note: InvestigationNoteRecord) -> InvestigationNoteResponse:
-    return InvestigationNoteResponse(
-        id=note.id,
-        note_id=note.note_id,
-        investigation_id=note.investigation_id,
-        author_id=note.author_id,
-        author_username=note.author.username if note.author else "unknown",
-        author_role=note.author.role if note.author else "DEVELOPER",
-        content=note.content,
-        created_at=note.created_at,
     )
 
 

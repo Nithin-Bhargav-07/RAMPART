@@ -116,6 +116,7 @@ class InvestigationResponse(BaseModel):
     occurrence_count: int = 1
     evaluation_history: List[Dict[str, Any]] = Field(default_factory=list)
     notes_count: int = 0
+    notes: List[InvestigationNoteResponse] = Field(default_factory=list)
     first_seen_at: datetime
     last_seen_at: datetime
     created_at: datetime

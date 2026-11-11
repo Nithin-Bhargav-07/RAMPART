@@ -29,6 +29,7 @@ export interface RolloutSummary {
   rollout_id: string;
   feature_name: string;
   environment: string;
+  environment_name?: string | null;
   experiment_id: string;
   snapshot_id?: string | null;
   project_name?: string | null;
@@ -37,16 +38,95 @@ export interface RolloutSummary {
   rollout_type: string;
   control_variant: string;
   treatment_variants: string[];
+  variant_allocations?: Array<{
+    variant: string;
+    percentage: number;
+  }>;
+  required_metrics?: string[];
+  minimum_traffic_per_window?: number;
   config_version: string;
   config_fingerprint: string;
   last_gate_status?: string | null;
+  last_gate_assessment?: Record<string, unknown> | null;
   last_guard_status?: string | null;
   last_guard_recommendation?: string | null;
+  last_guard_assessment?: Record<string, unknown> | null;
   evidence_quality?: string | null;
   last_evaluated_at?: string | null;
   consecutive_breaches?: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface FlagsmithFeatureContext {
+  id?: number | null;
+  name: string;
+  type: string;
+  default_enabled: boolean;
+  initial_value: unknown;
+  description?: string | null;
+  multivariate_options?: Array<{
+    id: number;
+    type: string;
+    value: unknown;
+    default_percentage_allocation: number;
+  }>;
+}
+
+export interface FlagsmithFeatureStateContext {
+  id?: number | null;
+  enabled: boolean;
+  value: unknown;
+  version?: number | null;
+  version_uuid?: string | null;
+  live_from?: string | null;
+  multivariate_allocations?: Array<{
+    multivariate_feature_option_id: number;
+    percentage_allocation: number;
+    option_value?: unknown;
+  }>;
+}
+
+export interface FlagsmithSegmentContext {
+  id: number;
+  name: string;
+  description?: string | null;
+  rules?: Array<{
+    type?: string;
+    conditions?: Array<{
+      operator: string;
+      property: string;
+      value: unknown;
+    }>;
+  }>;
+}
+
+export interface RolloutFlagsmithContext {
+  rollout_id: string;
+  feature_name: string;
+  environment: string;
+  environment_name?: string | null;
+  project_name?: string | null;
+  project_id?: number | null;
+  environment_id?: number | null;
+  snapshot_id?: string | null;
+  has_snapshot: boolean;
+  is_trusted: boolean;
+  completeness?: string | null;
+  fingerprint?: string | null;
+  retrieved_at?: string | null;
+  issues: string[];
+  flagsmith_url?: string | null;
+  feature?: FlagsmithFeatureContext | null;
+  feature_state?: FlagsmithFeatureStateContext | null;
+  segments: FlagsmithSegmentContext[];
+  multivariate_options: unknown[];
+  configured_allocations: Array<{
+    variant: string;
+    percentage: number;
+  }>;
+  observed_distribution?: Record<string, number> | null;
+  boundary_notice?: string;
 }
 
 export interface ChronicleTimelineEvent {
@@ -242,6 +322,7 @@ export interface AttentionQueueItem {
   feature_name: string;
   project_name?: string | null;
   environment: string;
+  environment_name?: string | null;
   lifecycle_status: string;
   guard_status: string;
   investigation_status: string;

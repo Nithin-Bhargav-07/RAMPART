@@ -20,7 +20,7 @@ from app.auth.dependencies import (
 from app.auth.models import AdminSession, AdminUser
 from app.config import Settings, get_settings
 from app.database import get_db
-from app.integrations.flagsmith.db_models import FlagsmithSnapshotRecord
+from app.integrations.flagsmith.db_models import FlagsmithIntegration, FlagsmithSnapshotRecord
 from app.integrations.flagsmith.gate import GatePreparationError, GatePreparationService, UntrustedSnapshotError
 from app.integrations.flagsmith.models import FlagsmithConfigurationSnapshot
 from app.investigations.schemas import CreateInvestigationRequest, InvestigationResponse
@@ -382,6 +382,11 @@ def get_latest_guard_assessment(
     response_model=List[ChronicleTimelineEventResponse],
     summary="Retrieve Chronicle audit timeline events for this rollout",
 )
+@router.get(
+    "/{rollout_id}/chronicle",
+    response_model=List[ChronicleTimelineEventResponse],
+    include_in_schema=False,
+)
 def get_rollout_timeline(
     rollout_id: str,
     limit: int = Query(50, ge=1, le=500),
@@ -498,3 +503,151 @@ def create_rollout_investigation(
         chronicle_repo=chronicle_repo,
     )
     return _serialize_investigation(rec, db)
+
+
+@router.get(
+    "/{rollout_id}/flagsmith",
+    response_model=Dict[str, Any],
+    summary="Retrieve Flagsmith snapshot configuration context for a rollout",
+)
+def get_rollout_flagsmith_context(
+    rollout_id: str,
+    db: Session = Depends(get_db),
+    _user: AdminUser = Depends(require_developer),
+) -> Dict[str, Any]:
+    """Return stored Flagsmith configuration context, feature states, and allocations for a rollout."""
+    record = db.execute(
+        select(RolloutRecord).where(RolloutRecord.rollout_id == rollout_id)
+    ).scalar_one_or_none()
+
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Rollout '{rollout_id}' not found.",
+        )
+
+    # Base response
+    result: Dict[str, Any] = {
+        "rollout_id": rollout_id,
+        "feature_name": record.feature_name,
+        "environment": record.environment,
+        "project_name": None,
+        "project_id": None,
+        "environment_id": None,
+        "snapshot_id": record.snapshot_id,
+        "has_snapshot": False,
+        "is_trusted": False,
+        "completeness": None,
+        "fingerprint": record.config_fingerprint,
+        "retrieved_at": None,
+        "issues": [],
+        "flagsmith_url": None,
+        "feature": None,
+        "feature_state": None,
+        "segments": [],
+        "multivariate_options": [],
+        "configured_allocations": record.variant_allocations or [],
+        "observed_distribution": None,
+        "boundary_notice": (
+            "RAMPART operates strictly read-only against the Flagsmith Management API. "
+            "Evaluations, safety gates, and internal lifecycle states do not mutate remote feature states."
+        ),
+    }
+
+    # Fetch Guard assessment to extract observed distribution if available
+    if record.last_guard_assessment:
+        ass = record.last_guard_assessment
+        if "sample_counts" in ass and isinstance(ass["sample_counts"], dict):
+            result["observed_distribution"] = ass["sample_counts"]
+        elif ass.get("sample_count_control") is not None or ass.get("sample_count_treatment") is not None:
+            result["observed_distribution"] = {
+                record.control_variant: ass.get("sample_count_control", 0),
+                (record.treatment_variants[0] if record.treatment_variants else "treatment"): ass.get(
+                    "sample_count_treatment", 0
+                ),
+            }
+
+    if not record.snapshot_id:
+        return result
+
+    snap_rec = db.execute(
+        select(FlagsmithSnapshotRecord).where(
+            FlagsmithSnapshotRecord.snapshot_id == record.snapshot_id
+        )
+    ).scalar_one_or_none()
+
+    if not snap_rec:
+        return result
+
+    result["has_snapshot"] = True
+    result["project_id"] = snap_rec.project_id
+    result["project_name"] = snap_rec.project_name
+    result["environment_id"] = snap_rec.environment_id
+    result["environment_name"] = snap_rec.environment_name
+    result["fingerprint"] = snap_rec.fingerprint
+    result["completeness"] = snap_rec.completeness
+    result["is_trusted"] = snap_rec.is_trusted
+    result["issues"] = snap_rec.issues or []
+    result["retrieved_at"] = (
+        snap_rec.retrieved_at.isoformat() if snap_rec.retrieved_at else None
+    )
+
+    # Resolve integration for base Flagsmith URL
+    fs_integ = db.execute(select(FlagsmithIntegration)).scalar_one_or_none()
+    base_web_url = "https://app.flagsmith.com"
+    if fs_integ and fs_integ.api_url:
+        api_u = fs_integ.api_url.rstrip("/")
+        if "edge.flagsmith.com" in api_u or "api.flagsmith.com" in api_u:
+            base_web_url = "https://app.flagsmith.com"
+        else:
+            base_web_url = api_u.replace("/api/v1", "").replace("/api", "")
+
+    # Parse normalized snapshot
+    snap_data = snap_rec.normalized_snapshot or {}
+    features = snap_data.get("features", [])
+    feature_states = snap_data.get("feature_states", [])
+    segments = snap_data.get("segments", [])
+    feature_segments = snap_data.get("feature_segments", [])
+
+    matched_feature = next((f for f in features if f.get("name") == record.feature_name), None)
+    if matched_feature:
+        result["feature"] = {
+            "id": matched_feature.get("id"),
+            "name": matched_feature.get("name"),
+            "type": matched_feature.get("type", "FLAG"),
+            "default_enabled": matched_feature.get("default_enabled", False),
+            "initial_value": matched_feature.get("initial_value"),
+            "description": matched_feature.get("description"),
+            "multivariate_options": matched_feature.get("multivariate_options", []),
+        }
+        result["multivariate_options"] = matched_feature.get("multivariate_options", [])
+
+        feat_id = matched_feature.get("id")
+        matched_state = next(
+            (fs for fs in feature_states if fs.get("feature_id") == feat_id or fs.get("feature") == feat_id),
+            None,
+        )
+        if matched_state:
+            result["feature_state"] = {
+                "id": matched_state.get("id"),
+                "enabled": matched_state.get("enabled", False),
+                "value": matched_state.get("value"),
+                "version": matched_state.get("version"),
+                "version_uuid": matched_state.get("version_uuid"),
+                "live_from": matched_state.get("live_from"),
+                "multivariate_allocations": matched_state.get("multivariate_allocations", []),
+            }
+
+        # Matched segments
+        matched_fs = [fs for fs in feature_segments if fs.get("feature") == feat_id]
+        seg_ids = {fs.get("segment") for fs in matched_fs if fs.get("segment")}
+        matched_segs = [s for s in segments if s.get("id") in seg_ids]
+        result["segments"] = matched_segs
+
+        if feat_id and snap_rec.project_id and snap_rec.environment_id:
+            result["flagsmith_url"] = (
+                f"{base_web_url}/project/{snap_rec.project_id}/environment/{snap_rec.environment_id}/features?feature={feat_id}"
+            )
+
+    return result
+
