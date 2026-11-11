@@ -63,7 +63,14 @@ export default {
         },
       },
       fontFamily: {
+        display: [
+          '"Barlow Condensed"',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'sans-serif',
+        ],
         sans: [
+          '"IBM Plex Sans"',
           'Inter',
           '-apple-system',
           'BlinkMacSystemFont',
@@ -74,6 +81,7 @@ export default {
           'sans-serif',
         ],
         mono: [
+          '"IBM Plex Mono"',
           'JetBrains Mono',
           'SFMono-Regular',
           'Menlo',

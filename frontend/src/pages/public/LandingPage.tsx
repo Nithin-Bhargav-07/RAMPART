@@ -6,7 +6,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
-  AlertTriangle,
   Clock,
   Database,
   Cpu,
@@ -334,48 +333,47 @@ export const LandingPage: React.FC = () => {
 
       {/* =========================================================================
           SECTION B: HERO SECTION (Dark Section)
-          Positioning: "Make every rollout accountable. Before, during and after release."
+          Positioning: "Deploy with confidence. Know what happens next."
       ========================================================================= */}
-      <section className="relative w-full pt-16 pb-20 md:pt-24 md:pb-28 border-b border-brand-slate-border bg-gradient-to-b from-brand-slate-shell via-brand-slate to-brand-slate-shell overflow-hidden">
-        {/* Subtle grid background pattern */}
+      <section className="relative w-full pt-14 pb-16 md:pt-20 md:pb-24 border-b border-brand-slate-border bg-brand-slate-shell overflow-hidden">
+        {/* Restrained architectural grid */}
         <div
-          className="absolute inset-0 opacity-15 pointer-events-none"
+          className="absolute inset-0 opacity-20 pointer-events-none"
           style={{
-            backgroundImage: `radial-gradient(#243344 1px, transparent 1px)`,
-            backgroundSize: '24px 24px',
+            backgroundImage: `linear-gradient(to right, #243344 1px, transparent 1px), linear-gradient(to bottom, #243344 1px, transparent 1px)`,
+            backgroundSize: '48px 48px',
+            maskImage: 'radial-gradient(ellipse 75% 65% at 50% 30%, #000 60%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 30%, #000 60%, transparent 100%)',
           }}
         />
 
         <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <div className="flex flex-col items-center text-center max-w-4xl mx-auto">
+          <div className="flex flex-col items-start text-left max-w-3xl">
             {/* Eyebrow Pill */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-medium bg-brand-teal/15 text-teal-300 border border-brand-teal/40 mb-8 shadow-xs">
-              <span className="h-2 w-2 rounded-full bg-brand-teal animate-pulse" />
-              <span>DETERMINISTIC ROLLOUT SAFETY INFRASTRUCTURE</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded text-2xs font-mono font-medium tracking-wider uppercase bg-brand-teal/10 text-teal-300 border border-brand-teal/30 mb-6">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-teal animate-pulse" />
+              <span>Deterministic Rollout Safety Infrastructure</span>
             </div>
 
-            {/* Bold Editorial Headline */}
-            <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white leading-[1.1] font-sans">
-              Make every rollout accountable.{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-teal-100 to-blue-300">
-                Before, during and after release.
-              </span>
+            {/* Restrained Headline */}
+            <h1 className="font-display tracking-tight text-3xl sm:text-5xl md:text-6xl font-medium sm:font-semibold text-brand-ivory leading-[1.08] max-w-2xl mb-5">
+              Deploy with confidence.{' '}
+              <span className="text-teal-400">Know what happens next.</span>
             </h1>
 
             {/* Supporting Subtitle */}
-            <p className="mt-7 text-base sm:text-xl text-stone-300 max-w-3xl leading-relaxed font-sans font-light">
-              RAMPART adds an evidence-driven safety layer around feature rollouts. Validate configurations through failure scenario
-              simulations before release, monitor live telemetry without alert flapping, and preserve tamper-evident evidence behind
-              every operational decision.
+            <p className="text-base sm:text-lg text-stone-300 max-w-2xl leading-relaxed font-sans font-normal mb-8">
+              A safety and evidence layer for feature rollouts. Validate configurations,
+              monitor production behaviour and understand every operational decision.
             </p>
 
             {/* Call to Action Row */}
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <Button
                 size="lg"
                 onClick={handlePrimaryCta}
                 rightIcon={<ArrowRight className="h-4 w-4" />}
-                className="bg-brand-teal hover:bg-brand-teal-hover shadow-lg shadow-brand-teal/25 text-sm font-semibold"
+                className="bg-brand-teal hover:bg-brand-teal-hover shadow-md shadow-brand-teal/20 text-sm font-semibold"
               >
                 {setupRequired ? 'Configure Root Administrator' : isAuthenticated ? 'Launch Operator Console' : 'Sign In to Console'}
               </Button>
@@ -383,24 +381,16 @@ export const LandingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => scrollToSection('workflow')}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-brand-slate-border text-sm font-medium text-stone-200 hover:text-white hover:bg-brand-slate-card transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-brand-slate-border text-sm font-medium text-stone-300 hover:text-white hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
               >
                 Explore Safety Lifecycle
                 <ChevronRight className="h-4 w-4 text-stone-400" />
               </button>
             </div>
-
-            {/* Setup Callout Notice when unconfigured */}
-            {setupRequired && (
-              <div className="mt-5 inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-950/40 border border-amber-800 text-amber-300 text-xs font-mono">
-                <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                <span>Fresh Instance Detected — One-Time Initial Administrator Setup Required</span>
-              </div>
-            )}
           </div>
 
           {/* Product Interface Preview: Real Rollout & Decision Terminal */}
-          <div className="mt-16 sm:mt-20 max-w-5xl mx-auto rounded-xl border border-brand-slate-border bg-brand-slate-card shadow-2xl overflow-hidden">
+          <div className="mt-10 sm:mt-12 max-w-5xl mx-auto rounded-xl border border-brand-slate-border bg-brand-slate-card shadow-2xl overflow-hidden">
             {/* Terminal Window Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-brand-slate-border bg-brand-slate text-xs font-mono">
               <div className="flex items-center gap-2">
