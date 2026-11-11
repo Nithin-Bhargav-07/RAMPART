@@ -223,6 +223,19 @@ class GuardOrchestrator:
         db.refresh(state_rec)
         db.refresh(rollout_rec)
 
+        # 7b. Persistent Investigation Record for meaningful findings (deduplicated by finding key)
+        try:
+            from app.investigations.service import InvestigationService
+            InvestigationService.process_guard_assessment_findings(
+                db=db,
+                chronicle_repo=chronicle_repo,
+                rollout=rollout_rec,
+                assessment=assessment,
+                observation=observation,
+            )
+        except Exception as exc:
+            logger.error("Failed to process investigation findings for rollout '%s': %s", rollout_id, exc, exc_info=True)
+
         # 8. Record in Chronicle
         try:
             # 8a. Metric Observation event

@@ -83,3 +83,97 @@ export interface PrometheusIntegrationStatus {
   last_connection_test_error?: string | null;
   last_successful_connection_at?: string | null;
 }
+
+export type RolloutLifecycleState =
+  | 'DRAFT'
+  | 'GATE_EVALUATED'
+  | 'ACTIVE'
+  | 'PAUSED'
+  | 'SUCCESSFULLY_COMPLETED'
+  | 'STOPPED'
+  | 'ROLLED_BACK'
+  | 'CANCELLED';
+
+export interface RolloutLifecycleTransition {
+  id: string;
+  rollout_id: string;
+  from_state: RolloutLifecycleState;
+  to_state: RolloutLifecycleState;
+  actor_id?: number | null;
+  actor_username: string;
+  reason?: string | null;
+  created_at: string;
+}
+
+export interface RolloutLifecycleTransitionRequest {
+  target_state: RolloutLifecycleState;
+  reason?: string | null;
+}
+
+export type InvestigationStatus =
+  | 'OPEN'
+  | 'ACKNOWLEDGED'
+  | 'INVESTIGATING'
+  | 'RESOLVED'
+  | 'DISMISSED';
+
+export type InvestigationSeverity =
+  | 'CRITICAL'
+  | 'WARNING'
+  | 'INFORMATIONAL';
+
+export interface InvestigationNote {
+  id: string;
+  investigation_id: string;
+  author_id?: number | null;
+  author_username: string;
+  author_role: string;
+  content: string;
+  created_at: string;
+}
+
+export interface CreateInvestigationNoteRequest {
+  content: string;
+}
+
+export interface Investigation {
+  id: string;
+  rollout_id: string;
+  finding_key: string;
+  title: string;
+  description: string;
+  severity: InvestigationSeverity;
+  status: InvestigationStatus;
+  assignee_id?: number | null;
+  assignee_username?: string | null;
+  created_by_id?: number | null;
+  created_by_username?: string | null;
+  first_seen_at: string;
+  last_seen_at: string;
+  occurrence_count: number;
+  evidence_snapshot: Record<string, unknown>;
+  evaluation_history: Array<Record<string, unknown>>;
+  resolution_reason?: string | null;
+  resolved_at?: string | null;
+  resolved_by_id?: number | null;
+  resolved_by_username?: string | null;
+  created_at: string;
+  updated_at: string;
+  notes?: InvestigationNote[];
+}
+
+export interface CreateInvestigationRequest {
+  finding_key: string;
+  title: string;
+  description: string;
+  severity: InvestigationSeverity;
+  evidence_snapshot?: Record<string, unknown>;
+  assignee_id?: number | null;
+}
+
+export interface UpdateInvestigationRequest {
+  status?: InvestigationStatus | null;
+  assignee_id?: number | null;
+  resolution_reason?: string | null;
+}
+

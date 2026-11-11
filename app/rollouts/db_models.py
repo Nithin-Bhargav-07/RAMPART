@@ -8,11 +8,12 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import (
     Boolean,
     DateTime,
+    ForeignKey,
     Integer,
     JSON,
     String,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -86,6 +87,50 @@ class RolloutRecord(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
     )
+
+    # Relationships
+    investigations = relationship(
+        "InvestigationRecord",
+        back_populates="rollout",
+        order_by="InvestigationRecord.created_at.desc()",
+    )
+    lifecycle_transitions = relationship(
+        "RolloutLifecycleTransitionRecord",
+        back_populates="rollout",
+        order_by="RolloutLifecycleTransitionRecord.created_at.asc()",
+    )
+
+
+class RolloutLifecycleTransitionRecord(Base):
+    """Audit log of explicit rollout lifecycle state transitions."""
+
+    __tablename__ = "rollout_lifecycle_transitions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    rollout_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("rollouts.rollout_id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    from_state: Mapped[str] = mapped_column(String(32), nullable=False)
+    to_state: Mapped[str] = mapped_column(String(32), nullable=False)
+    actor_id: Mapped[Optional[int]] = mapped_column(
+        Integer,
+        ForeignKey("admin_users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    actor_username: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    reason: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    # Relationships
+    rollout = relationship("RolloutRecord", back_populates="lifecycle_transitions")
+    actor = relationship("AdminUser", foreign_keys=[actor_id])
 
 
 class GuardStateRecord(Base):

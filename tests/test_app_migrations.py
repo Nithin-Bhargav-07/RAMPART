@@ -46,6 +46,9 @@ class TestAlembicMigrations:
         assert "prometheus_integrations" in tables
         assert "rollouts" in tables
         assert "guard_states" in tables
+        assert "investigations" in tables
+        assert "investigation_notes" in tables
+        assert "rollout_lifecycle_transitions" in tables
 
         # Verify admin_users columns (0004 multi-user RBAC schema)
         admin_cols_raw = inspector.get_columns("admin_users")
@@ -85,6 +88,29 @@ class TestAlembicMigrations:
         assert {"id", "event_id", "stream_key", "stream_sequence", "event_type", "payload", "event_hash"}.issubset(
             chronicle_cols
         )
+
+        # Verify investigations columns (0005 migration)
+        inv_cols = {col["name"] for col in inspector.get_columns("investigations")}
+        assert {
+            "id",
+            "investigation_id",
+            "rollout_id",
+            "finding_key",
+            "title",
+            "severity",
+            "status",
+            "assignee_id",
+            "occurrence_count",
+            "evaluation_history",
+        }.issubset(inv_cols)
+
+        # Verify investigation_notes columns
+        note_cols = {col["name"] for col in inspector.get_columns("investigation_notes")}
+        assert {"id", "note_id", "investigation_id", "author_id", "content", "created_at"}.issubset(note_cols)
+
+        # Verify rollout_lifecycle_transitions columns
+        trans_cols = {col["name"] for col in inspector.get_columns("rollout_lifecycle_transitions")}
+        assert {"id", "rollout_id", "from_state", "to_state", "created_at"}.issubset(trans_cols)
 
         # 3. Run downgrade to base
         command.downgrade(alembic_cfg, "base")

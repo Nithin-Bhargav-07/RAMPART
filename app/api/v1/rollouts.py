@@ -11,14 +11,26 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.auth.dependencies import get_current_session, require_operator, verify_csrf
+from app.auth.dependencies import (
+    get_current_session,
+    require_developer,
+    require_operator,
+    verify_csrf,
+)
 from app.auth.models import AdminSession, AdminUser
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.integrations.flagsmith.db_models import FlagsmithSnapshotRecord
 from app.integrations.flagsmith.gate import GatePreparationError, GatePreparationService, UntrustedSnapshotError
 from app.integrations.flagsmith.models import FlagsmithConfigurationSnapshot
+from app.investigations.schemas import CreateInvestigationRequest, InvestigationResponse
+from app.investigations.service import InvestigationService
 from app.rollouts.db_models import RolloutRecord
+from app.rollouts.lifecycle import (
+    RolloutLifecycleService,
+    RolloutLifecycleTransitionRequest,
+    RolloutLifecycleTransitionResponse,
+)
 from app.rollouts.schemas import (
     ChronicleTimelineEventResponse,
     CreateRolloutRequest,
@@ -372,3 +384,88 @@ def get_rollout_timeline(
         )
         for ev in events
     ]
+
+
+# ── Rollout Lifecycle & Investigation Endpoints ──────────────────────────────
+
+@router.post(
+    "/{rollout_id}/lifecycle",
+    response_model=RolloutLifecycleTransitionResponse,
+    summary="Execute an explicit rollout lifecycle transition",
+    dependencies=[Depends(verify_csrf)],
+)
+def transition_rollout_lifecycle(
+    rollout_id: str,
+    req: RolloutLifecycleTransitionRequest,
+    db: Session = Depends(get_db),
+    actor: AdminUser = Depends(require_operator),
+) -> RolloutLifecycleTransitionResponse:
+    chronicle_repo = _get_chronicle_repo(db)
+    rec = RolloutLifecycleService.transition_rollout(
+        rollout_id=rollout_id,
+        to_state=req.effective_target_state,
+        actor=actor,
+        db=db,
+        chronicle_repo=chronicle_repo,
+        reason=req.reason,
+    )
+    return RolloutLifecycleTransitionResponse.model_validate(rec)
+
+
+@router.get(
+    "/{rollout_id}/lifecycle",
+    response_model=List[RolloutLifecycleTransitionResponse],
+    summary="Retrieve chronological lifecycle transition history for a rollout",
+)
+def get_rollout_lifecycle_history(
+    rollout_id: str,
+    db: Session = Depends(get_db),
+    _user: AdminUser = Depends(require_developer),
+) -> List[RolloutLifecycleTransitionResponse]:
+    history = RolloutLifecycleService.list_lifecycle_history(rollout_id=rollout_id, db=db)
+    return [RolloutLifecycleTransitionResponse.model_validate(h) for h in history]
+
+
+@router.get(
+    "/{rollout_id}/investigations",
+    response_model=List[InvestigationResponse],
+    summary="List all persistent investigations for a rollout",
+)
+def list_rollout_investigations(
+    rollout_id: str,
+    status_filter: Optional[str] = Query(None, alias="status"),
+    db: Session = Depends(get_db),
+    _user: AdminUser = Depends(require_developer),
+) -> List[InvestigationResponse]:
+    from app.api.v1.investigations import _serialize_investigation
+
+    investigations = InvestigationService.list_investigations_for_rollout(
+        rollout_id=rollout_id, db=db, status_filter=status_filter
+    )
+    return [_serialize_investigation(inv, db) for inv in investigations]
+
+
+@router.post(
+    "/{rollout_id}/investigations",
+    response_model=InvestigationResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Manually create an investigation for a rollout",
+    dependencies=[Depends(verify_csrf)],
+)
+def create_rollout_investigation(
+    rollout_id: str,
+    req: CreateInvestigationRequest,
+    db: Session = Depends(get_db),
+    actor: AdminUser = Depends(require_operator),
+) -> InvestigationResponse:
+    from app.api.v1.investigations import _serialize_investigation
+
+    chronicle_repo = _get_chronicle_repo(db)
+    rec = InvestigationService.create_manual_investigation(
+        rollout_id=rollout_id,
+        payload=req,
+        actor=actor,
+        db=db,
+        chronicle_repo=chronicle_repo,
+    )
+    return _serialize_investigation(rec, db)
