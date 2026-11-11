@@ -23,8 +23,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_session, verify_csrf
-from app.auth.models import AdminSession
+from app.auth.dependencies import get_current_session, require_admin, verify_csrf
+from app.auth.models import AdminSession, AdminUser
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.integrations.flagsmith.adapter import FlagsmithAdapter
@@ -176,7 +176,7 @@ def _handle_adapter_errors(exc: Exception) -> HTTPException:
 )
 def get_integration_status(
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _session: Optional[AdminSession] = Depends(get_current_session),
 ) -> FlagsmithIntegrationStatusResponse:
     """Return safe integration status view. Raw credentials are never exposed."""
     integration = _get_integration_or_none(db)
@@ -223,7 +223,7 @@ def get_integration_status(
 def connect_flagsmith(
     req: FlagsmithConnectRequest,
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
     settings: Settings = Depends(get_settings),
 ) -> FlagsmithIntegrationStatusResponse:
     """Validate credentials via connection test, encrypt, and persist."""
@@ -307,7 +307,7 @@ def connect_flagsmith(
         details=test_result.details,
     )
 
-    return get_integration_status(db=db, session=session)
+    return get_integration_status(db=db)
 
 
 @router.post(
@@ -318,7 +318,7 @@ def connect_flagsmith(
 )
 def test_flagsmith_connection(
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
     settings: Settings = Depends(get_settings),
 ) -> FlagsmithConnectionTestResponse:
     """Test currently active connection and update connection health timestamps."""
@@ -398,7 +398,7 @@ def test_flagsmith_connection(
 )
 def list_projects(
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
     settings: Settings = Depends(get_settings),
 ) -> List[ProjectSummaryResponse]:
     """Retrieve all projects accessible to the configured Master API key."""
@@ -434,7 +434,7 @@ def list_projects(
 def list_project_environments(
     project_id: int,
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
     settings: Settings = Depends(get_settings),
 ) -> List[EnvironmentSummaryResponse]:
     """Retrieve all environments for a specified project. SDK keys are masked."""
@@ -477,7 +477,7 @@ def list_project_environments(
 def save_project_environment_selection(
     req: FlagsmithSelectionRequest,
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
     settings: Settings = Depends(get_settings),
 ) -> FlagsmithIntegrationStatusResponse:
     """Validate that environment belongs to project, then persist selection."""
@@ -539,7 +539,7 @@ def save_project_environment_selection(
         api_url=integration.api_url,
     )
 
-    return get_integration_status(db=db, session=session)
+    return get_integration_status(db=db)
 
 
 @router.post(
@@ -550,7 +550,7 @@ def save_project_environment_selection(
 )
 def retrieve_configuration_snapshot(
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
     settings: Settings = Depends(get_settings),
 ) -> FlagsmithSnapshotSummaryResponse:
     """Retrieve, normalize, fingerprint, and persist a Flagsmith snapshot."""
@@ -702,7 +702,7 @@ def disconnect_flagsmith(
     req: Optional[FlagsmithDisconnectRequest] = None,
     confirm: bool = False,
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
 ) -> FlagsmithDisconnectResponse:
     """Disconnect Flagsmith credentials. Historical Chronicle and snapshot evidence are preserved."""
     is_confirmed = confirm or (req is not None and req.confirm)

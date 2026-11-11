@@ -12,8 +12,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_session, verify_csrf
-from app.auth.models import AdminSession
+from app.auth.dependencies import get_current_session, require_admin, verify_csrf
+from app.auth.models import AdminSession, AdminUser
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.integrations.flagsmith.crypto import decrypt_credential, encrypt_credential
@@ -100,7 +100,7 @@ def _build_client_from_integration(
 )
 def get_status(
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _session: Optional[AdminSession] = Depends(get_current_session),
 ) -> PrometheusStatusResponse:
     integ = _get_integration_or_none(db)
     if integ is None or integ.status == "DISCONNECTED":
@@ -132,7 +132,7 @@ def get_status(
 def connect_prometheus(
     req: PrometheusConnectRequest,
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
     settings: Settings = Depends(get_settings),
 ) -> PrometheusStatusResponse:
     # 1. Test connection first
@@ -221,7 +221,7 @@ def connect_prometheus(
         details=test_res.details,
     )
 
-    return get_status(db=db, session=session)
+    return get_status(db=db)
 
 
 @router.post(
@@ -232,7 +232,7 @@ def connect_prometheus(
 )
 def test_connection(
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
     settings: Settings = Depends(get_settings),
 ) -> PrometheusTestResponse:
     integ = _get_integration_or_none(db)
@@ -296,7 +296,7 @@ def test_connection(
 )
 def list_metrics(
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
     settings: Settings = Depends(get_settings),
 ) -> List[str]:
     integ = _get_integration_or_none(db)
@@ -322,7 +322,7 @@ def list_metrics(
 def update_mappings(
     req: PrometheusMetricMappingsRequest,
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
 ) -> PrometheusStatusResponse:
     integ = _get_integration_or_none(db)
     if integ is None or integ.status == "DISCONNECTED":
@@ -344,7 +344,7 @@ def update_mappings(
         details=clean_mappings,
     )
 
-    return get_status(db=db, session=session)
+    return get_status(db=db)
 
 
 @router.delete(
@@ -354,7 +354,7 @@ def update_mappings(
 )
 def disconnect_prometheus(
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _admin: AdminUser = Depends(require_admin),
 ) -> Dict[str, str]:
     integ = _get_integration_or_none(db)
     if integ is None or integ.status == "DISCONNECTED":

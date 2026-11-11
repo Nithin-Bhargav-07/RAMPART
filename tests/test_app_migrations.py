@@ -47,17 +47,20 @@ class TestAlembicMigrations:
         assert "rollouts" in tables
         assert "guard_states" in tables
 
-        # Verify admin_users columns
+        # Verify admin_users columns (0004 multi-user RBAC schema)
         user_cols = {col["name"] for col in inspector.get_columns("admin_users")}
         assert {
             "id",
             "username",
             "password_hash",
-            "singleton_lock",
+            "role",
+            "is_active",
+            "full_name",
             "created_at",
             "updated_at",
             "last_login_at",
         }.issubset(user_cols)
+        assert "singleton_lock" not in user_cols
 
         # Verify admin_sessions columns
         session_cols = {col["name"] for col in inspector.get_columns("admin_sessions")}

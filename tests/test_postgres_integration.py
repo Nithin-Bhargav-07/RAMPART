@@ -142,38 +142,41 @@ class TestPostgresDatabaseCompatibility:
         me_after = pg_client.get("/api/v1/auth/me")
         assert me_after.status_code == 401
 
-    def test_postgres_singleton_lock_enforcement(self, pg_client: TestClient) -> None:
-        """Verify that PostgreSQL rejects duplicate admin user rows at the constraint level."""
+    def test_postgres_multi_user_and_unique_username_enforcement(self, pg_client: TestClient) -> None:
+        """Verify that PostgreSQL supports multiple users and rejects duplicate usernames."""
         # Initial setup via API
-        pg_client.post(
+        setup_resp = pg_client.post(
             "/api/v1/auth/setup",
             json={"username": "pg_admin1", "password": "Password2026!One"},
         )
+        assert setup_resp.status_code == 201
 
         db = pg_client.db_factory()
         try:
-            # Attempt 1: inserting with default singleton_lock=1 violates unique constraint
-            duplicate_user = AdminUser(
-                username="pg_admin2",
+            # 1. Multi-user: inserting a second user with distinct username succeeds
+            second_user = AdminUser(
+                username="pg_operator1",
                 password_hash=hash_password("Password2026!Two"),
-                singleton_lock=1,
+                role="OPERATOR",
+                is_active=True,
+                full_name="Postgres Operator",
+            )
+            db.add(second_user)
+            db.commit()
+            db.refresh(second_user)
+            assert second_user.id is not None
+            assert second_user.role == "OPERATOR"
+
+            # 2. Attempting to insert a duplicate username must violate unique constraint
+            duplicate_user = AdminUser(
+                username="pg_admin1",
+                password_hash=hash_password("Password2026!Three"),
+                role="DEVELOPER",
             )
             db.add(duplicate_user)
             with pytest.raises(IntegrityError) as exc_info:
                 db.commit()
-            assert "uq_admin_singleton_lock" in str(exc_info.value)
-            db.rollback()
-
-            # Attempt 2: inserting with singleton_lock=2 violates check constraint
-            check_violating_user = AdminUser(
-                username="pg_admin3",
-                password_hash=hash_password("Password2026!Three"),
-                singleton_lock=2,
-            )
-            db.add(check_violating_user)
-            with pytest.raises(IntegrityError) as exc_info:
-                db.commit()
-            assert "ck_admin_singleton" in str(exc_info.value)
+            assert "uq_admin_users_username" in str(exc_info.value) or "duplicate key" in str(exc_info.value)
             db.rollback()
         finally:
             db.close()

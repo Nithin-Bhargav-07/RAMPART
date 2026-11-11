@@ -72,7 +72,7 @@ def test_app():
     admin = AdminUser(
         username="admin_phase4",
         password_hash=hash_password("SuperSecurePassword123!"),
-        singleton_lock=1,
+        role="ADMIN",
     )
     db.add(admin)
     db.commit()

@@ -1,22 +1,30 @@
-"""SQLAlchemy models for administrator authentication and server-side sessions."""
+"""SQLAlchemy models for multi-user authentication, RBAC, and server-side sessions."""
 
 from __future__ import annotations
 
+import enum
 from datetime import datetime, timezone
 from typing import List
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
 
-class AdminUser(Base):
-    """Administrator account model.
+class UserRole(str, enum.Enum):
+    """Role-based access control roles."""
 
-    RAMPART is initially a single-administrator self-hosted application.
-    Enforces a strict singleton invariant at the database schema level:
-    at most one administrator row can ever exist in this table.
+    ADMIN = "ADMIN"
+    OPERATOR = "OPERATOR"
+    DEVELOPER = "DEVELOPER"
+
+
+class AdminUser(Base):
+    """User account model supporting multi-user RBAC.
+
+    Preserves the 'admin_users' table name for backward-compatibility with
+    existing migrations, foreign keys, and credentials.
     """
 
     __tablename__ = "admin_users"
@@ -27,10 +35,13 @@ class AdminUser(Base):
     )
     password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
 
-    # Database-level singleton lock: must be 1 and unique
-    singleton_lock: Mapped[int] = mapped_column(
-        Integer, unique=True, nullable=False, default=1
+    role: Mapped[str] = mapped_column(
+        String(32), nullable=False, default=UserRole.OPERATOR.value, index=True
     )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False, index=True
+    )
+    full_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -51,9 +62,9 @@ class AdminUser(Base):
         "AdminSession", back_populates="user", cascade="all, delete-orphan"
     )
 
-    __table_args__ = (
-        CheckConstraint("singleton_lock = 1", name="ck_admin_singleton"),
-    )
+
+# Alias for clean domain naming
+User = AdminUser
 
 
 class AdminSession(Base):
@@ -87,4 +98,3 @@ class AdminSession(Base):
     )
 
     user: Mapped[AdminUser] = relationship("AdminUser", back_populates="sessions")
-

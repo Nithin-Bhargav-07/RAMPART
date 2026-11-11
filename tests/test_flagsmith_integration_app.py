@@ -219,7 +219,7 @@ def app_client():
     admin = AdminUser(
         username="admin_test",
         password_hash=hash_password("SuperSecurePassword123!"),
-        singleton_lock=1,
+        role="ADMIN",
     )
     db.add(admin)
     db.commit()

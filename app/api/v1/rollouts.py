@@ -11,8 +11,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.auth.dependencies import get_current_session, verify_csrf
-from app.auth.models import AdminSession
+from app.auth.dependencies import get_current_session, require_operator, verify_csrf
+from app.auth.models import AdminSession, AdminUser
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.integrations.flagsmith.db_models import FlagsmithSnapshotRecord
@@ -78,7 +78,7 @@ def list_rollouts(
 def create_rollout(
     req: CreateRolloutRequest,
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _operator: AdminUser = Depends(require_operator),
 ) -> RolloutResponse:
     # 1. Fetch snapshot from database
     snap_record = db.execute(
@@ -217,7 +217,7 @@ def evaluate_gate(
     rollout_id: str,
     req: GateEvaluateRequest = GateEvaluateRequest(),
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _operator: AdminUser = Depends(require_operator),
     settings: Settings = Depends(get_settings),
 ) -> Dict[str, Any]:
     chronicle_repo = _get_chronicle_repo(db)
@@ -276,7 +276,7 @@ def evaluate_guard(
     rollout_id: str,
     req: GuardEvaluateRequest = GuardEvaluateRequest(),
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _operator: AdminUser = Depends(require_operator),
     settings: Settings = Depends(get_settings),
 ) -> Dict[str, Any]:
     chronicle_repo = _get_chronicle_repo(db)

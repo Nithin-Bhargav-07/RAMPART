@@ -121,6 +121,21 @@ def revoke_session(db: Session, session: AdminSession) -> None:
     db.commit()
 
 
+def revoke_user_sessions(db: Session, user_id: int) -> int:
+    """Revoke ALL active sessions for a given user (e.g. on deactivation or admin reset)."""
+    stmt = (
+        update(AdminSession)
+        .where(
+            AdminSession.user_id == user_id,
+            AdminSession.is_revoked.is_(False),
+        )
+        .values(is_revoked=True)
+    )
+    result = db.execute(stmt)
+    db.commit()
+    return result.rowcount
+
+
 def revoke_other_sessions(db: Session, user_id: int, current_session_id: int) -> int:
     """Revoke all active sessions for a user other than the current session.
 

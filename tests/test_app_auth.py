@@ -306,10 +306,10 @@ class TestSessionHardeningAndSecurity:
         finally:
             db.close()
 
-    def test_database_singleton_lock_prevents_multiple_administrators(
+    def test_multi_user_support_and_unique_username(
         self, auth_client: TestClient
     ) -> None:
-        """Verify that database schema level singleton constraints prevent creating a second administrator."""
+        """Verify that multi-user creation is supported and duplicate usernames are rejected."""
         auth_client.post(
             "/api/v1/auth/setup",
             json={"username": "first_admin", "password": "FirstPassword2026!"},
@@ -317,25 +317,26 @@ class TestSessionHardeningAndSecurity:
 
         db = auth_client.db_factory()
         try:
-            # 1. Attempt to insert a second admin with default singleton_lock=1
-            second_admin = AdminUser(
-                username="second_admin",
+            # 1. Multi-user insert succeeds
+            second_user = AdminUser(
+                username="second_user",
                 password_hash=hash_password("SecondPassword2026!"),
-                singleton_lock=1,
+                role="OPERATOR",
+                is_active=True,
             )
-            db.add(second_admin)
-            with pytest.raises(IntegrityError):
-                db.commit()
-            db.rollback()
+            db.add(second_user)
+            db.commit()
+            db.refresh(second_user)
+            assert second_user.id is not None
+            assert second_user.role == "OPERATOR"
 
-            # 2. Attempt to bypass unique constraint by supplying singleton_lock=2
-            # Must violate CheckConstraint("singleton_lock = 1")
-            invalid_lock_admin = AdminUser(
-                username="third_admin",
-                password_hash=hash_password("ThirdPassword2026!"),
-                singleton_lock=2,
+            # 2. Duplicate username is rejected by unique constraint
+            duplicate_user = AdminUser(
+                username="first_admin",
+                password_hash=hash_password("DuplicatePassword2026!"),
+                role="DEVELOPER",
             )
-            db.add(invalid_lock_admin)
+            db.add(duplicate_user)
             with pytest.raises(IntegrityError):
                 db.commit()
             db.rollback()

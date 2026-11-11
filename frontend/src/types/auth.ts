@@ -1,9 +1,17 @@
+export type UserRole = 'ADMIN' | 'OPERATOR' | 'DEVELOPER';
+
 export interface AdminUser {
   id: number;
   username: string;
+  role?: UserRole;
+  is_active?: boolean;
+  full_name?: string | null;
   created_at: string;
+  updated_at?: string;
   last_login_at: string | null;
 }
+
+export type User = AdminUser;
 
 export interface SetupStatusResponse {
   setup_required: boolean;
