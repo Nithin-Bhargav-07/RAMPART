@@ -36,34 +36,34 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
     const s = (type || '').toLowerCase();
     if (s.includes('gate')) {
       return (
-        <span className="px-1.5 py-0.5 rounded text-3xs font-mono font-semibold bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+        <span className="px-1.5 py-0.5 rounded text-3xs font-mono font-semibold bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800">
           GATE
         </span>
       );
     }
     if (s.includes('guard')) {
       return (
-        <span className="px-1.5 py-0.5 rounded text-3xs font-mono font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
+        <span className="px-1.5 py-0.5 rounded text-3xs font-mono font-semibold bg-stone-100 text-stone-700 border border-stone-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
           GUARD
         </span>
       );
     }
     if (s.includes('investigation')) {
       return (
-        <span className="px-1.5 py-0.5 rounded text-3xs font-mono font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+        <span className="px-1.5 py-0.5 rounded text-3xs font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
           INVESTIGATION
         </span>
       );
     }
     if (s.includes('rollout')) {
       return (
-        <span className="px-1.5 py-0.5 rounded text-3xs font-mono font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300">
+        <span className="px-1.5 py-0.5 rounded text-3xs font-mono font-semibold bg-stone-100 text-stone-700 border border-stone-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
           ROLLOUT
         </span>
       );
     }
     return (
-      <span className="px-1.5 py-0.5 rounded text-3xs font-mono font-semibold bg-stone-100 text-stone-700 dark:bg-slate-800 dark:text-slate-300">
+      <span className="px-1.5 py-0.5 rounded text-3xs font-mono font-semibold bg-stone-100 text-stone-700 border border-stone-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
         CHRONICLE
       </span>
     );
@@ -72,9 +72,9 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
   const getEventIcon = (type: string) => {
     const s = (type || '').toLowerCase();
     if (s.includes('gate')) return <ShieldCheck className="h-3.5 w-3.5 text-brand-teal" />;
-    if (s.includes('guard')) return <Activity className="h-3.5 w-3.5 text-brand-blue" />;
-    if (s.includes('investigation')) return <MessageSquare className="h-3.5 w-3.5 text-amber-500" />;
-    if (s.includes('rollout')) return <GitBranch className="h-3.5 w-3.5 text-purple-500" />;
+    if (s.includes('guard')) return <Activity className="h-3.5 w-3.5 text-stone-600 dark:text-stone-300" />;
+    if (s.includes('investigation')) return <MessageSquare className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />;
+    if (s.includes('rollout')) return <GitBranch className="h-3.5 w-3.5 text-brand-teal" />;
     return <ScrollText className="h-3.5 w-3.5 text-stone-400" />;
   };
 
@@ -122,9 +122,9 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
           </div>
         ) : activities.length === 0 ? (
           <EmptyState
-            icon={<Clock className="h-6 w-6 text-stone-400" />}
-            title="No Activity in Last 24 Hours"
-            description="Chronicle has not recorded new audit events during this time window."
+            icon={<Clock className="h-6 w-6 text-stone-400 dark:text-slate-500" />}
+            title="No Recent Chronicle Activity"
+            description="Audit events, Gate evaluations, and Guard telemetry transitions will appear here as rollouts progress."
             className="py-10"
           />
         ) : (

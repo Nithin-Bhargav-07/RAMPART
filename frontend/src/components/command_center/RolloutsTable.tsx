@@ -290,27 +290,39 @@ export const RolloutsTable: React.FC<RolloutsTableProps> = ({
           </div>
         ) : filteredRollouts.length === 0 ? (
           <EmptyState
-            icon={<GitBranch className="h-8 w-8 text-brand-teal" />}
-            title="No Rollouts Match Filters"
+            icon={<GitBranch className="h-8 w-8 text-stone-400 dark:text-slate-500" />}
+            title={rollouts.length === 0 ? "No Progressive Rollouts" : "No Rollouts Match Filters"}
             description={
-              tab === 'active'
+              rollouts.length === 0
+                ? "No progressive rollouts exist. Connect Flagsmith to discover feature flags, or run a Gate pre-flight check."
+                : tab === 'active'
                 ? 'No active progressive rollouts currently running in the selected environments.'
                 : 'No rollouts found matching the selected filter criteria.'
             }
             action={
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedEnv('all');
-                  setSelectedGuard('all');
-                  setSelectedEvidence('all');
-                  setTab('all');
-                }}
-              >
-                Reset All Filters
-              </Button>
+              rollouts.length === 0 ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate('/app/settings')}
+                >
+                  Configure Integrations
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedEnv('all');
+                    setSelectedGuard('all');
+                    setSelectedEvidence('all');
+                    setTab('all');
+                  }}
+                >
+                  Reset All Filters
+                </Button>
+              )
             }
             className="py-12"
           />

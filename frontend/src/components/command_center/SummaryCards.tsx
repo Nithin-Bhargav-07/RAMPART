@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   AlertOctagon,
   ArrowUpRight,
+  Circle,
 } from 'lucide-react';
 import { Card, CardContent } from '../ui';
 import type { CommandCenterSummaryResponse } from '../../types/domain';
@@ -63,6 +64,15 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
   const gateWarnCount = gate_assessments_breakdown?.WARNING || 0;
   const blockedCount = gate_assessments_breakdown?.BLOCKED || 0;
 
+  const isFsConfigured = Boolean(flagsmith_health?.is_configured);
+  const isFsConnected = Boolean(flagsmith_health?.is_connected);
+
+  const isPromConfigured = Boolean(prometheus_health?.is_configured);
+  const isPromConnected = Boolean(prometheus_health?.is_connected);
+
+  const isUnconfigured =
+    monitoring_status === 'NOT_CONFIGURED' || (!isFsConfigured && !isPromConfigured);
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* 1. Active Rollouts Card */}
@@ -74,8 +84,8 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
         <CardContent className="p-5">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Active Rollouts</span>
-            <div className="h-7 w-7 rounded-md bg-teal-50 dark:bg-teal-950/60 text-brand-teal dark:text-teal-400 flex items-center justify-center border border-brand-teal/20">
-              <GitBranch className="h-4 w-4" />
+            <div className="h-7 w-7 rounded-md bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-slate-700">
+              <GitBranch className="h-4 w-4 text-brand-teal" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
@@ -85,7 +95,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
             <span className="text-xs text-stone-500 dark:text-stone-400">in progression</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-2xs text-stone-500 dark:text-stone-400">
-            <span>Evaluating telemetry</span>
+            <span>{active_rollouts_count > 0 ? 'Evaluating telemetry' : 'No active rollouts'}</span>
             <span className="text-brand-teal font-medium inline-flex items-center gap-0.5">
               View rollouts <ArrowUpRight className="h-3 w-3" />
             </span>
@@ -109,14 +119,14 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
             <div
               className={`h-7 w-7 rounded-md flex items-center justify-center border ${
                 isAttentionRequired
-                  ? 'bg-rose-100 dark:bg-rose-950/60 text-status-critical-text dark:text-rose-400 border-status-critical-border'
-                  : 'bg-emerald-50 dark:bg-emerald-950/60 text-status-healthy-text dark:text-emerald-400 border-status-healthy-border'
+                  ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-900/60'
+                  : 'bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-slate-700'
               }`}
             >
               {isAttentionRequired ? (
                 <AlertOctagon className="h-4 w-4" />
               ) : (
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               )}
             </div>
           </div>
@@ -135,16 +145,28 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
             </span>
           </div>
           <div className="mt-3 flex items-center justify-between text-2xs">
-            <div className="flex items-center gap-1.5 font-mono">
-              <span className="text-rose-600 dark:text-rose-400 font-semibold">
-                {criticalCount} Crit
+            {isAttentionRequired ? (
+              <div className="flex items-center gap-1.5 font-mono">
+                {criticalCount > 0 && (
+                  <span className="text-rose-600 dark:text-rose-400 font-semibold">
+                    {criticalCount} Crit
+                  </span>
+                )}
+                {criticalCount > 0 && warningCount > 0 && (
+                  <span className="text-stone-300 dark:text-stone-600">·</span>
+                )}
+                {warningCount > 0 && (
+                  <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                    {warningCount} Warn
+                  </span>
+                )}
+              </div>
+            ) : (
+              <span className="text-stone-500 dark:text-stone-400 font-mono">
+                All nominal
               </span>
-              <span className="text-stone-300 dark:text-stone-600">·</span>
-              <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                {warningCount} Warn
-              </span>
-            </div>
-            <span className="text-stone-500 dark:text-stone-400 font-medium inline-flex items-center gap-0.5">
+            )}
+            <span className="text-brand-teal font-medium inline-flex items-center gap-0.5">
               Inspect queue <ArrowUpRight className="h-3 w-3" />
             </span>
           </div>
@@ -171,13 +193,19 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
             <span className="text-xs text-stone-500 dark:text-stone-400">last 24h</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-2xs font-mono">
-            <div className="flex items-center gap-1.5">
-              <span className="text-emerald-600 dark:text-emerald-400">{readyCount} Rdy</span>
-              <span className="text-stone-300 dark:text-stone-600">·</span>
-              <span className="text-amber-600 dark:text-amber-400">{gateWarnCount} Wrn</span>
-              <span className="text-stone-300 dark:text-stone-600">·</span>
-              <span className="text-rose-600 dark:text-rose-400">{blockedCount} Blk</span>
-            </div>
+            {gate_assessments_24h_count > 0 ? (
+              <div className="flex items-center gap-1.5">
+                <span className="text-emerald-600 dark:text-emerald-400">{readyCount} Rdy</span>
+                <span className="text-stone-300 dark:text-stone-600">·</span>
+                <span className="text-amber-600 dark:text-amber-400">{gateWarnCount} Wrn</span>
+                <span className="text-stone-300 dark:text-stone-600">·</span>
+                <span className="text-rose-600 dark:text-rose-400">{blockedCount} Blk</span>
+              </div>
+            ) : (
+              <span className="text-stone-400 dark:text-stone-500">
+                0 evaluations executed
+              </span>
+            )}
             <span className="text-brand-teal font-medium inline-flex items-center gap-0.5 font-sans">
               Gate engine <ArrowUpRight className="h-3 w-3" />
             </span>
@@ -195,7 +223,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Monitoring Health</span>
             <div className="h-7 w-7 rounded-md bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-slate-700">
-              <Activity className="h-4 w-4 text-brand-blue" />
+              <Activity className="h-4 w-4 text-brand-teal" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
@@ -204,45 +232,59 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
                 <CheckCircle2 className="h-4 w-4" /> Telemetry Active
               </span>
             )}
-            {monitoring_status === 'ONE_UNAVAILABLE' && (
+            {monitoring_status === 'PARTIALLY_CONFIGURED' && (
+              <span className="text-sm font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                <AlertTriangle className="h-4 w-4" /> Setup Incomplete
+              </span>
+            )}
+            {isUnconfigured && (
+              <span className="text-sm font-semibold text-stone-600 dark:text-stone-300 flex items-center gap-1.5">
+                <Circle className="h-3 w-3 text-stone-400 dark:text-slate-500" /> Not Configured
+              </span>
+            )}
+            {!isUnconfigured && monitoring_status === 'ONE_UNAVAILABLE' && (
               <span className="text-sm font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4" /> Degraded
               </span>
             )}
-            {monitoring_status === 'BOTH_UNAVAILABLE' && (
+            {!isUnconfigured && monitoring_status === 'BOTH_UNAVAILABLE' && (
               <span className="text-sm font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
                 <AlertOctagon className="h-4 w-4" /> {monitoring_label || 'Disconnected'}
               </span>
             )}
-            {monitoring_status === 'DEGRADED' && (
+            {!isUnconfigured && monitoring_status === 'DEGRADED' && (
               <span className="text-sm font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4" /> Degraded
               </span>
             )}
           </div>
-          <div className="mt-3 flex items-center justify-between text-2xs text-stone-500 dark:text-stone-400">
+          <div className="mt-3 flex items-center justify-between text-2xs text-stone-500 dark:text-stone-400 font-mono">
             <div className="flex items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1 ${
-                  flagsmith_health?.is_connected
+                  isFsConnected
                     ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400'
+                    : isFsConfigured
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-stone-500 dark:text-slate-400'
                 }`}
               >
-                Flagsmith: {flagsmith_health?.is_connected ? 'OK' : 'ERR'}
+                Flagsmith: {isFsConnected ? 'OK' : isFsConfigured ? 'ERR' : 'Not set'}
               </span>
               <span className="text-stone-300 dark:text-stone-600">·</span>
               <span
                 className={`inline-flex items-center gap-1 ${
-                  prometheus_health?.is_connected
+                  isPromConnected
                     ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400'
+                    : isPromConfigured
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-stone-500 dark:text-slate-400'
                 }`}
               >
-                Prom: {prometheus_health?.is_connected ? 'OK' : 'ERR'}
+                Prom: {isPromConnected ? 'OK' : isPromConfigured ? 'ERR' : 'Not set'}
               </span>
             </div>
-            <span className="text-brand-blue font-medium inline-flex items-center gap-0.5">
+            <span className="text-brand-teal font-medium inline-flex items-center gap-0.5 font-sans">
               Settings <ArrowUpRight className="h-3 w-3" />
             </span>
           </div>

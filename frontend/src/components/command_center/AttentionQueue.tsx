@@ -181,9 +181,9 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
           </div>
         ) : items.length === 0 ? (
           <EmptyState
-            icon={<CheckCircle2 className="h-8 w-8 text-emerald-500" />}
-            title="All Rollouts Healthy"
-            description="No active threshold breaches, critical regressions, or open operator investigations detected across monitored environments."
+            icon={<CheckCircle2 className="h-8 w-8 text-stone-400 dark:text-slate-500" />}
+            title="No Items in Attention Queue"
+            description="No active policy breaches, critical metric violations, or open operator investigations require intervention."
             className="py-12"
           />
         ) : (

@@ -161,12 +161,19 @@ class CommandCenterService:
         )
 
         # 6. Overall Monitoring Status
-        if not fs_is_connected and not prom_is_connected:
+        if not fs_is_configured and not prom_is_configured:
+            monitoring_status = "NOT_CONFIGURED"
+            monitoring_label = "Integrations Not Configured"
+        elif not fs_is_configured or not prom_is_configured:
+            unconfigured = "Flagsmith" if not fs_is_configured else "Prometheus"
+            monitoring_status = "PARTIALLY_CONFIGURED"
+            monitoring_label = f"{unconfigured} Not Configured"
+        elif not fs_is_connected and not prom_is_connected:
             monitoring_status = "BOTH_UNAVAILABLE"
             monitoring_label = "Both Integrations Unavailable"
         elif not fs_is_connected or not prom_is_connected:
-            monitoring_status = "ONE_UNAVAILABLE"
             unavailable_name = "Flagsmith" if not fs_is_connected else "Prometheus"
+            monitoring_status = "ONE_UNAVAILABLE"
             monitoring_label = f"{unavailable_name} Unavailable"
         elif not fs_has_trusted or (fs_freshness and fs_freshness > 86400):
             monitoring_status = "DEGRADED"
@@ -566,61 +573,108 @@ class CommandCenterService:
                     )
                 )
 
-        # 4. Check for Stale Flagsmith Snapshot (Admins only)
+        # 4. Check Flagsmith configuration & snapshots (Admins only)
         if user_role_upper == "ADMIN":
-            latest_snap = db.execute(
-                select(FlagsmithSnapshotRecord)
-                .order_by(FlagsmithSnapshotRecord.created_at.desc())
-                .limit(1)
-            ).scalar_one_or_none()
-
-            now = datetime.now(timezone.utc)
-            if not latest_snap:
+            fs = db.execute(select(FlagsmithIntegration)).scalar_one_or_none()
+            if not fs:
                 recommendations.append(
                     RecommendedActionItem(
-                        id="rec-flagsmith-missing",
-                        title="Retrieve Initial Flagsmith Snapshot",
-                        reason="No configuration snapshot exists in Chronicle.",
+                        id="rec-flagsmith-unconfigured",
+                        title="Configure Flagsmith Integration",
+                        reason="Flagsmith is not configured. Connect your feature flag provider to discover rollouts.",
                         target="Flagsmith Integration",
-                        evidence="Gate cannot pre-validate rollouts without a baseline snapshot.",
+                        evidence="No Flagsmith API key configured.",
                         action_type="NAVIGATE",
                         action_url="/app/settings",
-                        action_label="Retrieve Snapshot",
+                        action_label="Configure Flagsmith",
+                        severity="INFO",
+                        required_role="ADMIN",
+                    )
+                )
+            elif fs.status != "CONNECTED":
+                recommendations.append(
+                    RecommendedActionItem(
+                        id="rec-flagsmith-disconnected",
+                        title="Verify Flagsmith Connection",
+                        reason="Flagsmith integration status is not connected.",
+                        target="Flagsmith Integration",
+                        evidence=fs.last_connection_test_error or f"Status is {fs.status}.",
+                        action_type="NAVIGATE",
+                        action_url="/app/settings",
+                        action_label="Verify Connection",
                         severity="WARNING",
                         required_role="ADMIN",
                     )
                 )
-            elif not latest_snap.is_trusted or (now - (latest_snap.retrieved_at if latest_snap.retrieved_at.tzinfo else latest_snap.retrieved_at.replace(tzinfo=timezone.utc))).total_seconds() > 86400:
-                recommendations.append(
-                    RecommendedActionItem(
-                        id="rec-flagsmith-stale",
-                        title="Refresh Stale Flagsmith Snapshot",
-                        reason="Configuration snapshot is older than 24 hours.",
-                        target="Flagsmith Integration",
-                        evidence=f"Last snapshot taken at {latest_snap.retrieved_at.strftime('%Y-%m-%d %H:%M UTC')}.",
-                        action_type="NAVIGATE",
-                        action_url="/app/settings",
-                        action_label="Refresh Snapshot",
-                        severity="WARNING",
-                        required_role="ADMIN",
-                    )
-                )
+            else:
+                latest_snap = db.execute(
+                    select(FlagsmithSnapshotRecord)
+                    .order_by(FlagsmithSnapshotRecord.created_at.desc())
+                    .limit(1)
+                ).scalar_one_or_none()
 
-        # 5. Check for Prometheus Connection issue (Admins only)
+                now = datetime.now(timezone.utc)
+                if not latest_snap:
+                    recommendations.append(
+                        RecommendedActionItem(
+                            id="rec-flagsmith-missing",
+                            title="Retrieve Initial Flagsmith Snapshot",
+                            reason="No configuration snapshot exists in Chronicle.",
+                            target="Flagsmith Integration",
+                            evidence="Gate cannot pre-validate rollouts without a baseline snapshot.",
+                            action_type="NAVIGATE",
+                            action_url="/app/settings",
+                            action_label="Retrieve Snapshot",
+                            severity="INFO",
+                            required_role="ADMIN",
+                        )
+                    )
+                elif not latest_snap.is_trusted or (now - (latest_snap.retrieved_at if latest_snap.retrieved_at.tzinfo else latest_snap.retrieved_at.replace(tzinfo=timezone.utc))).total_seconds() > 86400:
+                    recommendations.append(
+                        RecommendedActionItem(
+                            id="rec-flagsmith-stale",
+                            title="Refresh Stale Flagsmith Snapshot",
+                            reason="Configuration snapshot is older than 24 hours.",
+                            target="Flagsmith Integration",
+                            evidence=f"Last snapshot taken at {latest_snap.retrieved_at.strftime('%Y-%m-%d %H:%M UTC')}.",
+                            action_type="NAVIGATE",
+                            action_url="/app/settings",
+                            action_label="Refresh Snapshot",
+                            severity="WARNING",
+                            required_role="ADMIN",
+                        )
+                    )
+
+        # 5. Check Prometheus configuration & connection (Admins only)
         if user_role_upper == "ADMIN":
             prom = db.execute(select(PrometheusIntegration)).scalar_one_or_none()
-            if not prom or prom.status != "CONNECTED" or prom.last_connection_test_success is False:
+            if not prom:
+                recommendations.append(
+                    RecommendedActionItem(
+                        id="rec-prometheus-unconfigured",
+                        title="Configure Prometheus Observability",
+                        reason="Prometheus is not configured. Connect your Prometheus metrics server to enable Guard telemetry monitoring.",
+                        target="Prometheus Integration",
+                        evidence="No Prometheus server configured.",
+                        action_type="NAVIGATE",
+                        action_url="/app/settings",
+                        action_label="Configure Prometheus",
+                        severity="INFO",
+                        required_role="ADMIN",
+                    )
+                )
+            elif prom.status != "CONNECTED" or prom.last_connection_test_success is False:
                 recommendations.append(
                     RecommendedActionItem(
                         id="rec-prometheus-disconnected",
                         title="Restore Prometheus Telemetry Connection",
-                        reason="Telemetry endpoint is unreachable or returning errors.",
+                        reason="Configured Prometheus endpoint is unreachable or returning errors.",
                         target="Prometheus Integration",
-                        evidence=prom.last_connection_test_error or "Prometheus connection unconfigured." if prom else "No Prometheus server configured.",
+                        evidence=prom.last_connection_test_error or "Prometheus connection test failed.",
                         action_type="NAVIGATE",
                         action_url="/app/settings",
-                        action_label="Configure Prometheus",
-                        severity="CRITICAL",
+                        action_label="Test Connection",
+                        severity="WARNING",
                         required_role="ADMIN",
                     )
                 )

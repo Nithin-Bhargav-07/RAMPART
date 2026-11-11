@@ -53,12 +53,12 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
       return <ShieldCheck className="h-4 w-4 text-brand-teal" />;
     }
     if (url.includes('/settings')) {
-      return <Sliders className="h-4 w-4 text-brand-blue" />;
+      return <Sliders className="h-4 w-4 text-brand-teal" />;
     }
     if (url.includes('/guard')) {
-      return <Activity className="h-4 w-4 text-amber-500" />;
+      return <Activity className="h-4 w-4 text-stone-600 dark:text-stone-300" />;
     }
-    return <Eye className="h-4 w-4 text-rose-500" />;
+    return <Eye className="h-4 w-4 text-stone-600 dark:text-stone-300" />;
   };
 
   const getSeverityBadge = (severity: string) => {
@@ -77,8 +77,8 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
         );
       default:
         return (
-          <span className="px-2 py-0.5 text-2xs font-semibold rounded font-mono bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-300 dark:border-blue-900/60 inline-flex items-center gap-1">
-            <Info className="h-3 w-3" /> INFO
+          <span className="px-2 py-0.5 text-2xs font-semibold rounded font-mono bg-stone-100 text-stone-700 dark:bg-slate-800 dark:text-slate-300 border border-stone-200 dark:border-slate-700 inline-flex items-center gap-1">
+            <Info className="h-3 w-3 text-stone-500" /> INFO
           </span>
         );
     }
@@ -104,7 +104,7 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
             </CardDescription>
           </div>
           {permittedActions.length > 0 && (
-            <Badge variant="teal" size="sm" className="font-mono">
+            <Badge variant="neutral" size="sm" className="font-mono">
               {permittedActions.length} Pending
             </Badge>
           )}
@@ -118,9 +118,9 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
           </div>
         ) : permittedActions.length === 0 ? (
           <EmptyState
-            icon={<CheckCircle2 className="h-8 w-8 text-emerald-500" />}
-            title="No Action Required"
-            description="System telemetry, gate pre-validations, and active rollouts are currently operating within nominal safety thresholds."
+            icon={<CheckCircle2 className="h-8 w-8 text-stone-400 dark:text-slate-500" />}
+            title="No Interventions Required"
+            description="System telemetry, gate pre-validations, and active rollouts have no pending actions."
             className="py-8"
           />
         ) : (

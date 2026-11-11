@@ -5,10 +5,10 @@ import {
   Activity,
   Database,
   CheckCircle2,
-  AlertTriangle,
   AlertOctagon,
   ArrowRight,
   Sliders,
+  Circle,
 } from 'lucide-react';
 import {
   Card,
@@ -36,9 +36,9 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
   const navigate = useNavigate();
 
   const formatTimeAgo = (timestamp?: string | null): string => {
-    if (!timestamp) return 'Never';
+    if (!timestamp) return 'Unavailable';
     const date = new Date(timestamp);
-    if (isNaN(date.getTime())) return '—';
+    if (isNaN(date.getTime())) return 'Unavailable';
     const now = new Date();
     const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000);
     if (diffSec < 60) return `${Math.max(0, diffSec)}s ago`;
@@ -48,6 +48,12 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
     if (diffHrs < 24) return `${diffHrs}h ago`;
     return date.toLocaleDateString();
   };
+
+  const isFsConfigured = Boolean(flagsmithHealth?.is_configured);
+  const isFsConnected = Boolean(flagsmithHealth?.is_connected);
+
+  const isPromConfigured = Boolean(prometheusHealth?.is_configured);
+  const isPromConnected = Boolean(prometheusHealth?.is_connected);
 
   return (
     <Card className="border-stone-200 dark:border-brand-slate-border h-full flex flex-col">
@@ -73,31 +79,35 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
         </div>
       </CardHeader>
 
-      <CardContent className="p-4 space-y-3.5 flex-1 overflow-y-auto">
+      <CardContent className="p-4 space-y-3 flex-1 overflow-y-auto">
         {/* Flagsmith Card */}
         <div className="p-3.5 rounded-lg border border-stone-200 dark:border-brand-slate-border bg-stone-50/50 dark:bg-brand-slate-shell/40 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded bg-blue-50 dark:bg-blue-950/60 text-brand-blue flex items-center justify-center border border-brand-blue/20">
-                <Cpu className="h-4 w-4" />
+              <div className="h-7 w-7 rounded bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-slate-700">
+                <Cpu className="h-4 w-4 text-brand-teal" />
               </div>
               <div>
                 <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block">
                   Flagsmith Management API
                 </span>
                 <span className="text-3xs font-mono text-stone-400 block">
-                  Read-Only Configuration Client
+                  Feature Flags & Allocations
                 </span>
               </div>
             </div>
 
-            {flagsmithHealth?.is_connected ? (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 inline-flex items-center gap-1">
-                <CheckCircle2 className="h-3 w-3" /> CONNECTED
+            {isFsConnected ? (
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1">
+                <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> CONNECTED
+              </span>
+            ) : isFsConfigured ? (
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 inline-flex items-center gap-1">
+                <AlertOctagon className="h-3 w-3 text-rose-600 dark:text-rose-400" /> DISCONNECTED
               </span>
             ) : (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 inline-flex items-center gap-1">
-                <AlertOctagon className="h-3 w-3" /> {flagsmithHealth?.status || 'OFFLINE'}
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-stone-100 text-stone-600 dark:bg-slate-800 dark:text-slate-400 border border-stone-200 dark:border-slate-700 inline-flex items-center gap-1">
+                <Circle className="h-2.5 w-2.5 text-stone-400 dark:text-slate-500" /> NOT CONFIGURED
               </span>
             )}
           </div>
@@ -112,7 +122,7 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
             <div>
               <span className="text-stone-400 block text-3xs">Last Snapshot:</span>
               <span className="text-stone-800 dark:text-stone-200 block">
-                {formatTimeAgo(flagsmithHealth?.last_activity_at)}
+                {isFsConfigured ? formatTimeAgo(flagsmithHealth?.last_activity_at) : 'Unavailable'}
               </span>
             </div>
           </div>
@@ -122,8 +132,8 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
         <div className="p-3.5 rounded-lg border border-stone-200 dark:border-brand-slate-border bg-stone-50/50 dark:bg-brand-slate-shell/40 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center border border-amber-200 dark:border-amber-900/60">
-                <Activity className="h-4 w-4" />
+              <div className="h-7 w-7 rounded bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-slate-700">
+                <Activity className="h-4 w-4 text-brand-teal" />
               </div>
               <div>
                 <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block">
@@ -135,13 +145,17 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
               </div>
             </div>
 
-            {prometheusHealth?.is_connected ? (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 inline-flex items-center gap-1">
-                <CheckCircle2 className="h-3 w-3" /> CONNECTED
+            {isPromConnected ? (
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1">
+                <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> CONNECTED
+              </span>
+            ) : isPromConfigured ? (
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 inline-flex items-center gap-1">
+                <AlertOctagon className="h-3 w-3 text-rose-600 dark:text-rose-400" /> UNREACHABLE
               </span>
             ) : (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 inline-flex items-center gap-1">
-                <AlertTriangle className="h-3 w-3" /> {prometheusHealth?.status || 'OFFLINE'}
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-stone-100 text-stone-600 dark:bg-slate-800 dark:text-slate-400 border border-stone-200 dark:border-slate-700 inline-flex items-center gap-1">
+                <Circle className="h-2.5 w-2.5 text-stone-400 dark:text-slate-500" /> NOT CONFIGURED
               </span>
             )}
           </div>
@@ -150,28 +164,32 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
             <div>
               <span className="text-stone-400 block text-3xs">Engine Status:</span>
               <span className="text-stone-800 dark:text-stone-200 block truncate">
-                {prometheusHealth?.status || 'Not Configured'}
+                {isPromConfigured ? prometheusHealth?.status || 'Configured' : 'Not configured'}
               </span>
             </div>
             <div>
-              <span className="text-stone-400 block text-3xs">Last Telemetry Query:</span>
+              <span className="text-stone-400 block text-3xs">Telemetry Evidence:</span>
               <span className="text-stone-800 dark:text-stone-200 block">
-                {formatTimeAgo(prometheusHealth?.last_activity_at)}
+                {isPromConnected
+                  ? prometheusHealth?.has_trusted_evidence
+                    ? 'Available'
+                    : 'Insufficient evidence'
+                  : 'Unavailable'}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Database & System Card */}
+        {/* Database & Application Service Card */}
         <div className="p-3.5 rounded-lg border border-stone-200 dark:border-brand-slate-border bg-stone-50/50 dark:bg-brand-slate-shell/40 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded bg-teal-50 dark:bg-teal-950/60 text-brand-teal flex items-center justify-center border border-brand-teal/20">
-                <Database className="h-4 w-4" />
+              <div className="h-7 w-7 rounded bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-slate-700">
+                <Database className="h-4 w-4 text-brand-teal" />
               </div>
               <div>
                 <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block">
-                  PostgreSQL ACID Store
+                  Application ACID Store
                 </span>
                 <span className="text-3xs font-mono text-stone-400 block">
                   Alembic Migrated DB · RAMPART v{systemVersion}
@@ -180,12 +198,12 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
             </div>
 
             {dbConnected ? (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 inline-flex items-center gap-1">
-                <CheckCircle2 className="h-3 w-3" /> CONNECTED
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1">
+                <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> CONNECTED
               </span>
             ) : (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 inline-flex items-center gap-1">
-                <AlertOctagon className="h-3 w-3" /> DISCONNECTED
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 inline-flex items-center gap-1">
+                <AlertOctagon className="h-3 w-3 text-rose-600 dark:text-rose-400" /> DISCONNECTED
               </span>
             )}
           </div>

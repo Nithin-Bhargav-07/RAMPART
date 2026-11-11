@@ -42,18 +42,18 @@ export const Header: React.FC = () => {
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
           {systemReady === true && (
-            <Tooltip content="PostgreSQL Connected & Process Responsive">
+            <Tooltip content="Application process & database responsive">
               <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-2xs font-mono font-semibold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                SYSTEM ONLINE
+                APP ONLINE
               </span>
             </Tooltip>
           )}
           {systemReady === false && (
-            <Tooltip content="Database disconnected or backend unavailable">
+            <Tooltip content="Database disconnected or backend service unavailable">
               <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-2xs font-mono font-semibold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
                 <AlertCircle className="h-3 w-3 text-status-critical" />
-                DEGRADED
+                SERVICE DEGRADED
               </span>
             </Tooltip>
           )}

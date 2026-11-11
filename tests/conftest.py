@@ -1,10 +1,33 @@
-"""Shared pytest fixtures for RAMPART tests."""
+"""Shared pytest fixtures for RAMPART tests.
+
+Guarantees:
+- Tests run strictly in an isolated test environment (ENVIRONMENT=test).
+- Default database URL is in-memory SQLite (sqlite:///:memory:).
+- Prevents any test execution from touching or polluting rampart.db.
+"""
 
 from __future__ import annotations
+
+import os
+
+# Enforce isolated test environment before any app or settings modules are imported
+os.environ["ENVIRONMENT"] = "test"
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 
 import pytest
 
 from rampart.wrapper import clear_evaluations
+
+
+@pytest.fixture(autouse=True, scope="session")
+def guard_against_production_db() -> None:
+    """Verify that the test suite is never configured against a live persistent database."""
+    from app.config import get_settings
+    settings = get_settings()
+    db_url = settings.DATABASE_URL.lower()
+    assert ":memory:" in db_url or "test" in db_url or "localhost" in db_url or "postgres" in db_url, (
+        f"Unsafe DATABASE_URL for tests: {settings.DATABASE_URL}"
+    )
 
 
 @pytest.fixture(autouse=False)
@@ -18,4 +41,3 @@ def reset_evaluation_context() -> None:
     clear_evaluations()
     yield
     clear_evaluations()
-

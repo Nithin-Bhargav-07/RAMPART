@@ -22,6 +22,7 @@ import type {
   AssigneeUser,
 } from '../../types/domain';
 import { SummaryCards } from '../../components/command_center/SummaryCards';
+import { OnboardingBanner } from '../../components/command_center/OnboardingBanner';
 import { AttentionQueue } from '../../components/command_center/AttentionQueue';
 import { RolloutsTable } from '../../components/command_center/RolloutsTable';
 import { RecommendedActions } from '../../components/command_center/RecommendedActions';
@@ -151,25 +152,19 @@ export const OverviewPage: React.FC = () => {
         description="Operational overview of rollouts, risks and monitoring health."
         badge={
           <div className="flex items-center gap-2">
-            <StatusBadge
-              status={
-                dbConnected === true
-                  ? 'HEALTHY'
-                  : dbConnected === false
-                  ? 'CRITICAL'
-                  : 'PENDING'
-              }
-              label={
-                dbConnected === true
-                  ? 'SYSTEM HEALTHY'
-                  : dbConnected === false
-                  ? 'SYSTEM DEGRADED'
-                  : 'CONNECTING'
-              }
-            />
-            {summary && summary.needs_attention_count > 0 && (
+            {dbConnected === false ? (
+              <StatusBadge status="CRITICAL" label="DATABASE DISCONNECTED" />
+            ) : summary?.needs_attention_count && summary.needs_attention_count > 0 ? (
               <span className="px-2 py-0.5 text-xs font-mono font-semibold rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-900/60 inline-flex items-center gap-1">
-                <ShieldAlert className="h-3 w-3" /> {summary.needs_attention_count} ATTENTION
+                <ShieldAlert className="h-3 w-3" /> {summary.needs_attention_count} ATTENTION REQUIRED
+              </span>
+            ) : summary?.monitoring_status === 'BOTH_CONNECTED_HEALTHY' ? (
+              <StatusBadge status="HEALTHY" label="MONITORING ACTIVE" />
+            ) : summary?.monitoring_status === 'PARTIALLY_CONFIGURED' ? (
+              <StatusBadge status="WARNING" label="SETUP INCOMPLETE" />
+            ) : (
+              <span className="px-2.5 py-0.5 text-2xs font-mono font-semibold uppercase tracking-wider rounded-full bg-stone-100 text-stone-600 dark:bg-slate-800 dark:text-slate-400 border border-stone-200 dark:border-slate-700">
+                INTEGRATIONS NOT CONFIGURED
               </span>
             )}
           </div>
@@ -224,6 +219,9 @@ export const OverviewPage: React.FC = () => {
           </Button>
         </div>
       )}
+
+      {/* First-time Onboarding / Connection Banner */}
+      <OnboardingBanner summary={summary} rolloutsCount={rollouts.length} />
 
       {/* Section B: Operational Summary (4 Compact Cards) */}
       <SummaryCards
