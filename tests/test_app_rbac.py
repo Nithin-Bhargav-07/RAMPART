@@ -178,6 +178,39 @@ class TestUserManagementAPI:
         assert resp.status_code == 409
         assert "already exists" in resp.json()["detail"]
 
+    def test_create_duplicate_email_returns_409(self, rbac_client: TestClient) -> None:
+        """Attempting to create a user with an already existing email returns 409 Conflict."""
+        admin_info = _setup_initial_admin(rbac_client)
+        settings = get_settings()
+
+        # First user with email
+        resp1 = rbac_client.post(
+            "/api/v1/users/",
+            headers={settings.CSRF_HEADER_NAME: admin_info["csrf_token"]},
+            json={
+                "username": "user_with_email",
+                "email": "user@example.com",
+                "password": "Password123!",
+                "role": "OPERATOR",
+            },
+        )
+        assert resp1.status_code == 201
+        assert resp1.json()["email"] == "user@example.com"
+
+        # Second user with duplicate email
+        resp2 = rbac_client.post(
+            "/api/v1/users/",
+            headers={settings.CSRF_HEADER_NAME: admin_info["csrf_token"]},
+            json={
+                "username": "another_user_email",
+                "email": "USER@EXAMPLE.COM",
+                "password": "Password123!",
+                "role": "DEVELOPER",
+            },
+        )
+        assert resp2.status_code == 409
+        assert "already registered" in resp2.json()["detail"]
+
     def test_create_user_requires_csrf(self, rbac_client: TestClient) -> None:
         """Creating a user requires a valid CSRF token."""
         _setup_initial_admin(rbac_client)

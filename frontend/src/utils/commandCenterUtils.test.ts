@@ -54,3 +54,4 @@ test('RBAC helpers: verify operator action and note permissions', () => {
   assert.equal(canAddInvestigationNote('DEVELOPER'), true);
   assert.equal(canAddInvestigationNote(undefined), false);
 });
+

@@ -76,7 +76,7 @@ export const LandingPage: React.FC = () => {
     } else if (isAuthenticated) {
       navigate('/app');
     } else {
-      navigate('/login');
+      navigate('/register');
     }
   };
 
@@ -209,14 +209,25 @@ export const LandingPage: React.FC = () => {
                 Go to Console
               </Button>
             ) : (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => navigate('/login')}
-                rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-              >
-                Sign In
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate('/login')}
+                  className="text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white"
+                >
+                  Sign In
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => navigate('/register')}
+                  rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                  className="shadow-sm shadow-brand-teal/20"
+                >
+                  Get Started
+                </Button>
+              </div>
             )}
           </div>
 
@@ -313,18 +324,42 @@ export const LandingPage: React.FC = () => {
                     Sign In
                   </Button>
                 </>
-              ) : (
+              ) : isAuthenticated ? (
                 <Button
                   variant="primary"
                   size="md"
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    navigate(isAuthenticated ? '/app' : '/login');
+                    navigate('/app');
                   }}
                   rightIcon={<ArrowRight className="h-4 w-4" />}
                 >
-                  {isAuthenticated ? 'Go to Console' : 'Sign In'}
+                  Go to Console
                 </Button>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Button
+                    variant="outline"
+                    size="md"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/login');
+                    }}
+                  >
+                    Sign In
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="md"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/register');
+                    }}
+                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                  >
+                    Get Started
+                  </Button>
+                </div>
               )}
             </div>
           </div>

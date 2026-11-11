@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,7 @@ from app.auth.schemas import (
     MessageResponse,
     PasswordChangeRequest,
     SetupStatusResponse,
+    UserRegisterRequest,
     UserResponse,
 )
 from app.auth.security import (
@@ -62,14 +63,28 @@ def initial_admin_setup(
             detail="Administrator already configured. Registration is disabled.",
         )
 
-    # 2. Create the initial administrator account
+    # 2. Check if email is already taken if provided
+    if payload.email:
+        existing_email = db.execute(
+            select(AdminUser.id).where(
+                func.lower(AdminUser.email) == payload.email.lower()
+            )
+        ).scalar_one_or_none()
+        if existing_email is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email address is already registered.",
+            )
+
+    # 3. Create the initial administrator account
     try:
         user = AdminUser(
-            username=payload.username,
+            username=payload.username.strip(),
+            email=payload.email.strip().lower() if payload.email else None,
             password_hash=hash_password(payload.password),
             role=UserRole.ADMIN.value,
             is_active=True,
-            full_name=payload.full_name,
+            full_name=payload.full_name.strip() if payload.full_name else None,
         )
         db.add(user)
         db.commit()
@@ -78,10 +93,97 @@ def initial_admin_setup(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Administrator already configured. Registration is disabled.",
+            detail="Administrator already configured or username/email conflict.",
         ) from None
 
-    # 3. Establish initial authenticated session
+    # 4. Establish initial authenticated session
+    session, raw_token = create_session(db, user, max_age_seconds=settings.SESSION_MAX_AGE_SECONDS)
+
+    response.set_cookie(
+        key=settings.SESSION_COOKIE_NAME,
+        value=raw_token,
+        max_age=settings.SESSION_MAX_AGE_SECONDS,
+        httponly=settings.COOKIE_HTTPONLY,
+        secure=settings.COOKIE_SECURE,
+        samesite=settings.COOKIE_SAMESITE,
+        path="/",
+    )
+
+    return AuthStatusResponse(
+        authenticated=True,
+        user=UserResponse.model_validate(user),
+        csrf_token=session.csrf_token,
+    )
+
+
+@router.post(
+    "/register",
+    response_model=AuthStatusResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Self-registration for new users",
+)
+def register(
+    payload: UserRegisterRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> AuthStatusResponse:
+    """Register a new user account with default DEVELOPER role.
+
+    - Validates uniqueness of username and email (case-insensitive).
+    - Hashes password using Argon2id.
+    - Explicitly assigns the DEVELOPER role (preventing privilege escalation).
+    - Establishes a server-side session with an HttpOnly cookie.
+    """
+    clean_username = payload.username.strip()
+    clean_email = payload.email.strip().lower()
+    clean_full_name = payload.full_name.strip()
+
+    # 1. Enforce unique username
+    existing_username = db.execute(
+        select(AdminUser.id).where(
+            func.lower(AdminUser.username) == clean_username.lower()
+        )
+    ).scalar_one_or_none()
+    if existing_username is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Username is already registered.",
+        )
+
+    # 2. Enforce unique email
+    existing_email = db.execute(
+        select(AdminUser.id).where(
+            func.lower(AdminUser.email) == clean_email
+        )
+    ).scalar_one_or_none()
+    if existing_email is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email address is already registered.",
+        )
+
+    # 3. Create user with DEVELOPER role
+    try:
+        user = AdminUser(
+            username=clean_username,
+            email=clean_email,
+            password_hash=hash_password(payload.password),
+            role=UserRole.DEVELOPER.value,
+            is_active=True,
+            full_name=clean_full_name,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Username or email address is already registered.",
+        ) from None
+
+    # 4. Establish authenticated session
     session, raw_token = create_session(db, user, max_age_seconds=settings.SESSION_MAX_AGE_SECONDS)
 
     response.set_cookie(
@@ -108,8 +210,15 @@ def login(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> AuthStatusResponse:
-    """Authenticate credentials and establish a server-side session."""
-    stmt = select(AdminUser).where(AdminUser.username == payload.username)
+    """Authenticate credentials (by username or email) and establish a server-side session."""
+    query = payload.username.strip()
+
+    stmt = select(AdminUser).where(
+        or_(
+            func.lower(AdminUser.username) == query.lower(),
+            func.lower(AdminUser.email) == query.lower(),
+        )
+    )
     user = db.execute(stmt).scalar_one_or_none()
 
     if user is None or not verify_password(payload.password, user.password_hash):

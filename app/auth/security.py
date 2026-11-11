@@ -14,21 +14,45 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
+import argon2
+from argon2.exceptions import Argon2Error, InvalidHash, VerificationError, VerifyMismatchError
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.auth.models import AdminSession, AdminUser
 
+_hasher = argon2.PasswordHasher()
+
 
 def hash_password(plain_password: str) -> str:
-    """Hash a plaintext password using bcrypt with work factor 12."""
-    pwd_bytes = plain_password.encode("utf-8")
-    salt = bcrypt.gensalt(rounds=12)
-    return bcrypt.hashpw(pwd_bytes, salt).decode("utf-8")
+    """Hash a plaintext password using Argon2id."""
+    return _hasher.hash(plain_password)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify plaintext password against bcrypt hash."""
+    """Verify plaintext password against Argon2id or legacy bcrypt hash."""
+    if not plain_password or not hashed_password:
+        return False
+    if hashed_password.startswith("$argon2"):
+        try:
+            return _hasher.verify(hashed_password, plain_password)
+        except (VerifyMismatchError, VerificationError, InvalidHash, Argon2Error):
+            return False
+        except Exception:
+            return False
+    if hashed_password.startswith(("$2a$", "$2b$", "$2y$")):
+        try:
+            return bcrypt.checkpw(
+                plain_password.encode("utf-8"),
+                hashed_password.encode("utf-8"),
+            )
+        except Exception:
+            return False
+    # Fallback attempt
+    try:
+        return _hasher.verify(hashed_password, plain_password)
+    except Exception:
+        pass
     try:
         return bcrypt.checkpw(
             plain_password.encode("utf-8"),

@@ -1,38 +1,50 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Lock, User, ArrowRight, Sun, Moon } from 'lucide-react';
+import { Lock, User, ArrowRight, Eye, EyeOff, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { Button, Input, ErrorBanner, Card, CardHeader, CardTitle, CardDescription, CardContent, RampartMark } from '../../components/ui';
+import {
+  Button,
+  Input,
+  ErrorBanner,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  RampartMark,
+} from '../../components/ui';
 import { ApiClientError } from '../../api/client';
 
 export const LoginPage: React.FC = () => {
-  const { login, isAuthenticated, setupRequired } = useAuth();
+  const { login, isAuthenticated, setupRequired, isLoading } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/app';
 
   useEffect(() => {
+    if (isLoading) return;
     if (setupRequired) {
       navigate('/setup', { replace: true });
     } else if (isAuthenticated) {
       navigate(from, { replace: true });
     }
-  }, [isAuthenticated, setupRequired, navigate, from]);
+  }, [isAuthenticated, setupRequired, isLoading, navigate, from]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
     if (!username.trim() || !password) {
-      setErrorMessage('Please provide both username and password.');
+      setErrorMessage('Please provide both username/email and password.');
       return;
     }
 
@@ -90,9 +102,9 @@ export const LoginPage: React.FC = () => {
         {/* Login Card */}
         <Card className="shadow-lg border-stone-200/90 dark:border-brand-slate-border">
           <CardHeader>
-            <CardTitle className="text-lg">Operator Sign In</CardTitle>
+            <CardTitle className="text-lg">Welcome back</CardTitle>
             <CardDescription>
-              Sign in with your configured administrator credentials.
+              Sign in to your RAMPART workspace.
             </CardDescription>
           </CardHeader>
 
@@ -108,27 +120,37 @@ export const LoginPage: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input
-                label="Username"
+                label="Username or Email"
                 type="text"
                 autoComplete="username"
                 autoFocus
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin"
+                placeholder="username or name@company.com"
                 leftIcon={<User className="h-4 w-4" />}
                 disabled={isSubmitting}
               />
 
               <Input
                 label="Password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
                 leftIcon={<Lock className="h-4 w-4" />}
+                rightAction={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 p-1"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                }
                 disabled={isSubmitting}
               />
 
@@ -143,12 +165,19 @@ export const LoginPage: React.FC = () => {
                 Sign In
               </Button>
             </form>
+
+            <div className="mt-5 text-center text-xs text-stone-600 dark:text-stone-400">
+              Don't have an account?{' '}
+              <Link to="/register" className="text-brand-teal hover:underline font-semibold">
+                Create an account
+              </Link>
+            </div>
           </CardContent>
         </Card>
 
         {/* Security Notice */}
         <div className="text-center text-2xs text-stone-500 dark:text-stone-400 font-mono space-y-1">
-          <p>Single-Administrator Session • HttpOnly Cookies • CSRF Protected</p>
+          <p>Argon2id Hashing • HttpOnly Cookies • CSRF Protected</p>
           <p>
             <Link to="/" className="text-brand-teal hover:underline">
               ← Return to overview

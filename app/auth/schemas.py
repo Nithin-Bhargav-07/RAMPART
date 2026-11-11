@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime
+import re
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.auth.models import UserRole
+
+EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class AdminSetupRequest(BaseModel):
@@ -33,15 +36,89 @@ class AdminSetupRequest(BaseModel):
         max_length=128,
         description="Optional display or full name",
     )
+    email: Optional[str] = Field(
+        default=None,
+        max_length=256,
+        description="Optional administrator email address",
+    )
+
+    @field_validator("email")
+    @classmethod
+    def validate_optional_email(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        clean = v.strip().lower()
+        if not clean:
+            return None
+        if not EMAIL_REGEX.match(clean):
+            raise ValueError("Invalid email address format.")
+        return clean
 
 
 class AdminLoginRequest(BaseModel):
-    """User login credentials."""
+    """User login credentials (accepts username or email)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    username: str = Field(..., min_length=1, max_length=64)
+    username: str = Field(
+        ...,
+        min_length=1,
+        max_length=256,
+        description="Username or email address",
+    )
     password: str = Field(..., min_length=1, max_length=128)
+
+
+class UserRegisterRequest(BaseModel):
+    """Self-registration request for new users (assigned DEVELOPER role)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str = Field(
+        ...,
+        min_length=1,
+        max_length=128,
+        description="User's full name",
+    )
+    username: str = Field(
+        ...,
+        min_length=3,
+        max_length=64,
+        pattern=r"^[a-zA-Z0-9_\-\.]+$",
+        description="Account username",
+    )
+    email: str = Field(
+        ...,
+        min_length=5,
+        max_length=256,
+        description="Account email address",
+    )
+    password: str = Field(
+        ...,
+        min_length=8,
+        max_length=128,
+        description="Password (min 8 characters)",
+    )
+    confirm_password: str = Field(
+        ...,
+        min_length=8,
+        max_length=128,
+        description="Confirm password matching password",
+    )
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        clean = v.strip().lower()
+        if not EMAIL_REGEX.match(clean):
+            raise ValueError("Invalid email address format.")
+        return clean
+
+    @model_validator(mode="after")
+    def validate_password_match(self) -> UserRegisterRequest:
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords do not match.")
+        return self
 
 
 class PasswordChangeRequest(BaseModel):
@@ -65,6 +142,7 @@ class UserResponse(BaseModel):
 
     id: int
     username: str
+    email: Optional[str] = None
     role: str
     is_active: bool
     full_name: Optional[str] = None
@@ -89,6 +167,11 @@ class CreateUserRequest(BaseModel):
         pattern=r"^[a-zA-Z0-9_\-\.]+$",
         description="Username for the new account",
     )
+    email: Optional[str] = Field(
+        default=None,
+        max_length=256,
+        description="Optional email address",
+    )
     password: str = Field(
         ...,
         min_length=8,
@@ -109,12 +192,25 @@ class CreateUserRequest(BaseModel):
         description="Initial active state of the account",
     )
 
+    @field_validator("email")
+    @classmethod
+    def validate_optional_email(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        clean = v.strip().lower()
+        if not clean:
+            return None
+        if not EMAIL_REGEX.match(clean):
+            raise ValueError("Invalid email address format.")
+        return clean
+
 
 class UpdateUserRequest(BaseModel):
     """Request schema for updating a user account (Admin only)."""
 
     model_config = ConfigDict(extra="forbid")
 
+    email: Optional[str] = Field(default=None, max_length=256)
     role: Optional[UserRole] = None
     is_active: Optional[bool] = None
     full_name: Optional[str] = Field(default=None, max_length=128)
@@ -124,6 +220,18 @@ class UpdateUserRequest(BaseModel):
         max_length=128,
         description="New password for admin-initiated reset",
     )
+
+    @field_validator("email")
+    @classmethod
+    def validate_optional_email(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        clean = v.strip().lower()
+        if not clean:
+            return None
+        if not EMAIL_REGEX.match(clean):
+            raise ValueError("Invalid email address format.")
+        return clean
 
 
 class SetupStatusResponse(BaseModel):

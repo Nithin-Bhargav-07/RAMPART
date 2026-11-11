@@ -120,3 +120,4 @@ class RecommendedActionItem(BaseModel):
     action_label: str
     severity: str  # CRITICAL | WARNING | INFO
     required_role: str  # DEVELOPER | OPERATOR | ADMIN
+

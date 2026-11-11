@@ -5,6 +5,7 @@ import type {
   AuthStatusResponse,
   MessageResponse,
   SetupStatusResponse,
+  UserRegisterRequest,
 } from '../types/auth';
 
 export async function getSetupStatus(): Promise<SetupStatusResponse> {
@@ -17,6 +18,19 @@ export async function setupAdmin(
   const response = await apiClient<AuthStatusResponse>('/api/v1/auth/setup', {
     method: 'POST',
     body: JSON.stringify(credentials),
+  });
+  if (response.csrf_token) {
+    setCsrfToken(response.csrf_token);
+  }
+  return response;
+}
+
+export async function register(
+  payload: UserRegisterRequest
+): Promise<AuthStatusResponse> {
+  const response = await apiClient<AuthStatusResponse>('/api/v1/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
   if (response.csrf_token) {
     setCsrfToken(response.csrf_token);

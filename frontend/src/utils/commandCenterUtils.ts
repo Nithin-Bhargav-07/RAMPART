@@ -58,3 +58,4 @@ export function canPerformOperatorAction(role?: string): boolean {
 export function canAddInvestigationNote(role?: string): boolean {
   return role === 'ADMIN' || role === 'OPERATOR' || role === 'DEVELOPER';
 }
+

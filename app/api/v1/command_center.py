@@ -84,3 +84,4 @@ def get_recommended_actions(
 ) -> List[RecommendedActionItem]:
     """Retrieve operational recommendations derived from actual system state and user role."""
     return CommandCenterService.get_recommended_actions(db=db, user_role=user.role)
+

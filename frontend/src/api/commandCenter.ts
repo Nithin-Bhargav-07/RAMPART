@@ -23,3 +23,4 @@ export async function getActivityFeed(hours: number = 24): Promise<CommandCenter
 export async function getRecommendedActions(): Promise<RecommendedActionItem[]> {
   return apiClient<RecommendedActionItem[]>('/api/v1/command-center/recommendations');
 }
+

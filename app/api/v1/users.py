@@ -59,7 +59,9 @@ def create_user(
     """Create a new user account with assigned role (Admin only)."""
     # Check for duplicate username
     existing = db.execute(
-        select(AdminUser.id).where(AdminUser.username == payload.username)
+        select(AdminUser.id).where(
+            func.lower(AdminUser.username) == payload.username.lower()
+        )
     ).scalar_one_or_none()
     if existing is not None:
         raise HTTPException(
@@ -67,9 +69,24 @@ def create_user(
             detail=f"User '{payload.username}' already exists.",
         )
 
+    # Check for duplicate email if provided
+    clean_email = payload.email.strip().lower() if payload.email else None
+    if clean_email:
+        existing_email = db.execute(
+            select(AdminUser.id).where(
+                func.lower(AdminUser.email) == clean_email
+            )
+        ).scalar_one_or_none()
+        if existing_email is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Email '{payload.email}' is already registered.",
+            )
+
     try:
         new_user = AdminUser(
             username=payload.username,
+            email=clean_email,
             password_hash=hash_password(payload.password),
             role=payload.role.value,
             full_name=payload.full_name,
@@ -163,6 +180,22 @@ def update_user(
             )
 
     sessions_revoked = False
+
+    if payload.email is not None:
+        clean_email = payload.email.strip().lower() if payload.email.strip() else None
+        if clean_email:
+            existing_email = db.execute(
+                select(AdminUser.id).where(
+                    func.lower(AdminUser.email) == clean_email,
+                    AdminUser.id != user_id,
+                )
+            ).scalar_one_or_none()
+            if existing_email is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Email '{payload.email}' is already registered to another user.",
+                )
+        user.email = clean_email
 
     if payload.role is not None:
         user.role = payload.role.value

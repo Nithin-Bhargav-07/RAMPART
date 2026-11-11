@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import type { AdminUser, AdminLoginRequest, AdminSetupRequest } from '../types/auth';
+import type { AdminUser, AdminLoginRequest, AdminSetupRequest, UserRegisterRequest } from '../types/auth';
 import * as authApi from '../api/auth';
 import { ApiClientError } from '../api/client';
 
@@ -10,6 +10,7 @@ interface AuthContextType {
   setupRequired: boolean | null;
   csrfToken: string | null;
   login: (credentials: AdminLoginRequest) => Promise<void>;
+  register: (payload: UserRegisterRequest) => Promise<void>;
   setup: (credentials: AdminSetupRequest) => Promise<void>;
   logout: () => Promise<void>;
   refreshAuth: () => Promise<void>;
@@ -27,41 +28,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const initAuth = useCallback(async () => {
     setIsLoading(true);
     try {
-      // 1. Check if one-time admin setup is required
-      const setupStatus = await authApi.getSetupStatus();
-      setSetupRequired(setupStatus.setup_required);
-
-      if (setupStatus.setup_required) {
-        setUser(null);
-        setIsAuthenticated(false);
-        setCsrfTokenState(null);
-        setIsLoading(false);
-        return;
-      }
-
-      // 2. Setup is complete, verify if there is an active session cookie
+      // 1. Try to restore active session first (fast path for page refreshes & persistent cookies)
       try {
         const authStatus = await authApi.getCurrentUser();
         if (authStatus.authenticated && authStatus.user) {
           setUser(authStatus.user);
           setIsAuthenticated(true);
           setCsrfTokenState(authStatus.csrf_token);
-        } else {
-          setUser(null);
-          setIsAuthenticated(false);
-          setCsrfTokenState(null);
+          setSetupRequired(false);
+          setIsLoading(false);
+          return;
         }
       } catch (err) {
-        // If 401 Unauthorized, administrator simply needs to log in
-        setUser(null);
-        setIsAuthenticated(false);
-        setCsrfTokenState(null);
+        // No active session or unauthenticated; proceed to check setup status
       }
+
+      // 2. Unauthenticated: check if initial one-time admin setup is required
+      const setupStatus = await authApi.getSetupStatus();
+      setSetupRequired(setupStatus.setup_required);
+      setUser(null);
+      setIsAuthenticated(false);
+      setCsrfTokenState(null);
     } catch (err) {
       console.error('Failed to initialize authentication status:', err);
       // Fallback state on network/server errors
       setUser(null);
       setIsAuthenticated(false);
+      setSetupRequired(false);
     } finally {
       setIsLoading(false);
     }
@@ -75,6 +68,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       const response = await authApi.login(credentials);
+      setUser(response.user);
+      setIsAuthenticated(response.authenticated);
+      setCsrfTokenState(response.csrf_token);
+      setSetupRequired(false);
+    } catch (error) {
+      setUser(null);
+      setIsAuthenticated(false);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const register = async (payload: UserRegisterRequest) => {
+    setIsLoading(true);
+    try {
+      const response = await authApi.register(payload);
       setUser(response.user);
       setIsAuthenticated(response.authenticated);
       setCsrfTokenState(response.csrf_token);
@@ -153,6 +163,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setupRequired,
         csrfToken,
         login,
+        register,
         setup,
         logout,
         refreshAuth,

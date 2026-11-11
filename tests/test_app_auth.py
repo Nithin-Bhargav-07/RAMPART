@@ -476,3 +476,205 @@ class TestSessionHardeningAndSecurity:
         assert "SameSite=lax" in set_cookie_header.lower() or "samesite=lax" in set_cookie_header.lower()
 
 
+class TestUserRegistrationAndLoginFeatures:
+    """Tests for self-registration, DEVELOPER role enforcement, email login, and session handling."""
+
+    def test_self_registration_success(self, auth_client: TestClient) -> None:
+        """Verify successful user self-registration with automatic DEVELOPER role assignment."""
+        resp = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Dev User",
+                "username": "dev_user1",
+                "email": "dev.user@example.com",
+                "password": "StrongPassword123!",
+                "confirm_password": "StrongPassword123!",
+            },
+        )
+        assert resp.status_code == 201
+        data = resp.json()
+        assert data["authenticated"] is True
+        assert data["user"]["username"] == "dev_user1"
+        assert data["user"]["email"] == "dev.user@example.com"
+        assert data["user"]["full_name"] == "Dev User"
+        assert data["user"]["role"] == "DEVELOPER"
+        assert data["user"]["is_active"] is True
+        assert "csrf_token" in data
+
+        # Check cookie
+        settings = get_settings()
+        assert settings.SESSION_COOKIE_NAME in auth_client.cookies
+        cookie_header = resp.headers.get("set-cookie", "")
+        assert "HttpOnly" in cookie_header
+
+        # Check session restoration via /me
+        me_resp = auth_client.get("/api/v1/auth/me")
+        assert me_resp.status_code == 200
+        assert me_resp.json()["user"]["username"] == "dev_user1"
+        assert me_resp.json()["user"]["role"] == "DEVELOPER"
+
+        # Check DB password hash is Argon2id
+        db = auth_client.db_factory()
+        try:
+            user = db.execute(
+                select(AdminUser).where(AdminUser.username == "dev_user1")
+            ).scalar_one()
+            assert user.password_hash.startswith("$argon2id$")
+        finally:
+            db.close()
+
+    def test_self_registration_duplicate_username_rejected(self, auth_client: TestClient) -> None:
+        """Verify that registering with an existing username (case-insensitive) returns 409 Conflict."""
+        auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "First User",
+                "username": "unique_user",
+                "email": "first@example.com",
+                "password": "Password12345!",
+                "confirm_password": "Password12345!",
+            },
+        )
+
+        # Attempt duplicate username with different casing
+        resp = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Second User",
+                "username": "UNIQUE_USER",
+                "email": "second@example.com",
+                "password": "Password12345!",
+                "confirm_password": "Password12345!",
+            },
+        )
+        assert resp.status_code == 409
+        assert "Username is already registered" in resp.json()["detail"]
+
+    def test_self_registration_duplicate_email_rejected(self, auth_client: TestClient) -> None:
+        """Verify that registering with an existing email (case-insensitive) returns 409 Conflict."""
+        auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Original User",
+                "username": "original_u",
+                "email": "shared@example.com",
+                "password": "Password12345!",
+                "confirm_password": "Password12345!",
+            },
+        )
+
+        resp = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Another User",
+                "username": "different_u",
+                "email": "SHARED@example.com",
+                "password": "Password12345!",
+                "confirm_password": "Password12345!",
+            },
+        )
+        assert resp.status_code == 409
+        assert "Email address is already registered" in resp.json()["detail"]
+
+    def test_self_registration_validation_errors(self, auth_client: TestClient) -> None:
+        """Verify validation errors for passwords mismatch and invalid email format."""
+        # Password mismatch
+        resp = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Mismatch User",
+                "username": "mismatch_u",
+                "email": "mismatch@example.com",
+                "password": "Password123!",
+                "confirm_password": "DifferentPassword123!",
+            },
+        )
+        assert resp.status_code == 422
+
+        # Invalid email format
+        resp = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Bad Email User",
+                "username": "bademail_u",
+                "email": "not-an-email",
+                "password": "Password123!",
+                "confirm_password": "Password123!",
+            },
+        )
+        assert resp.status_code == 422
+
+        # Disallow extra fields (like attempting role injection)
+        resp = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Hacker User",
+                "username": "hacker_u",
+                "email": "hacker@example.com",
+                "password": "Password123!",
+                "confirm_password": "Password123!",
+                "role": "ADMIN",
+            },
+        )
+        assert resp.status_code == 422
+
+    def test_login_with_username_or_email(self, auth_client: TestClient) -> None:
+        """Verify sign in succeeds using either the username or the email address."""
+        reg_resp = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Dual Login User",
+                "username": "dual_user",
+                "email": "dual@example.com",
+                "password": "DualPassword2026!",
+                "confirm_password": "DualPassword2026!",
+            },
+        )
+        assert reg_resp.status_code == 201
+
+        # Logout first
+        settings = get_settings()
+        csrf_token = reg_resp.json()["csrf_token"]
+        auth_client.post(
+            "/api/v1/auth/logout",
+            headers={settings.CSRF_HEADER_NAME: csrf_token},
+        )
+
+        # 1. Login with username
+        login_resp1 = auth_client.post(
+            "/api/v1/auth/login",
+            json={"username": "dual_user", "password": "DualPassword2026!"},
+        )
+        assert login_resp1.status_code == 200
+        assert login_resp1.json()["user"]["username"] == "dual_user"
+
+        # Logout again
+        csrf_token1 = login_resp1.json()["csrf_token"]
+        auth_client.post(
+            "/api/v1/auth/logout",
+            headers={settings.CSRF_HEADER_NAME: csrf_token1},
+        )
+
+        # 2. Login with email
+        login_resp2 = auth_client.post(
+            "/api/v1/auth/login",
+            json={"username": "dual@example.com", "password": "DualPassword2026!"},
+        )
+        assert login_resp2.status_code == 200
+        assert login_resp2.json()["user"]["username"] == "dual_user"
+        assert login_resp2.json()["user"]["email"] == "dual@example.com"
+
+        # 3. Login with case-insensitive email
+        auth_client.post(
+            "/api/v1/auth/logout",
+            headers={settings.CSRF_HEADER_NAME: login_resp2.json()["csrf_token"]},
+        )
+        login_resp3 = auth_client.post(
+            "/api/v1/auth/login",
+            json={"username": "DUAL@EXAMPLE.COM", "password": "DualPassword2026!"},
+        )
+        assert login_resp3.status_code == 200
+        assert login_resp3.json()["user"]["username"] == "dual_user"
+
+
+

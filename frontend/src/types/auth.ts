@@ -3,6 +3,7 @@ export type UserRole = 'ADMIN' | 'OPERATOR' | 'DEVELOPER';
 export interface AdminUser {
   id: number;
   username: string;
+  email?: string | null;
   role?: UserRole;
   is_active?: boolean;
   full_name?: string | null;
@@ -31,6 +32,16 @@ export interface AdminLoginRequest {
 export interface AdminSetupRequest {
   username: string;
   password: string;
+  full_name?: string | null;
+  email?: string | null;
+}
+
+export interface UserRegisterRequest {
+  full_name: string;
+  username: string;
+  email: string;
+  password: string;
+  confirm_password: string;
 }
 
 export interface MessageResponse {

@@ -6,6 +6,7 @@ import { AppShell, ProtectedRoute } from './components/layout';
 import {
   LandingPage,
   LoginPage,
+  RegisterPage,
   SetupPage,
   OverviewPage,
   RolloutsPage,
@@ -27,6 +28,8 @@ export const App: React.FC = () => {
 
             {/* Authentication & Setup */}
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/signup" element={<Navigate to="/register" replace />} />
             <Route path="/setup" element={<SetupPage />} />
 
             {/* Authenticated Operator Shell */}

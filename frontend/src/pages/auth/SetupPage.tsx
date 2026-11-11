@@ -19,7 +19,7 @@ import { evaluatePasswordStrength } from '../../utils/passwordStrength';
 import { PasswordStrengthIndicator } from '../../components/auth/PasswordStrengthIndicator';
 
 export const SetupPage: React.FC = () => {
-  const { setup, setupRequired, isAuthenticated } = useAuth();
+  const { setup, setupRequired, isAuthenticated, isLoading } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
@@ -37,12 +37,13 @@ export const SetupPage: React.FC = () => {
   );
 
   useEffect(() => {
+    if (isLoading) return;
     if (setupRequired === false && !isAuthenticated) {
       navigate('/login', { replace: true });
     } else if (isAuthenticated) {
       navigate('/app', { replace: true });
     }
-  }, [setupRequired, isAuthenticated, navigate]);
+  }, [setupRequired, isAuthenticated, isLoading, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
