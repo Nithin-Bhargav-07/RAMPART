@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Shield, Lock, User, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Shield, Lock, User, CheckCircle2, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
   Button,
@@ -13,6 +13,8 @@ import {
   CardContent,
 } from '../../components/ui';
 import { ApiClientError } from '../../api/client';
+import { evaluatePasswordStrength } from '../../utils/passwordStrength';
+import { PasswordStrengthIndicator } from '../../components/auth/PasswordStrengthIndicator';
 
 export const SetupPage: React.FC = () => {
   const { setup, setupRequired, isAuthenticated } = useAuth();
@@ -21,8 +23,15 @@ export const SetupPage: React.FC = () => {
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const passwordStrength = useMemo(
+    () => evaluatePasswordStrength(password, username),
+    [password, username]
+  );
 
   useEffect(() => {
     if (setupRequired === false && !isAuthenticated) {
@@ -129,28 +138,62 @@ export const SetupPage: React.FC = () => {
                 disabled={isSubmitting}
               />
 
-              <Input
-                label="Admin Password"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                helperText="Minimum 8 characters"
-                leftIcon={<Lock className="h-4 w-4" />}
-                disabled={isSubmitting}
-              />
+              <div className="space-y-2">
+                <Input
+                  label="Admin Password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  leftIcon={<Lock className="h-4 w-4" />}
+                  rightAction={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide admin password' : 'Show admin password'}
+                      title={showPassword ? 'Hide admin password' : 'Show admin password'}
+                      disabled={isSubmitting}
+                      className="p-1 rounded text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal transition-colors disabled:opacity-50"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  }
+                  disabled={isSubmitting}
+                />
+                <PasswordStrengthIndicator strength={passwordStrength} />
+              </div>
 
               <Input
                 label="Confirm Password"
-                type="password"
+                type={showConfirmPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••••••"
                 leftIcon={<Lock className="h-4 w-4" />}
+                rightAction={
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    title={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    disabled={isSubmitting}
+                    className="p-1 rounded text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal transition-colors disabled:opacity-50"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                }
                 disabled={isSubmitting}
               />
 

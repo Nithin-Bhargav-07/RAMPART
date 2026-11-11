@@ -8,6 +8,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   helperText?: string;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  rightAction?: React.ReactNode;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
@@ -19,6 +20,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       helperText,
       leftIcon,
       rightIcon,
+      rightAction,
       id,
       disabled,
       ...props
@@ -54,19 +56,24 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 'focus:outline-none focus:ring-2 focus:ring-brand-teal focus:border-brand-teal',
                 'disabled:cursor-not-allowed disabled:bg-stone-50 dark:disabled:bg-slate-900/50 disabled:text-stone-500',
                 error
-                  ? 'border-status-critical focus:ring-status-critical focus:border-status-critical pr-10'
+                  ? 'border-status-critical focus:ring-status-critical focus:border-status-critical'
                   : 'border-stone-300 dark:border-brand-slate-border',
                 leftIcon ? 'pl-9' : 'pl-3',
-                rightIcon ? 'pr-9' : 'pr-3',
+                rightAction ? 'pr-10' : rightIcon ? 'pr-9' : error ? 'pr-10' : 'pr-3',
                 'py-2',
                 className
               )
             )}
             {...props}
           />
-          {rightIcon && (
+          {rightIcon && !rightAction && (
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-stone-400 dark:text-stone-500">
               {rightIcon}
+            </div>
+          )}
+          {rightAction && (
+            <div className="absolute inset-y-0 right-0 flex items-center pr-2.5">
+              {rightAction}
             </div>
           )}
         </div>
