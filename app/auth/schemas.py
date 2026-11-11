@@ -96,7 +96,7 @@ class CreateUserRequest(BaseModel):
         description="Account password (min 8 characters)",
     )
     role: UserRole = Field(
-        default=UserRole.OPERATOR,
+        ...,
         description="Assigned role: ADMIN, OPERATOR, or DEVELOPER",
     )
     full_name: Optional[str] = Field(

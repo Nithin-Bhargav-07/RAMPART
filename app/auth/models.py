@@ -35,9 +35,7 @@ class AdminUser(Base):
     )
     password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
 
-    role: Mapped[str] = mapped_column(
-        String(32), nullable=False, default=UserRole.OPERATOR.value, index=True
-    )
+    role: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True, nullable=False, index=True
     )

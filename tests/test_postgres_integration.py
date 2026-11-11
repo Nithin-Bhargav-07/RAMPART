@@ -178,6 +178,17 @@ class TestPostgresDatabaseCompatibility:
                 db.commit()
             assert "uq_admin_users_username" in str(exc_info.value) or "duplicate key" in str(exc_info.value)
             db.rollback()
+
+            # 3. Attempting to insert without role violates NOT NULL (no privileged default to ADMIN)
+            no_role_user = AdminUser(
+                username="pg_no_role",
+                password_hash=hash_password("Password2026!Four"),
+            )
+            db.add(no_role_user)
+            with pytest.raises(IntegrityError) as exc_info:
+                db.commit()
+            assert "null value in column \"role\"" in str(exc_info.value) or "violates not-null constraint" in str(exc_info.value)
+            db.rollback()
         finally:
             db.close()
 

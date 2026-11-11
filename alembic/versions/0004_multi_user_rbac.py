@@ -34,6 +34,7 @@ def upgrade() -> None:
         batch_op.drop_column("singleton_lock")
 
         # 2. Add multi-user RBAC columns
+        # Temporary server_default ensures existing rows are safely assigned ADMIN during migration
         batch_op.add_column(
             sa.Column("role", sa.String(length=32), server_default="ADMIN", nullable=False)
         )
@@ -48,6 +49,10 @@ def upgrade() -> None:
 
     # Ensure all existing administrator records have role 'ADMIN'
     op.execute("UPDATE admin_users SET role = 'ADMIN' WHERE role IS NULL OR role != 'ADMIN'")
+
+    # Drop server_default on role column so new database inserts MUST explicitly provide a role
+    with op.batch_alter_table("admin_users") as batch_op:
+        batch_op.alter_column("role", server_default=None)
 
 
 def downgrade() -> None:

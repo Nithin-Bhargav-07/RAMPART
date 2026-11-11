@@ -7,6 +7,7 @@ from typing import Dict, Tuple
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -190,6 +191,70 @@ class TestUserManagementAPI:
             },
         )
         assert resp.status_code == 403
+
+    def test_create_user_requires_explicit_role(self, rbac_client: TestClient) -> None:
+        """Attempting to create a user without specifying a role must be rejected with 422 (never defaults to ADMIN)."""
+        admin_info = _setup_initial_admin(rbac_client)
+        settings = get_settings()
+
+        # Omit role entirely from payload
+        resp = rbac_client.post(
+            "/api/v1/users/",
+            headers={settings.CSRF_HEADER_NAME: admin_info["csrf_token"]},
+            json={
+                "username": "omitted_role_user",
+                "password": "ValidPassword2026!",
+                "full_name": "No Role User",
+            },
+        )
+        assert resp.status_code == 422
+        # Verify role is flagged in validation error
+        errors = resp.json()["detail"]
+        role_errors = [e for e in errors if "role" in e.get("loc", [])]
+        assert len(role_errors) > 0
+
+        # Verify no user or admin was created in the database
+        db = rbac_client.db_factory()
+        try:
+            created = db.execute(
+                select(AdminUser).where(AdminUser.username == "omitted_role_user")
+            ).scalar_one_or_none()
+            assert created is None
+        finally:
+            db.close()
+
+    def test_create_user_rejects_invalid_role(self, rbac_client: TestClient) -> None:
+        """Attempting to create a user with an unrecognised role is rejected with 422."""
+        admin_info = _setup_initial_admin(rbac_client)
+        settings = get_settings()
+
+        resp = rbac_client.post(
+            "/api/v1/users/",
+            headers={settings.CSRF_HEADER_NAME: admin_info["csrf_token"]},
+            json={
+                "username": "superadmin_user",
+                "password": "ValidPassword2026!",
+                "role": "SUPERADMIN",
+            },
+        )
+        assert resp.status_code == 422
+
+    def test_database_level_insert_without_role_fails_not_null(self, rbac_client: TestClient) -> None:
+        """Direct database insertion without specifying role raises IntegrityError (no privileged default)."""
+        _setup_initial_admin(rbac_client)
+
+        db = rbac_client.db_factory()
+        try:
+            user_without_role = AdminUser(
+                username="direct_no_role",
+                password_hash=hash_password("Password2026!"),
+            )
+            db.add(user_without_role)
+            with pytest.raises(IntegrityError):
+                db.commit()
+            db.rollback()
+        finally:
+            db.close()
 
     def test_admin_can_list_users_with_filters(self, rbac_client: TestClient) -> None:
         """Admin can list users and filter by role and is_active status."""

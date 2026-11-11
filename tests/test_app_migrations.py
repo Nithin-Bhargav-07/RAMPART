@@ -48,7 +48,8 @@ class TestAlembicMigrations:
         assert "guard_states" in tables
 
         # Verify admin_users columns (0004 multi-user RBAC schema)
-        user_cols = {col["name"] for col in inspector.get_columns("admin_users")}
+        admin_cols_raw = inspector.get_columns("admin_users")
+        user_cols = {col["name"] for col in admin_cols_raw}
         assert {
             "id",
             "username",
@@ -61,6 +62,11 @@ class TestAlembicMigrations:
             "last_login_at",
         }.issubset(user_cols)
         assert "singleton_lock" not in user_cols
+
+        # Verify role column has no privileged server default and is not nullable
+        role_col = next(col for col in admin_cols_raw if col["name"] == "role")
+        assert role_col["nullable"] is False
+        assert role_col["default"] is None
 
         # Verify admin_sessions columns
         session_cols = {col["name"] for col in inspector.get_columns("admin_sessions")}
