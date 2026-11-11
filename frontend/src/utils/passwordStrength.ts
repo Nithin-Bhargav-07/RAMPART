@@ -192,8 +192,8 @@ export function evaluatePasswordStrength(
         score: 3,
         level: 'good',
         label: 'Good',
-        barColorClass: 'bg-brand-teal',
-        textColorClass: 'text-brand-teal',
+        barColorClass: 'bg-[#477BC4] dark:bg-[#83A9E8]',
+        textColorClass: 'text-[#477BC4] dark:text-[#83A9E8]',
         feedback: 'Good passphrase length. Add symbols or uppercase letters for stronger security.',
       };
     }
@@ -222,8 +222,8 @@ export function evaluatePasswordStrength(
       score: 3,
       level: 'good',
       label: 'Good',
-      barColorClass: 'bg-brand-teal',
-      textColorClass: 'text-brand-teal',
+      barColorClass: 'bg-[#477BC4] dark:bg-[#83A9E8]',
+      textColorClass: 'text-[#477BC4] dark:text-[#83A9E8]',
       feedback: 'Good mix. Increase length to 12+ characters for maximum security.',
     };
   }
@@ -244,8 +244,8 @@ export function evaluatePasswordStrength(
     score: 3,
     level: 'good',
     label: 'Good',
-    barColorClass: 'bg-brand-teal',
-    textColorClass: 'text-brand-teal',
+    barColorClass: 'bg-[#477BC4] dark:bg-[#83A9E8]',
+    textColorClass: 'text-[#477BC4] dark:text-[#83A9E8]',
     feedback: 'Excellent character variety. Extend length to 10+ characters for maximum strength.',
   };
 }

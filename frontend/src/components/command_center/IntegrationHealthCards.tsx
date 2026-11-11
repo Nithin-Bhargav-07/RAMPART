@@ -56,12 +56,12 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
   const isPromConnected = Boolean(prometheusHealth?.is_connected);
 
   return (
-    <Card className="border-stone-200 dark:border-brand-slate-border h-full flex flex-col">
-      <CardHeader className="border-b border-stone-200/80 dark:border-brand-slate-border/80 flex-shrink-0">
+    <Card className="border-[#E1E5EB] dark:border-[#303946] h-full flex flex-col">
+      <CardHeader className="border-b border-[#E1E5EB] dark:border-[#303946] flex-shrink-0">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-base flex items-center gap-2">
-              <Sliders className="h-4 w-4 text-brand-teal" />
+              <Sliders className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />
               Integration & Backing Store Health
             </CardTitle>
             <CardDescription className="mt-0.5">
@@ -72,7 +72,7 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
             variant="ghost"
             size="sm"
             onClick={() => navigate('/app/settings')}
-            className="text-xs text-brand-teal dark:text-teal-400 hover:text-brand-teal-dark p-1"
+            className="text-xs text-[#477BC4] dark:text-[#83A9E8] hover:text-[#356BAF] dark:hover:text-[#9AB9ED] p-1"
           >
             Settings <ArrowRight className="h-3 w-3 ml-1" />
           </Button>
@@ -81,47 +81,47 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
 
       <CardContent className="p-4 space-y-3 flex-1 overflow-y-auto">
         {/* Flagsmith Card */}
-        <div className="p-3.5 rounded-lg border border-stone-200 dark:border-brand-slate-border bg-stone-50/50 dark:bg-brand-slate-shell/40 space-y-2">
+        <div className="p-3.5 rounded-lg border border-[#E1E5EB] dark:border-[#303946] bg-[#F9FAFB] dark:bg-[#252D38]/60 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-slate-700">
-                <Cpu className="h-4 w-4 text-brand-teal" />
+              <div className="h-7 w-7 rounded bg-[#F4F5F7] dark:bg-[#202630] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center border border-[#E1E5EB] dark:border-[#303946]">
+                <Cpu className="h-4 w-4" />
               </div>
               <div>
-                <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block">
+                <span className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6] block">
                   Flagsmith Management API
                 </span>
-                <span className="text-3xs font-mono text-stone-400 block">
+                <span className="text-3xs font-mono text-[#8992A0] dark:text-[#737E8D] block">
                   Feature Flags & Allocations
                 </span>
               </div>
             </div>
 
             {isFsConnected ? (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1">
-                <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> CONNECTED
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-[#EBF6F1] text-[#245942] border border-[#B6DEC9] dark:bg-[#1B2B23] dark:text-[#7BCBB0] dark:border-[#2D4A3B] inline-flex items-center gap-1">
+                <CheckCircle2 className="h-3 w-3 text-[#55A985]" /> CONNECTED
               </span>
             ) : isFsConfigured ? (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 inline-flex items-center gap-1">
-                <AlertOctagon className="h-3 w-3 text-rose-600 dark:text-rose-400" /> DISCONNECTED
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-[#FDF1F2] text-[#8B2127] border border-[#F4B6BA] dark:bg-[#2D1B1E] dark:text-[#F09B9F] dark:border-[#4F2B30] inline-flex items-center gap-1">
+                <AlertOctagon className="h-3 w-3 text-[#E36B72]" /> DISCONNECTED
               </span>
             ) : (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-stone-100 text-stone-600 dark:bg-slate-800 dark:text-slate-400 border border-stone-200 dark:border-slate-700 inline-flex items-center gap-1">
-                <Circle className="h-2.5 w-2.5 text-stone-400 dark:text-slate-500" /> NOT CONFIGURED
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-[#F4F5F7] text-[#626C7A] border border-[#E1E5EB] dark:bg-[#202630] dark:text-[#A0A8B5] dark:border-[#303946] inline-flex items-center gap-1">
+                <Circle className="h-2.5 w-2.5 text-[#8992A0] dark:text-[#737E8D]" /> NOT CONFIGURED
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-2xs font-mono text-stone-600 dark:text-stone-400 pt-1 border-t border-stone-200/60 dark:border-brand-slate-border/60">
+          <div className="grid grid-cols-2 gap-2 text-2xs font-mono text-[#626C7A] dark:text-[#A0A8B5] pt-1 border-t border-[#E1E5EB] dark:border-[#303946]">
             <div>
-              <span className="text-stone-400 block text-3xs">Target Context:</span>
-              <span className="text-stone-800 dark:text-stone-200 font-semibold truncate block">
+              <span className="text-[#8992A0] dark:text-[#737E8D] block text-3xs">Target Context:</span>
+              <span className="text-[#202630] dark:text-[#F1F3F6] font-semibold truncate block">
                 {flagsmithHealth?.target_info || 'Not selected'}
               </span>
             </div>
             <div>
-              <span className="text-stone-400 block text-3xs">Last Snapshot:</span>
-              <span className="text-stone-800 dark:text-stone-200 block">
+              <span className="text-[#8992A0] dark:text-[#737E8D] block text-3xs">Last Snapshot:</span>
+              <span className="text-[#202630] dark:text-[#F1F3F6] block">
                 {isFsConfigured ? formatTimeAgo(flagsmithHealth?.last_activity_at) : 'Unavailable'}
               </span>
             </div>
@@ -129,47 +129,47 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
         </div>
 
         {/* Prometheus Card */}
-        <div className="p-3.5 rounded-lg border border-stone-200 dark:border-brand-slate-border bg-stone-50/50 dark:bg-brand-slate-shell/40 space-y-2">
+        <div className="p-3.5 rounded-lg border border-[#E1E5EB] dark:border-[#303946] bg-[#F9FAFB] dark:bg-[#252D38]/60 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-slate-700">
-                <Activity className="h-4 w-4 text-brand-teal" />
+              <div className="h-7 w-7 rounded bg-[#F4F5F7] dark:bg-[#202630] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center border border-[#E1E5EB] dark:border-[#303946]">
+                <Activity className="h-4 w-4" />
               </div>
               <div>
-                <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block">
+                <span className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6] block">
                   Prometheus Telemetry
                 </span>
-                <span className="text-3xs font-mono text-stone-400 block">
+                <span className="text-3xs font-mono text-[#8992A0] dark:text-[#737E8D] block">
                   PromQL Sliding Window Queries
                 </span>
               </div>
             </div>
 
             {isPromConnected ? (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1">
-                <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> CONNECTED
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-[#EBF6F1] text-[#245942] border border-[#B6DEC9] dark:bg-[#1B2B23] dark:text-[#7BCBB0] dark:border-[#2D4A3B] inline-flex items-center gap-1">
+                <CheckCircle2 className="h-3 w-3 text-[#55A985]" /> CONNECTED
               </span>
             ) : isPromConfigured ? (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 inline-flex items-center gap-1">
-                <AlertOctagon className="h-3 w-3 text-rose-600 dark:text-rose-400" /> UNREACHABLE
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-[#FDF1F2] text-[#8B2127] border border-[#F4B6BA] dark:bg-[#2D1B1E] dark:text-[#F09B9F] dark:border-[#4F2B30] inline-flex items-center gap-1">
+                <AlertOctagon className="h-3 w-3 text-[#E36B72]" /> UNREACHABLE
               </span>
             ) : (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-stone-100 text-stone-600 dark:bg-slate-800 dark:text-slate-400 border border-stone-200 dark:border-slate-700 inline-flex items-center gap-1">
-                <Circle className="h-2.5 w-2.5 text-stone-400 dark:text-slate-500" /> NOT CONFIGURED
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-[#F4F5F7] text-[#626C7A] border border-[#E1E5EB] dark:bg-[#202630] dark:text-[#A0A8B5] dark:border-[#303946] inline-flex items-center gap-1">
+                <Circle className="h-2.5 w-2.5 text-[#8992A0] dark:text-[#737E8D]" /> NOT CONFIGURED
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-2xs font-mono text-stone-600 dark:text-stone-400 pt-1 border-t border-stone-200/60 dark:border-brand-slate-border/60">
+          <div className="grid grid-cols-2 gap-2 text-2xs font-mono text-[#626C7A] dark:text-[#A0A8B5] pt-1 border-t border-[#E1E5EB] dark:border-[#303946]">
             <div>
-              <span className="text-stone-400 block text-3xs">Engine Status:</span>
-              <span className="text-stone-800 dark:text-stone-200 block truncate">
+              <span className="text-[#8992A0] dark:text-[#737E8D] block text-3xs">Engine Status:</span>
+              <span className="text-[#202630] dark:text-[#F1F3F6] block truncate">
                 {isPromConfigured ? prometheusHealth?.status || 'Configured' : 'Not configured'}
               </span>
             </div>
             <div>
-              <span className="text-stone-400 block text-3xs">Telemetry Evidence:</span>
-              <span className="text-stone-800 dark:text-stone-200 block">
+              <span className="text-[#8992A0] dark:text-[#737E8D] block text-3xs">Telemetry Evidence:</span>
+              <span className="text-[#202630] dark:text-[#F1F3F6] block">
                 {isPromConnected
                   ? prometheusHealth?.has_trusted_evidence
                     ? 'Available'
@@ -181,28 +181,28 @@ export const IntegrationHealthCards: React.FC<IntegrationHealthCardsProps> = ({
         </div>
 
         {/* Database & Application Service Card */}
-        <div className="p-3.5 rounded-lg border border-stone-200 dark:border-brand-slate-border bg-stone-50/50 dark:bg-brand-slate-shell/40 space-y-2">
+        <div className="p-3.5 rounded-lg border border-[#E1E5EB] dark:border-[#303946] bg-[#F9FAFB] dark:bg-[#252D38]/60 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-slate-700">
-                <Database className="h-4 w-4 text-brand-teal" />
+              <div className="h-7 w-7 rounded bg-[#F4F5F7] dark:bg-[#202630] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center border border-[#E1E5EB] dark:border-[#303946]">
+                <Database className="h-4 w-4" />
               </div>
               <div>
-                <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block">
+                <span className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6] block">
                   Application ACID Store
                 </span>
-                <span className="text-3xs font-mono text-stone-400 block">
+                <span className="text-3xs font-mono text-[#8992A0] dark:text-[#737E8D] block">
                   Alembic Migrated DB · RAMPART v{systemVersion}
                 </span>
               </div>
             </div>
 
             {dbConnected ? (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1">
-                <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> CONNECTED
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-[#EBF6F1] text-[#245942] border border-[#B6DEC9] dark:bg-[#1B2B23] dark:text-[#7BCBB0] dark:border-[#2D4A3B] inline-flex items-center gap-1">
+                <CheckCircle2 className="h-3 w-3 text-[#55A985]" /> CONNECTED
               </span>
             ) : (
-              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 inline-flex items-center gap-1">
+              <span className="px-2 py-0.5 text-3xs font-mono font-semibold rounded-full bg-[#FDF1F2] text-[#8B2127] border border-[#F4B6BA] dark:bg-[#2D1B1E] dark:text-[#F09B9F] dark:border-[#4F2B30] inline-flex items-center gap-1">
                 <AlertOctagon className="h-3 w-3 text-rose-600 dark:text-rose-400" /> DISCONNECTED
               </span>
             )}

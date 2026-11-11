@@ -50,35 +50,35 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
 
   const getActionIcon = (url: string) => {
     if (url.includes('/gate')) {
-      return <ShieldCheck className="h-4 w-4 text-brand-teal" />;
+      return <ShieldCheck className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />;
     }
     if (url.includes('/settings')) {
-      return <Sliders className="h-4 w-4 text-brand-teal" />;
+      return <Sliders className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />;
     }
     if (url.includes('/guard')) {
-      return <Activity className="h-4 w-4 text-stone-600 dark:text-stone-300" />;
+      return <Activity className="h-4 w-4 text-[#626C7A] dark:text-[#A0A8B5]" />;
     }
-    return <Eye className="h-4 w-4 text-stone-600 dark:text-stone-300" />;
+    return <Eye className="h-4 w-4 text-[#626C7A] dark:text-[#A0A8B5]" />;
   };
 
   const getSeverityBadge = (severity: string) => {
     switch (severity) {
       case 'CRITICAL':
         return (
-          <span className="px-2 py-0.5 text-2xs font-semibold rounded font-mono bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-900/60 inline-flex items-center gap-1">
+          <span className="px-2 py-0.5 text-2xs font-semibold rounded font-mono bg-[#FDF1F2] text-[#8B2127] dark:bg-[#2D1B1E] dark:text-[#F09B9F] border border-[#F4B6BA] dark:border-[#4F2B30] inline-flex items-center gap-1">
             <AlertOctagon className="h-3 w-3" /> CRITICAL
           </span>
         );
       case 'WARNING':
         return (
-          <span className="px-2 py-0.5 text-2xs font-semibold rounded font-mono bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-900/60 inline-flex items-center gap-1">
+          <span className="px-2 py-0.5 text-2xs font-semibold rounded font-mono bg-[#FCF7ED] text-[#7D5715] dark:bg-[#2C2417] dark:text-[#E6C078] border border-[#F2D79E] dark:border-[#4D3E25] inline-flex items-center gap-1">
             <AlertTriangle className="h-3 w-3" /> WARNING
           </span>
         );
       default:
         return (
-          <span className="px-2 py-0.5 text-2xs font-semibold rounded font-mono bg-stone-100 text-stone-700 dark:bg-slate-800 dark:text-slate-300 border border-stone-200 dark:border-slate-700 inline-flex items-center gap-1">
-            <Info className="h-3 w-3 text-stone-500" /> INFO
+          <span className="px-2 py-0.5 text-2xs font-semibold rounded font-mono bg-[#F4F5F7] text-[#626C7A] dark:bg-[#252D38] dark:text-[#A0A8B5] border border-[#E1E5EB] dark:border-[#303946] inline-flex items-center gap-1">
+            <Info className="h-3 w-3 text-[#8992A0] dark:text-[#737E8D]" /> INFO
           </span>
         );
     }
@@ -91,12 +91,12 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
   };
 
   return (
-    <Card className="border-stone-200 dark:border-brand-slate-border">
-      <CardHeader className="border-b border-stone-200/80 dark:border-brand-slate-border/80">
+    <Card className="border-[#E1E5EB] dark:border-[#303946]">
+      <CardHeader className="border-b border-[#E1E5EB] dark:border-[#303946]">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-base flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-brand-teal" />
+              <Sparkles className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />
               Recommended Operator Actions
             </CardTitle>
             <CardDescription className="mt-0.5">
@@ -166,7 +166,7 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
                     size="sm"
                     onClick={() => handleActionClick(action)}
                     rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                    className="text-xs hover:border-brand-teal hover:text-brand-teal"
+                    className="text-xs hover:border-[#477BC4] dark:hover:border-[#83A9E8] hover:text-[#477BC4] dark:hover:text-[#83A9E8]"
                   >
                     {action.action_label || 'Act Now'}
                   </Button>

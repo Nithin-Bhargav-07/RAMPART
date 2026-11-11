@@ -47,7 +47,7 @@ export interface RampartLogoProps {
 /**
  * Full RAMPART Brand Identity Lockup.
  *
- * Combines the geometric fortress emblem in RAMPART deep teal with
+ * Combines the geometric fortress emblem in RAMPART soft blue with
  * the confident monospaced wordmark.
  */
 export const RampartLogo: React.FC<RampartLogoProps> = ({
@@ -78,7 +78,7 @@ export const RampartLogo: React.FC<RampartLogoProps> = ({
       <div
         className={clsx(
           sizeClasses.box,
-          'bg-brand-teal flex items-center justify-center text-brand-ivory shadow-md shadow-brand-teal/20 group-hover:bg-brand-teal-light transition-all'
+          'bg-[#477BC4] dark:bg-[#83A9E8] flex items-center justify-center text-white dark:text-[#111318] shadow-2xs group-hover:bg-[#356BAF] dark:group-hover:bg-[#9AB9ED] transition-all'
         )}
       >
         <RampartMark className={sizeClasses.icon} />
@@ -87,7 +87,7 @@ export const RampartLogo: React.FC<RampartLogoProps> = ({
         <span
           className={clsx(
             sizeClasses.text,
-            'font-mono font-bold tracking-[0.18em] text-stone-900 dark:text-white select-none transition-colors'
+            'font-mono font-bold tracking-[0.18em] text-[#202630] dark:text-[#F1F3F6] select-none transition-colors'
           )}
         >
           RAMPART

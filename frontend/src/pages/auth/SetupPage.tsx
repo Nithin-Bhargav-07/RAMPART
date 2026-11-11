@@ -112,15 +112,15 @@ export const SetupPage: React.FC = () => {
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center space-y-2">
           <Link to="/" className="inline-flex items-center gap-2.5 group">
-            <div className="h-11 w-11 rounded-xl bg-brand-teal flex items-center justify-center text-white shadow-md shadow-brand-teal/20 group-hover:bg-brand-teal-light transition-colors">
-              <RampartMark className="h-6 w-6 text-brand-ivory" />
+            <div className="h-11 w-11 rounded-xl bg-[#477BC4] dark:bg-[#83A9E8] flex items-center justify-center text-white dark:text-[#111318] shadow-2xs group-hover:bg-[#356BAF] dark:group-hover:bg-[#9AB9ED] transition-colors">
+              <RampartMark className="h-6 w-6 text-white dark:text-[#111318]" />
             </div>
             <span className="font-mono font-bold tracking-[0.18em] text-2xl text-stone-900 dark:text-stone-100">
               RAMPART
             </span>
           </Link>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold uppercase bg-brand-teal-soft text-brand-teal dark:bg-teal-950/60 dark:text-teal-300 border border-brand-teal/30">
-            <CheckCircle2 className="h-3 w-3" /> Initial System Setup
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold uppercase bg-[#EAF1FA] text-[#477BC4] dark:bg-[#26364B] dark:text-[#83A9E8] border border-[#477BC4]/30 dark:border-[#83A9E8]/35">
+            <CheckCircle2 className="h-3 w-3 text-[#55A985]" /> Initial System Setup
           </div>
         </div>
 
@@ -175,7 +175,7 @@ export const SetupPage: React.FC = () => {
                       aria-label={showPassword ? 'Hide admin password' : 'Show admin password'}
                       title={showPassword ? 'Hide admin password' : 'Show admin password'}
                       disabled={isSubmitting}
-                      className="p-1 rounded text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal transition-colors disabled:opacity-50"
+                      className="p-1 rounded text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] transition-colors disabled:opacity-50"
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -205,7 +205,7 @@ export const SetupPage: React.FC = () => {
                     aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                     title={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                     disabled={isSubmitting}
-                    className="p-1 rounded text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal transition-colors disabled:opacity-50"
+                    className="p-1 rounded text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] transition-colors disabled:opacity-50"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -235,7 +235,7 @@ export const SetupPage: React.FC = () => {
         <div className="text-center text-2xs text-stone-500 dark:text-stone-400 font-mono space-y-1">
           <p>Single-Administrator Boundary • Passwords hashed with Argon2id</p>
           <p>
-            <Link to="/" className="text-brand-teal hover:underline">
+            <Link to="/" className="text-[#477BC4] dark:text-[#83A9E8] hover:underline">
               ← Return to landing page
             </Link>
           </p>

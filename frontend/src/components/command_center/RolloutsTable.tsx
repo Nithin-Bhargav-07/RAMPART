@@ -172,7 +172,7 @@ export const RolloutsTable: React.FC<RolloutsTableProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <CardTitle className="text-base flex items-center gap-2">
-              <Layers className="h-4 w-4 text-brand-teal" />
+              <Layers className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />
               Operational Rollouts
             </CardTitle>
             <CardDescription className="mt-0.5">
@@ -181,14 +181,14 @@ export const RolloutsTable: React.FC<RolloutsTableProps> = ({
           </div>
 
           {/* Tab Selector */}
-          <div className="flex items-center gap-1 bg-stone-100 dark:bg-slate-800 p-0.5 rounded-lg border border-stone-200 dark:border-slate-700 self-start sm:self-auto">
+          <div className="flex items-center gap-1 bg-[#F4F5F7] dark:bg-[#191D25] p-0.5 rounded-lg border border-[#E1E5EB] dark:border-[#303946] self-start sm:self-auto">
             <button
               type="button"
               onClick={() => setTab('active')}
               className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
                 tab === 'active'
-                  ? 'bg-white dark:bg-brand-slate-card text-brand-teal dark:text-teal-400 shadow-2xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-[#EAF1FA] dark:bg-[#26364B] text-[#477BC4] dark:text-[#83A9E8] shadow-2xs'
+                  : 'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6]'
               }`}
             >
               Active
@@ -198,8 +198,8 @@ export const RolloutsTable: React.FC<RolloutsTableProps> = ({
               onClick={() => setTab('completed')}
               className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
                 tab === 'completed'
-                  ? 'bg-white dark:bg-brand-slate-card text-brand-teal dark:text-teal-400 shadow-2xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-[#EAF1FA] dark:bg-[#26364B] text-[#477BC4] dark:text-[#83A9E8] shadow-2xs'
+                  : 'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6]'
               }`}
             >
               Completed
@@ -209,8 +209,8 @@ export const RolloutsTable: React.FC<RolloutsTableProps> = ({
               onClick={() => setTab('all')}
               className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
                 tab === 'all'
-                  ? 'bg-white dark:bg-brand-slate-card text-brand-teal dark:text-teal-400 shadow-2xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-[#EAF1FA] dark:bg-[#26364B] text-[#477BC4] dark:text-[#83A9E8] shadow-2xs'
+                  : 'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6]'
               }`}
             >
               All
@@ -219,26 +219,26 @@ export const RolloutsTable: React.FC<RolloutsTableProps> = ({
         </div>
 
         {/* Filter Toolbar */}
-        <div className="mt-4 pt-3 border-t border-stone-200/60 dark:border-brand-slate-border/60 flex flex-wrap items-center gap-3">
+        <div className="mt-4 pt-3 border-t border-[#E1E5EB] dark:border-[#303946] flex flex-wrap items-center gap-3">
           {/* Search Box */}
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+            <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8992A0] dark:text-[#737E8D]" />
             <input
               type="text"
               placeholder="Search by feature name, project, or rollout ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-md border border-stone-300 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-brand-teal font-sans"
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] placeholder:text-[#8992A0] dark:placeholder:text-[#737E8D] focus:outline-none focus:ring-1 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8] font-sans"
             />
           </div>
 
           {/* Environment Filter */}
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-stone-400 text-2xs uppercase font-semibold">Env:</span>
+            <span className="text-[#8992A0] dark:text-[#737E8D] text-2xs uppercase font-semibold">Env:</span>
             <select
               value={selectedEnv}
               onChange={(e) => setSelectedEnv(e.target.value)}
-              className="text-xs rounded border border-stone-300 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card text-stone-800 dark:text-stone-200 px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-teal font-mono"
+              className="text-xs rounded border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8] font-mono"
             >
               <option value="all">All Envs</option>
               {environments.map((env) => (
@@ -251,11 +251,11 @@ export const RolloutsTable: React.FC<RolloutsTableProps> = ({
 
           {/* Guard Status Filter */}
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-stone-400 text-2xs uppercase font-semibold">Guard:</span>
+            <span className="text-[#8992A0] dark:text-[#737E8D] text-2xs uppercase font-semibold">Guard:</span>
             <select
               value={selectedGuard}
               onChange={(e) => setSelectedGuard(e.target.value)}
-              className="text-xs rounded border border-stone-300 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card text-stone-800 dark:text-stone-200 px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-teal font-mono"
+              className="text-xs rounded border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8] font-mono"
             >
               <option value="all">All Statuses</option>
               <option value="HEALTHY">HEALTHY</option>
@@ -267,11 +267,11 @@ export const RolloutsTable: React.FC<RolloutsTableProps> = ({
 
           {/* Evidence Quality Filter */}
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-stone-400 text-2xs uppercase font-semibold">Evidence:</span>
+            <span className="text-[#8992A0] dark:text-[#737E8D] text-2xs uppercase font-semibold">Evidence:</span>
             <select
               value={selectedEvidence}
               onChange={(e) => setSelectedEvidence(e.target.value)}
-              className="text-xs rounded border border-stone-300 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card text-stone-800 dark:text-stone-200 px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-teal font-mono"
+              className="text-xs rounded border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8] font-mono"
             >
               <option value="all">All Quality</option>
               <option value="HIGH">HIGH</option>
@@ -464,7 +464,7 @@ export const RolloutsTable: React.FC<RolloutsTableProps> = ({
                               size="sm"
                               title="Resume Rollout"
                               onClick={(e) => handleQuickTransition(r.rollout_id, 'ACTIVE', e)}
-                              className="p-1 h-7 w-7 text-stone-400 hover:text-brand-teal"
+                              className="p-1 h-7 w-7 text-[#8992A0] hover:text-[#477BC4] dark:hover:text-[#83A9E8]"
                             >
                               <Play className="h-3.5 w-3.5" />
                             </Button>
@@ -473,7 +473,7 @@ export const RolloutsTable: React.FC<RolloutsTableProps> = ({
                             variant="ghost"
                             size="sm"
                             onClick={() => navigate(`/app/rollouts/${r.rollout_id}`)}
-                            className="text-xs text-brand-teal dark:text-teal-400 hover:text-brand-teal-dark p-1.5 h-auto inline-flex items-center gap-1 font-medium"
+                            className="text-xs text-[#477BC4] dark:text-[#83A9E8] hover:text-[#356BAF] dark:hover:text-[#9AB9ED] p-1.5 h-auto inline-flex items-center gap-1 font-medium"
                           >
                             <span>Inspect</span>
                             <ChevronRight className="h-3.5 w-3.5" />

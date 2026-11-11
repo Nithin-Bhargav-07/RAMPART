@@ -13,10 +13,10 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
         ref={ref}
         className={twMerge(
           clsx(
-            'rounded-lg border bg-white dark:bg-brand-slate-card text-stone-900 dark:text-stone-100',
-            'border-stone-200/80 dark:border-brand-slate-border',
-            'shadow-2xs transition-shadow',
-            hoverable && 'hover:shadow-md hover:border-stone-300 dark:hover:border-slate-700 cursor-pointer',
+            'rounded-lg border bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6]',
+            'border-[#E1E5EB] dark:border-[#303946]',
+            'shadow-2xs transition-all duration-200',
+            hoverable && 'hover:shadow-md hover:border-[#477BC4]/40 dark:hover:border-[#83A9E8]/40 cursor-pointer',
             className
           )
         )}
@@ -42,7 +42,7 @@ export const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttribut
   ({ className, ...props }, ref) => (
     <h3
       ref={ref}
-      className={twMerge(clsx('text-base font-semibold leading-none tracking-tight text-stone-900 dark:text-stone-100', className))}
+      className={twMerge(clsx('text-base font-semibold leading-none tracking-tight text-[#202630] dark:text-[#F1F3F6]', className))}
       {...props}
     />
   )
@@ -53,7 +53,7 @@ export const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTML
   ({ className, ...props }, ref) => (
     <p
       ref={ref}
-      className={twMerge(clsx('text-xs text-stone-500 dark:text-stone-400 leading-relaxed', className))}
+      className={twMerge(clsx('text-xs text-[#626C7A] dark:text-[#A0A8B5] leading-relaxed', className))}
       {...props}
     />
   )
@@ -77,7 +77,7 @@ export const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
       ref={ref}
       className={twMerge(
         clsx(
-          'flex items-center p-5 pt-0 border-t border-stone-100 dark:border-slate-800/80 mt-3 pt-3',
+          'flex items-center p-5 pt-0 border-t border-[#E1E5EB] dark:border-[#303946] mt-3 pt-3',
           className
         )
       )}

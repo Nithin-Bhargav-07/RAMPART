@@ -23,25 +23,30 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 }) => {
   const normStatus = (status || '').toUpperCase();
 
-  let variantStyles = 'bg-status-insufficient-soft text-status-insufficient-text border-status-insufficient-border dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
-  let dotStyles = 'bg-status-insufficient';
+  let variantStyles =
+    'bg-[#F4F5F7] text-[#626C7A] border-[#E1E5EB] dark:bg-[#252D38] dark:text-[#A0A8B5] dark:border-[#303946]';
+  let dotStyles = 'bg-[#8992A0] dark:bg-[#737E8D]';
   let IconComponent = HelpCircle;
 
   if (['HEALTHY', 'READY', 'CONNECTED', 'STABLE', 'PROCEED', 'PASSED'].includes(normStatus)) {
-    variantStyles = 'bg-status-healthy-soft text-status-healthy-text border-status-healthy-border dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800';
-    dotStyles = 'bg-status-healthy';
+    variantStyles =
+      'bg-[#EBF6F1] text-[#245942] border-[#B6DEC9] dark:bg-[#1B2B23] dark:text-[#7BCBB0] dark:border-[#2D4A3B]';
+    dotStyles = 'bg-[#55A985]';
     IconComponent = CheckCircle2;
   } else if (['WARNING', 'AT_RISK', 'HOLD', 'PENDING', 'CANARY'].includes(normStatus)) {
-    variantStyles = 'bg-status-warning-soft text-status-warning-text border-status-warning-border dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800';
-    dotStyles = 'bg-status-warning';
+    variantStyles =
+      'bg-[#FCF7ED] text-[#7D5715] border-[#F2D79E] dark:bg-[#2C2417] dark:text-[#E6C078] dark:border-[#4D3E25]';
+    dotStyles = 'bg-[#D6A34D]';
     IconComponent = AlertTriangle;
   } else if (['CRITICAL', 'BLOCKED', 'FAILED', 'ROLLBACK'].includes(normStatus)) {
-    variantStyles = 'bg-status-critical-soft text-status-critical-text border-status-critical-border dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800';
-    dotStyles = 'bg-status-critical';
+    variantStyles =
+      'bg-[#FDF1F2] text-[#8B2127] border-[#F4B6BA] dark:bg-[#2D1B1E] dark:text-[#F09B9F] dark:border-[#4F2B30]';
+    dotStyles = 'bg-[#E36B72]';
     IconComponent = AlertOctagon;
   } else if (['IN_PROGRESS', 'EVALUATING'].includes(normStatus)) {
-    variantStyles = 'bg-blue-50 text-brand-blue border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800';
-    dotStyles = 'bg-brand-blue';
+    variantStyles =
+      'bg-[#EAF1FA] text-[#477BC4] border-[#477BC4]/30 dark:bg-[#26364B] dark:text-[#83A9E8] dark:border-[#83A9E8]/40';
+    dotStyles = 'bg-[#477BC4] dark:bg-[#83A9E8]';
     IconComponent = RefreshCw;
   }
 

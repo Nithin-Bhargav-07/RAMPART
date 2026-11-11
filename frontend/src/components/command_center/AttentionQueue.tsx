@@ -245,12 +245,12 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                             label={`INV: ${item.investigation_status}`}
                           />
                           <Badge
-                            variant={hasCritical ? 'teal' : 'neutral'}
+                            variant={hasCritical ? 'accent' : 'neutral'}
                             size="sm"
                             className={
                               hasCritical
-                                ? 'bg-rose-100 text-rose-700 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-900/60'
-                                : 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900/60'
+                                ? 'bg-[#FDF1F2] text-[#8B2127] border-[#F4B6BA] dark:bg-[#2D1B1E] dark:text-[#F09B9F] dark:border-[#4F2B30]'
+                                : 'bg-[#FCF7ED] text-[#7D5715] border-[#F2D79E] dark:bg-[#2C2417] dark:text-[#E6C078] dark:border-[#4D3E25]'
                             }
                           >
                             {item.highest_severity}
@@ -306,7 +306,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                           e.stopPropagation();
                           navigate(`/app/rollouts/${item.rollout_id}`);
                         }}
-                        className="text-xs text-brand-teal dark:text-teal-400 hover:text-brand-teal-dark p-1.5 h-auto"
+                        className="text-xs text-[#477BC4] dark:text-[#83A9E8] hover:text-[#356BAF] dark:hover:text-[#9AB9ED] p-1.5 h-auto"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Button>
@@ -334,7 +334,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                       ? 'outline'
                                       : m.guard_recommendation === 'HOLD'
                                       ? 'neutral'
-                                      : 'teal'
+                                      : 'accent'
                                   }
                                   size="sm"
                                   className="font-mono text-2xs"
@@ -443,12 +443,12 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                   <div className="flex items-center gap-2">
                                     <StatusBadge status={finding.status} size="sm" />
                                     <Badge
-                                      variant={finding.severity === 'CRITICAL' ? 'teal' : 'neutral'}
+                                      variant={finding.severity === 'CRITICAL' ? 'accent' : 'neutral'}
                                       size="sm"
                                       className={
                                         finding.severity === 'CRITICAL'
-                                          ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                                          : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                                          ? 'bg-[#FDF1F2] text-[#8B2127] dark:bg-[#2D1B1E] dark:text-[#F09B9F] border-[#F4B6BA] dark:border-[#4F2B30]'
+                                          : 'bg-[#FCF7ED] text-[#7D5715] dark:bg-[#2C2417] dark:text-[#E6C078] border-[#F2D79E] dark:border-[#4D3E25]'
                                       }
                                     >
                                       {finding.severity}
@@ -543,7 +543,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                     size="sm"
                                     onClick={() => navigate(`/app/rollouts/${item.rollout_id}`)}
                                     leftIcon={<ExternalLink className="h-3.5 w-3.5" />}
-                                    className="text-xs text-brand-teal dark:text-teal-400"
+                                    className="text-xs text-[#477BC4] dark:text-[#83A9E8] hover:text-[#356BAF] dark:hover:text-[#9AB9ED]"
                                   >
                                     Open Rollout Detail
                                   </Button>
@@ -605,7 +605,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                           handleAddNote(String(finding.id));
                                         }
                                       }}
-                                      className="flex-1 text-xs rounded-md border border-stone-300 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card text-stone-900 dark:text-stone-100 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                                      className="flex-1 text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8]"
                                     />
                                     <Button
                                       variant="primary"

@@ -277,7 +277,7 @@ export const RolloutDetailPage: React.FC = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => handleTransition('ACTIVE')}
-                    leftIcon={<Play className="h-3.5 w-3.5 text-brand-teal" />}
+                    leftIcon={<Play className="h-3.5 w-3.5 text-[#477BC4] dark:text-[#83A9E8]" />}
                   >
                     Resume
                   </Button>
@@ -334,8 +334,8 @@ export const RolloutDetailPage: React.FC = () => {
               onClick={() => setActiveTab(t.id as typeof activeTab)}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                 isActive
-                  ? 'bg-brand-teal-soft text-brand-teal dark:bg-brand-teal/20 dark:text-teal-300 shadow-2xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-slate-800'
+                  ? 'bg-[#EAF1FA] text-[#477BC4] dark:bg-[#26364B] dark:text-[#83A9E8] shadow-2xs'
+                  : 'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6] hover:bg-[#F4F5F7] dark:hover:bg-[#252D38]'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -442,8 +442,8 @@ export const RolloutDetailPage: React.FC = () => {
                       key={tr.id}
                       className="p-2.5 rounded bg-stone-50 dark:bg-brand-slate-shell/50 border border-stone-200 dark:border-brand-slate-border text-xs"
                     >
-                      <div className="flex items-center justify-between text-2xs font-mono text-stone-500 mb-1">
-                        <span className="font-semibold text-brand-teal">
+                      <div className="flex items-center justify-between text-2xs font-mono text-[#8992A0] dark:text-[#737E8D] mb-1">
+                        <span className="font-semibold text-[#477BC4] dark:text-[#83A9E8]">
                           {tr.from_state} → {tr.to_state}
                         </span>
                         <span>{new Date(tr.created_at).toLocaleTimeString()}</span>
@@ -495,8 +495,8 @@ export const RolloutDetailPage: React.FC = () => {
                   </span>
                 </div>
                 <div>
-                  <span className="text-3xs text-stone-400 block">Recommendation</span>
-                  <span className="font-bold text-brand-teal text-sm">
+                  <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block">Recommendation</span>
+                  <span className="font-bold text-[#477BC4] dark:text-[#83A9E8] text-sm">
                     {rollout.last_guard_recommendation || 'NONE'}
                   </span>
                 </div>
@@ -533,7 +533,7 @@ export const RolloutDetailPage: React.FC = () => {
                   Unresolved alerts and collaborative operator notes linked to this rollout.
                 </CardDescription>
               </div>
-              <Badge variant="teal" size="sm" className="font-mono text-2xs">
+              <Badge variant="accent" size="sm" className="font-mono text-2xs">
                 {investigations.length} Findings
               </Badge>
             </div>
@@ -541,7 +541,7 @@ export const RolloutDetailPage: React.FC = () => {
           <CardContent className="space-y-4">
             {investigations.length === 0 ? (
               <EmptyState
-                icon={<ShieldAlert className="h-8 w-8 text-brand-teal" />}
+                icon={<ShieldAlert className="h-8 w-8 text-[#8992A0] dark:text-[#737E8D]" />}
                 title="No Investigations Recorded"
                 description="No policy breaches or manual investigations have been opened for this rollout."
                 className="py-10"
@@ -573,12 +573,12 @@ export const RolloutDetailPage: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <StatusBadge status={finding.status} size="sm" />
                         <Badge
-                          variant={finding.severity === 'CRITICAL' ? 'teal' : 'neutral'}
+                          variant={finding.severity === 'CRITICAL' ? 'accent' : 'neutral'}
                           size="sm"
                           className={
                             finding.severity === 'CRITICAL'
-                              ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                              : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                              ? 'bg-[#FDF1F2] text-[#8B2127] dark:bg-[#2D1B1E] dark:text-[#F09B9F] border-[#F4B6BA] dark:border-[#4F2B30]'
+                              : 'bg-[#FCF7ED] text-[#7D5715] dark:bg-[#2C2417] dark:text-[#E6C078] border-[#F2D79E] dark:border-[#4D3E25]'
                           }
                         >
                           {finding.severity}
@@ -725,7 +725,7 @@ export const RolloutDetailPage: React.FC = () => {
                               handleAddNote(finding.id);
                             }
                           }}
-                          className="flex-1 text-xs rounded-md border border-stone-300 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card text-stone-900 dark:text-stone-100 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                          className="flex-1 text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8]"
                         />
                         <Button
                           variant="primary"
@@ -757,7 +757,7 @@ export const RolloutDetailPage: React.FC = () => {
                   Append-only immutable record linked via SHA-256 cryptographic hashes.
                 </CardDescription>
               </div>
-              <Badge variant="teal" size="sm" className="font-mono text-2xs">
+              <Badge variant="accent" size="sm" className="font-mono text-2xs">
                 {chronicleEvents.length} Events
               </Badge>
             </div>
@@ -796,7 +796,7 @@ export const RolloutDetailPage: React.FC = () => {
 
                     {ev.payload && Object.keys(ev.payload).length > 0 && (
                       <details className="mt-1">
-                        <summary className="text-3xs text-brand-teal cursor-pointer font-mono hover:underline">
+                        <summary className="text-3xs text-[#477BC4] dark:text-[#83A9E8] cursor-pointer font-mono hover:underline">
                           Inspect Event Payload
                         </summary>
                         <pre className="mt-1 p-2 rounded bg-stone-100 dark:bg-brand-slate-shell font-mono text-3xs text-stone-700 dark:text-stone-300 overflow-x-auto max-h-40">

@@ -95,7 +95,7 @@ export const SettingsPage: React.FC = () => {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-brand-teal dark:text-teal-400 flex items-center justify-center border border-brand-teal/20">
+                <div className="h-8 w-8 rounded-lg bg-[#EAF1FA] dark:bg-[#26364B] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center border border-[#477BC4]/20 dark:border-[#83A9E8]/30">
                   <Cpu className="h-4 w-4" />
                 </div>
                 <CardTitle className="text-base">Flagsmith Management API</CardTitle>
@@ -202,7 +202,7 @@ export const SettingsPage: React.FC = () => {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-brand-teal" />
+            <KeyRound className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />
             <CardTitle className="text-base">Administrator Credentials & Security</CardTitle>
           </div>
           <CardDescription>

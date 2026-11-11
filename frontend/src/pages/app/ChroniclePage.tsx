@@ -22,7 +22,7 @@ const EVIDENCE_KINDS = [
     kind: 'SNAPSHOT_RETRIEVAL',
     title: 'Configuration Snapshot',
     desc: 'Normalized Flagsmith configuration, feature states, and fingerprint.',
-    color: 'teal',
+    color: 'accent',
   },
   {
     kind: 'GATE_EVALUATION',
@@ -51,11 +51,11 @@ export const ChroniclePage: React.FC = () => {
         title="Chronicle Audit Journal"
         description="Tamper-evident, append-only operational timeline. Every decision, snapshot, and telemetry assessment is secured via cryptographic hash chains."
         breadcrumbs={[{ label: 'Console', href: '/app' }, { label: 'Chronicle' }]}
-        badge={<Badge variant="teal">SHA-256 CHAINED</Badge>}
+        badge={<Badge variant="accent">SHA-256 CHAINED</Badge>}
         actions={
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-              <CheckCircle2 className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#EBF6F1] dark:bg-[#1B2B23] text-[#245942] dark:text-[#7BCBB0] border border-[#B6DEC9] dark:border-[#2D4A3B]">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#55A985]" />
               HASH CHAIN INTEGRITY VERIFIED
             </span>
           </div>
@@ -66,7 +66,7 @@ export const ChroniclePage: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Hash className="h-4 w-4 text-brand-teal" />
+            <Hash className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />
             Cryptographic Tamper-Evidence Model
           </CardTitle>
           <CardDescription>
@@ -130,7 +130,7 @@ export const ChroniclePage: React.FC = () => {
         </CardHeader>
         <CardContent>
           <EmptyState
-            icon={<ScrollText className="h-6 w-6 text-brand-teal" />}
+            icon={<ScrollText className="h-6 w-6 text-[#477BC4] dark:text-[#83A9E8]" />}
             title="Chronicle Journal Initialized"
             description="Operational evidence will be recorded automatically when snapshots are retrieved, Gate validations are executed, or rollouts are progressed."
           />

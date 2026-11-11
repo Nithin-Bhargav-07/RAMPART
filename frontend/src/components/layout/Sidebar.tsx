@@ -71,26 +71,26 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
     <aside
       className={clsx(
         'relative flex flex-col h-screen select-none transition-all duration-300 z-30',
-        'bg-brand-slate/95 dark:bg-brand-slate-shell/95 backdrop-blur-md',
-        'border-r border-brand-slate-border text-stone-200',
+        'bg-[#171B22] dark:bg-[#191D25]',
+        'border-r border-[#303946] text-[#A0A8B5]',
         isCollapsed ? 'w-[72px]' : 'w-64'
       )}
     >
       {/* Brand Header */}
-      <div className="flex items-center justify-between h-16 px-4 border-b border-brand-slate-border shrink-0">
+      <div className="flex items-center justify-between h-16 px-4 border-b border-[#303946] shrink-0">
         <NavLink to="/app" className="flex items-center gap-3 overflow-hidden group">
-          <div className="h-9 w-9 rounded-lg bg-brand-teal flex items-center justify-center text-brand-ivory shadow-md shadow-brand-teal/20 group-hover:bg-brand-teal-light transition-colors shrink-0">
+          <div className="h-9 w-9 rounded-lg bg-[#477BC4] dark:bg-[#83A9E8] flex items-center justify-center text-white dark:text-[#111318] shadow-2xs group-hover:bg-[#356BAF] dark:group-hover:bg-[#9AB9ED] transition-colors shrink-0">
             <RampartMark className="h-5 w-5" />
           </div>
           {!isCollapsed && (
             <div className="flex flex-col min-w-0 transition-opacity duration-200">
-              <span className="font-mono font-bold tracking-wider text-base text-stone-100 flex items-center gap-1.5">
+              <span className="font-mono font-bold tracking-wider text-base text-[#F1F3F6] flex items-center gap-1.5">
                 RAMPART
-                <span className="text-2xs font-mono font-normal uppercase px-1.5 py-0.2 rounded bg-brand-teal/20 text-teal-300 border border-brand-teal/40">
+                <span className="text-2xs font-mono font-normal uppercase px-1.5 py-0.2 rounded bg-[#26364B] text-[#83A9E8] border border-[#83A9E8]/35">
                   v0.1
                 </span>
               </span>
-              <span className="text-3xs text-stone-400 font-mono tracking-widest uppercase truncate">
+              <span className="text-3xs text-[#737E8D] font-mono tracking-widest uppercase truncate">
                 Command Center
               </span>
             </div>
@@ -100,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
         <button
           type="button"
           onClick={onToggleCollapse}
-          className="rounded p-1 text-stone-400 hover:text-stone-100 hover:bg-slate-800 transition-colors"
+          className="rounded p-1 text-[#737E8D] hover:text-[#F1F3F6] hover:bg-[#252D38] transition-colors"
           title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
@@ -121,8 +121,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
                 clsx(
                   'group flex items-center rounded-lg px-3 py-2.5 text-xs font-medium transition-all relative',
                   isActive
-                    ? 'bg-brand-teal/20 text-white font-semibold shadow-xs'
-                    : 'text-stone-400 hover:text-stone-100 hover:bg-slate-800/60'
+                    ? 'bg-[#26364B] text-[#F1F3F6] font-semibold shadow-xs'
+                    : 'text-[#A0A8B5] hover:text-[#F1F3F6] hover:bg-[#252D38]/60'
                 )
               }
             >
@@ -132,19 +132,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
                     <Icon
                       className={clsx(
                         'h-5 w-5 shrink-0 transition-colors',
-                        isActive ? 'text-teal-400' : 'text-stone-400 group-hover:text-stone-200'
+                        isActive ? 'text-[#83A9E8]' : 'text-[#737E8D] group-hover:text-[#A0A8B5]'
                       )}
                     />
                     {!isCollapsed && (
                       <div className="flex flex-col truncate">
                         <span className="truncate text-xs">{item.label}</span>
-                        <span className="text-3xs text-stone-400 font-normal truncate">
+                        <span className="text-3xs text-[#737E8D] font-normal truncate">
                           {item.description}
                         </span>
                       </div>
                     )}
                     {isActive && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r bg-brand-teal" />
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r bg-[#83A9E8]" />
                     )}
                   </div>
                 );
@@ -165,25 +165,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
       </nav>
 
       {/* Footer / Engine Status */}
-      <div className="p-3 border-t border-brand-slate-border shrink-0">
+      <div className="p-3 border-t border-[#303946] shrink-0">
         {!isCollapsed ? (
-          <div className="p-2.5 rounded-lg bg-brand-slate-card/80 border border-brand-slate-border/80">
+          <div className="p-2.5 rounded-lg bg-[#202630] border border-[#303946]">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-3xs font-mono font-bold tracking-wider text-stone-300 uppercase">
+              <span className="text-3xs font-mono font-bold tracking-wider text-[#A0A8B5] uppercase">
                 Architecture
               </span>
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#55A985] animate-pulse" />
             </div>
-            <p className="text-3xs text-stone-400 font-mono leading-tight">
+            <p className="text-3xs text-[#737E8D] font-mono leading-tight">
               Gate → Guard → Chronicle
             </p>
-            <div className="mt-2 pt-2 border-t border-slate-700/60 flex items-center justify-between text-3xs text-stone-400">
+            <div className="mt-2 pt-2 border-t border-[#303946] flex items-center justify-between text-3xs text-[#737E8D]">
               <span>Docs</span>
               <a
                 href="https://github.com/Nithin-Bhargav-07/Rampart-demo"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-teal-300 inline-flex items-center gap-0.5"
+                className="hover:text-[#83A9E8] inline-flex items-center gap-0.5 transition-colors"
               >
                 GitHub <ExternalLink className="h-2.5 w-2.5" />
               </a>
@@ -192,7 +192,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
         ) : (
           <div className="flex justify-center">
             <Tooltip content="Gate → Guard → Chronicle Active" position="right">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="h-2 w-2 rounded-full bg-[#55A985] animate-pulse" />
             </Tooltip>
           </div>
         )}

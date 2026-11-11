@@ -93,7 +93,7 @@ export const GatePage: React.FC = () => {
         title="Gate Pre-Rollout Validation"
         description="Deterministic pre-flight verification engine. Enforces 6 structural safety invariants before feature flags are promoted."
         breadcrumbs={[{ label: 'Console', href: '/app' }, { label: 'Gate' }]}
-        badge={<Badge variant="teal">DETERMINISTIC</Badge>}
+        badge={<Badge variant="accent">DETERMINISTIC</Badge>}
         actions={
           <Button
             variant="primary"
@@ -169,10 +169,10 @@ export const GatePage: React.FC = () => {
               <Card key={check.id}>
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between">
-                    <div className="h-8 w-8 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-brand-teal dark:text-teal-400 flex items-center justify-center border border-brand-teal/20">
+                    <div className="h-8 w-8 rounded-lg bg-[#EAF1FA] dark:bg-[#26364B] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center border border-[#477BC4]/20 dark:border-[#83A9E8]/30">
                       <Icon className="h-4 w-4" />
                     </div>
-                    <Badge variant={check.criticality === 'CRITICAL' ? 'teal' : 'neutral'} size="sm">
+                    <Badge variant={check.criticality === 'CRITICAL' ? 'accent' : 'neutral'} size="sm">
                       {check.criticality}
                     </Badge>
                   </div>

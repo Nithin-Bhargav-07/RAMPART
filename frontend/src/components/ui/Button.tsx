@@ -27,19 +27,19 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none';
+      'inline-flex items-center justify-center font-medium rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none';
 
     const variants = {
       primary:
-        'bg-brand-teal text-white hover:bg-brand-teal-hover active:bg-brand-teal-dark shadow-sm',
+        'bg-[#477BC4] hover:bg-[#356BAF] text-white dark:bg-[#83A9E8] dark:hover:bg-[#9AB9ED] dark:text-[#111318] font-semibold shadow-xs',
       secondary:
-        'bg-brand-blue text-white hover:bg-brand-blue-hover active:bg-brand-blue-dark shadow-sm',
+        'bg-[#EAF1FA] text-[#477BC4] hover:bg-[#dbe7f7] border border-[#477BC4]/25 dark:bg-[#26364B] dark:text-[#83A9E8] dark:hover:bg-[#2f425b] dark:border-[#83A9E8]/35 font-medium shadow-2xs',
       outline:
-        'border border-stone-300 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card text-stone-800 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-slate-800/80 shadow-xs',
+        'border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] hover:bg-[#F9FAFB] dark:hover:bg-[#252D38] shadow-2xs',
       ghost:
-        'text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-brand-slate-card/80',
+        'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6] hover:bg-[#EAF1FA]/60 dark:hover:bg-[#252D38]',
       destructive:
-        'bg-status-critical text-white hover:bg-red-600 active:bg-red-700 shadow-sm',
+        'bg-[#E36B72] text-white hover:bg-[#d65961] active:bg-[#c44951] shadow-xs',
     };
 
     const sizes = {

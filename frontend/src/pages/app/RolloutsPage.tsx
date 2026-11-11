@@ -52,8 +52,8 @@ export const RolloutsPage: React.FC = () => {
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-brand-teal-soft text-brand-teal dark:bg-brand-teal/20 dark:text-teal-300 font-semibold'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-slate-800'
+                  ? 'bg-[#EAF1FA] text-[#477BC4] dark:bg-[#26364B] dark:text-[#83A9E8] font-semibold shadow-2xs'
+                  : 'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6] hover:bg-[#F4F5F7] dark:hover:bg-[#252D38]'
               }`}
             >
               {tab.label}
@@ -66,7 +66,7 @@ export const RolloutsPage: React.FC = () => {
       <Card>
         <CardContent className="p-0">
           <EmptyState
-            icon={<GitBranch className="h-6 w-6 text-brand-teal" />}
+            icon={<GitBranch className="h-6 w-6 text-[#477BC4] dark:text-[#83A9E8]" />}
             title="No Rollouts Found"
             description="No rollouts match the selected criteria. Configure a Flagsmith connection in Settings, retrieve a configuration snapshot, and initiate a new rollout."
             action={

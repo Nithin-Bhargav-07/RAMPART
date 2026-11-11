@@ -52,7 +52,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
           className={twMerge(
             clsx(
               'absolute z-50 mt-2 min-w-[180px] rounded-lg border shadow-lg py-1 transition-all',
-              'bg-white dark:bg-brand-slate-card border-stone-200 dark:border-brand-slate-border text-stone-900 dark:text-stone-100',
+              'bg-white dark:bg-[#202630] border-[#E1E5EB] dark:border-[#303946] text-[#202630] dark:text-[#F1F3F6]',
               align === 'right' ? 'right-0' : 'left-0'
             )
           )}
@@ -62,7 +62,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
               return (
                 <div
                   key={`div-${index}`}
-                  className="my-1 border-t border-stone-100 dark:border-slate-800"
+                  className="my-1 border-t border-[#E1E5EB] dark:border-[#303946]"
                 />
               );
             }
@@ -79,8 +79,8 @@ export const Dropdown: React.FC<DropdownProps> = ({
                 className={clsx(
                   'flex w-full items-center px-3.5 py-2 text-xs font-medium transition-colors text-left',
                   item.destructive
-                    ? 'text-status-critical hover:bg-rose-50 dark:hover:bg-rose-950/30'
-                    : 'text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-slate-800/80',
+                    ? 'text-[#E36B72] hover:bg-[#FDF1F2] dark:hover:bg-[#2D1B1E]'
+                    : 'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6] hover:bg-[#F4F5F7] dark:hover:bg-[#252D38]',
                   item.disabled && 'opacity-50 pointer-events-none'
                 )}
               >

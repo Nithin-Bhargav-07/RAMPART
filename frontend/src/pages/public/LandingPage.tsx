@@ -112,7 +112,7 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-brand-ivory text-stone-900 dark:bg-brand-slate-shell dark:text-stone-100 flex flex-col font-sans selection:bg-brand-teal/30 selection:text-teal-900 dark:selection:text-teal-200 transition-colors duration-200">
+    <div className="min-h-screen bg-brand-ivory text-stone-900 dark:bg-brand-slate-shell dark:text-stone-100 flex flex-col font-sans selection:bg-[#477BC4]/30 selection:text-[#202630] dark:selection:text-[#F1F3F6] transition-colors duration-200">
       {/* =========================================================================
           SECTION A: NAVIGATION
           Frosted-glass header with anchor links, theme toggle, and auth actions
@@ -123,7 +123,7 @@ export const LandingPage: React.FC = () => {
           <div className="flex items-center">
             <a
               href="#"
-              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-lg"
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded-lg"
               aria-label="RAMPART Home"
             >
               <RampartLogo iconSize="md" showWordmark={true} />
@@ -135,34 +135,34 @@ export const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollToSection('workflow')}
-              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
+              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Workflow
-              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
+              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#477BC4] dark:bg-[#83A9E8] rounded-full transition-all duration-200 group-hover:w-full" />
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('visibility')}
-              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
+              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Visibility
-              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
+              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#477BC4] dark:bg-[#83A9E8] rounded-full transition-all duration-200 group-hover:w-full" />
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('capabilities')}
-              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
+              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Capabilities
-              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
+              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#477BC4] dark:bg-[#83A9E8] rounded-full transition-all duration-200 group-hover:w-full" />
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('architecture')}
-              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
+              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Architecture & Trust
-              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
+              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#477BC4] dark:bg-[#83A9E8] rounded-full transition-all duration-200 group-hover:w-full" />
             </button>
           </nav>
 
@@ -172,7 +172,7 @@ export const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg border border-stone-300 dark:border-brand-slate-border text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+              className="p-2 rounded-lg border border-stone-300 dark:border-brand-slate-border text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8]"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-stone-600" />}
@@ -194,7 +194,7 @@ export const LandingPage: React.FC = () => {
                   size="sm"
                   onClick={() => navigate('/setup')}
                   rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                  className="shadow-sm shadow-brand-teal/20"
+                  className="shadow-sm shadow-xs"
                 >
                   Create Admin Account
                 </Button>
@@ -223,7 +223,7 @@ export const LandingPage: React.FC = () => {
                   size="sm"
                   onClick={() => navigate('/register')}
                   rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                  className="shadow-sm shadow-brand-teal/20"
+                  className="shadow-sm shadow-xs"
                 >
                   Get Started
                 </Button>
@@ -263,7 +263,7 @@ export const LandingPage: React.FC = () => {
                   setMobileMenuOpen(false);
                   scrollToSection('workflow');
                 }}
-                className="text-left py-2 px-1 hover:text-brand-teal dark:hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
+                className="text-left py-2 px-1 hover:text-[#477BC4] dark:hover:text-[#83A9E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded transition-colors"
               >
                 Workflow
               </button>
@@ -273,7 +273,7 @@ export const LandingPage: React.FC = () => {
                   setMobileMenuOpen(false);
                   scrollToSection('visibility');
                 }}
-                className="text-left py-2 px-1 hover:text-brand-teal dark:hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
+                className="text-left py-2 px-1 hover:text-[#477BC4] dark:hover:text-[#83A9E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded transition-colors"
               >
                 Visibility
               </button>
@@ -283,7 +283,7 @@ export const LandingPage: React.FC = () => {
                   setMobileMenuOpen(false);
                   scrollToSection('capabilities');
                 }}
-                className="text-left py-2 px-1 hover:text-brand-teal dark:hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
+                className="text-left py-2 px-1 hover:text-[#477BC4] dark:hover:text-[#83A9E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded transition-colors"
               >
                 Capabilities
               </button>
@@ -293,7 +293,7 @@ export const LandingPage: React.FC = () => {
                   setMobileMenuOpen(false);
                   scrollToSection('architecture');
                 }}
-                className="text-left py-2 px-1 hover:text-brand-teal dark:hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
+                className="text-left py-2 px-1 hover:text-[#477BC4] dark:hover:text-[#83A9E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded transition-colors"
               >
                 Architecture & Trust
               </button>
@@ -385,15 +385,15 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-6 relative z-10">
           <div className="flex flex-col items-start text-left max-w-3xl">
             {/* Eyebrow Pill */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded text-2xs font-mono font-medium tracking-wider uppercase bg-teal-50 text-teal-800 border border-teal-200 dark:bg-brand-teal/10 dark:text-teal-300 dark:border-brand-teal/30 mb-6 transition-colors">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-teal animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded text-2xs font-mono font-medium tracking-wider uppercase bg-[#EAF1FA] text-[#477BC4] border border-[#477BC4]/25 dark:bg-[#26364B] dark:text-[#83A9E8] dark:border-[#83A9E8]/35 mb-6 transition-colors">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#477BC4] dark:bg-[#83A9E8] animate-pulse" />
               <span>Deterministic Rollout Safety Infrastructure</span>
             </div>
 
             {/* Restrained Headline */}
             <h1 className="font-display tracking-tight text-3xl sm:text-5xl md:text-6xl font-medium sm:font-semibold text-stone-900 dark:text-brand-ivory leading-[1.08] max-w-2xl mb-5 transition-colors">
               Deploy with confidence.{' '}
-              <span className="text-brand-teal dark:text-teal-400">Know what happens next.</span>
+              <span className="text-[#477BC4] dark:text-[#83A9E8]">Know what happens next.</span>
             </h1>
 
             {/* Supporting Subtitle */}
@@ -408,7 +408,7 @@ export const LandingPage: React.FC = () => {
                 size="lg"
                 onClick={handlePrimaryCta}
                 rightIcon={<ArrowRight className="h-4 w-4" />}
-                className="bg-brand-teal hover:bg-brand-teal-hover shadow-md shadow-brand-teal/20 text-sm font-semibold"
+                className="bg-[#477BC4] hover:bg-[#356BAF] dark:bg-[#83A9E8] dark:hover:bg-[#9AB9ED] text-white dark:text-[#111318] shadow-md text-sm font-semibold"
               >
                 {setupRequired ? 'Configure Root Administrator' : isAuthenticated ? 'Launch Operator Console' : 'Sign In to Console'}
               </Button>
@@ -416,7 +416,7 @@ export const LandingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => scrollToSection('workflow')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-stone-300 dark:border-brand-slate-border text-sm font-medium text-stone-700 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-300 dark:hover:text-white dark:hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-stone-300 dark:border-brand-slate-border text-sm font-medium text-stone-700 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-300 dark:hover:text-white dark:hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8]"
               >
                 Explore Safety Lifecycle
                 <ChevronRight className="h-4 w-4 text-stone-400 dark:text-stone-500" />
@@ -457,11 +457,11 @@ export const LandingPage: React.FC = () => {
                     </span>
                     <h3 className="text-sm font-bold text-stone-900 dark:text-white mt-0.5 flex items-center gap-2">
                       checkout_v2_express_payment
-                      <Badge variant="teal" size="sm">CANARY (25%)</Badge>
+                      <Badge variant="accent" size="sm">CANARY (25%)</Badge>
                     </h3>
                   </div>
                   <span className="text-3xs text-stone-500 dark:text-stone-400">
-                    Snap: <code className="text-brand-teal dark:text-teal-300 font-bold">snap-9a4f21b7</code>
+                    Snap: <code className="text-[#477BC4] dark:text-[#83A9E8] font-bold">snap-9a4f21b7</code>
                   </span>
                 </div>
 
@@ -473,7 +473,7 @@ export const LandingPage: React.FC = () => {
                   </div>
                   <div className="h-3 w-full rounded bg-stone-200 dark:bg-brand-slate overflow-hidden flex border border-stone-300 dark:border-brand-slate-border">
                     <div style={{ width: '75%' }} className="bg-stone-400 dark:bg-stone-600" />
-                    <div style={{ width: '25%' }} className="bg-brand-teal" />
+                    <div style={{ width: '25%' }} className="bg-[#477BC4] dark:bg-[#83A9E8]" />
                   </div>
                 </div>
 
@@ -481,7 +481,7 @@ export const LandingPage: React.FC = () => {
                 <div className="p-3.5 rounded-lg bg-stone-50 dark:bg-brand-slate/80 border border-stone-200 dark:border-brand-slate-border space-y-2 text-2xs transition-colors">
                   <div className="flex items-center justify-between text-stone-800 dark:text-stone-300 font-semibold border-b border-stone-200 dark:border-brand-slate-border pb-1.5">
                     <span className="flex items-center gap-1.5">
-                      <ShieldCheck className="h-3.5 w-3.5 text-brand-teal" />
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#477BC4] dark:text-[#83A9E8]" />
                       Gate Pre-Rollout Failure Scenarios
                     </span>
                     <span className="text-emerald-600 dark:text-emerald-400 font-bold">ALL 6 PASS</span>
@@ -555,7 +555,7 @@ export const LandingPage: React.FC = () => {
                 {/* Chronicle SHA-256 Stamp */}
                 <div className="mt-3 pt-2 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-3xs text-stone-500 font-mono">
                   <span>Hash Chain Verified (SHA-256)</span>
-                  <span className="text-brand-teal dark:text-teal-400 font-semibold">8f4a10c...3d9e</span>
+                  <span className="text-[#477BC4] dark:text-[#83A9E8] font-semibold">8f4a10c...3d9e</span>
                 </div>
               </div>
             </div>
@@ -577,7 +577,7 @@ export const LandingPage: React.FC = () => {
       <section className="w-full py-16 bg-white dark:bg-brand-slate/60 text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8]">
               Pre-Rollout & Operational Telemetry
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
@@ -591,7 +591,7 @@ export const LandingPage: React.FC = () => {
               <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
                 6
               </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400 mt-1 font-mono">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8] mt-1 font-mono">
                 Pre-Rollout Scenarios
               </div>
               <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
@@ -603,7 +603,7 @@ export const LandingPage: React.FC = () => {
               <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
                 100%
               </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400 mt-1 font-mono">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8] mt-1 font-mono">
                 Read-Only Adapter
               </div>
               <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
@@ -615,7 +615,7 @@ export const LandingPage: React.FC = () => {
               <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
                 SHA-256
               </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400 mt-1 font-mono">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8] mt-1 font-mono">
                 Hash Chaining
               </div>
               <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
@@ -627,7 +627,7 @@ export const LandingPage: React.FC = () => {
               <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
                 0ms
               </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400 mt-1 font-mono">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8] mt-1 font-mono">
                 User Path Overhead
               </div>
               <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
@@ -642,7 +642,7 @@ export const LandingPage: React.FC = () => {
               Directly Integrates With:
             </span>
             <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold">
-              <Cpu className="h-4 w-4 text-brand-teal dark:text-teal-400" />
+              <Cpu className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />
               <span>Flagsmith Management API</span>
             </div>
             <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold">
@@ -678,9 +678,9 @@ export const LandingPage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Pillar 1: Gate */}
-            <div className="p-7 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card hover:border-brand-teal/50 shadow-xs transition-colors flex flex-col justify-between">
+            <div className="p-7 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card hover:border-[#477BC4]/50 dark:hover:border-[#83A9E8]/50 shadow-xs transition-colors flex flex-col justify-between">
               <div>
-                <div className="h-10 w-10 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-brand-teal/30 text-brand-teal dark:text-teal-400 flex items-center justify-center mb-5">
+                <div className="h-10 w-10 rounded-lg bg-[#EAF1FA] dark:bg-[#26364B] border border-[#477BC4]/20 dark:border-[#83A9E8]/35 text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center mb-5">
                   <Scale className="h-5 w-5" />
                 </div>
                 <h3 className="text-xl font-bold text-stone-900 dark:text-white mb-2 font-sans">
@@ -692,7 +692,7 @@ export const LandingPage: React.FC = () => {
                   operator readiness before release.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-2xs font-mono text-brand-teal dark:text-teal-300">
+              <div className="mt-6 pt-4 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-2xs font-mono text-[#477BC4] dark:text-[#83A9E8]">
                 <span>Readiness Assessment</span>
                 <span className="font-bold">READY / WARNING / BLOCKED</span>
               </div>
@@ -749,7 +749,7 @@ export const LandingPage: React.FC = () => {
       <section id="workflow" className="w-full py-20 bg-white dark:bg-brand-slate-shell text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8]">
               Product in Action
             </span>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
@@ -793,14 +793,14 @@ export const LandingPage: React.FC = () => {
                 tabIndex={activeWorkflowStep === idx ? 0 : -1}
                 onClick={() => setActiveWorkflowStep(idx)}
                 onKeyDown={(e) => handleWorkflowKeyDown(e, idx)}
-                className={`p-5 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal ${
+                className={`p-5 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] ${
                   activeWorkflowStep === idx
-                    ? 'bg-brand-ivory dark:bg-brand-slate-card border-brand-teal shadow-md ring-1 ring-brand-teal'
+                    ? 'bg-[#EAF1FA]/60 dark:bg-[#26364B] border-[#477BC4] dark:border-[#83A9E8] shadow-sm ring-1 ring-[#477BC4] dark:ring-[#83A9E8]'
                     : 'bg-stone-50/80 dark:bg-brand-slate/40 border-stone-200/90 dark:border-brand-slate-border hover:bg-stone-100/70 dark:hover:bg-brand-slate-card/60 text-stone-600 dark:text-stone-400'
                 }`}
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono font-bold text-brand-teal dark:text-teal-400">
+                  <span className="text-xs font-mono font-bold text-[#477BC4] dark:text-[#83A9E8]">
                     STEP {item.step}
                   </span>
                   <span className="text-3xs font-mono px-2 py-0.5 rounded bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-semibold">
@@ -823,7 +823,7 @@ export const LandingPage: React.FC = () => {
             {activeWorkflowStep === 0 && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-6 space-y-4">
-                  <Badge variant="teal">STAGE 1: GATE PRE-ROLLOUT VALIDATION</Badge>
+                  <Badge variant="accent">STAGE 1: GATE PRE-ROLLOUT VALIDATION</Badge>
                   <h3 className="text-2xl font-bold text-stone-900 dark:text-white font-sans">
                     Evaluate failure scenarios before advancing a rollout.
                   </h3>
@@ -835,15 +835,15 @@ export const LandingPage: React.FC = () => {
                   </p>
                   <ul className="space-y-2 text-xs text-stone-700 dark:text-stone-300 font-mono">
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
                       Static configuration checks (non-negative weights, distinct variants)
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
                       6 simulated failure conditions tested through real Guard logic
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
                       Readiness assessment informs operator decisions without mutating Flagsmith
                     </li>
                   </ul>
@@ -909,7 +909,7 @@ export const LandingPage: React.FC = () => {
             {activeWorkflowStep === 2 && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-6 space-y-4">
-                  <Badge variant="teal">STAGE 3: CHRONICLE EVIDENCE RECORDING</Badge>
+                  <Badge variant="accent">STAGE 3: CHRONICLE EVIDENCE RECORDING</Badge>
                   <h3 className="text-2xl font-bold text-stone-900 dark:text-white font-sans">
                     Preserve tamper-evident context behind every operational event.
                   </h3>
@@ -920,22 +920,22 @@ export const LandingPage: React.FC = () => {
                   </p>
                   <ul className="space-y-2 text-xs text-stone-700 dark:text-stone-300 font-mono">
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
                       SHA-256 hash chaining: envelope and payload cryptographically linked
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
                       Append-only event history stored directly in PostgreSQL
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-teal dark:text-teal-400 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
                       Provides verifiable evidence during post-incident investigations
                     </li>
                   </ul>
                 </div>
                 <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 dark:bg-brand-slate-shell text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 dark:border-brand-slate-border overflow-hidden">
                   <div className="text-stone-400">// Chronicle Event Envelope (SHA-256 Chained)</div>
-                  <div className="text-teal-400 font-bold">&gt; EVENT ID: evt-018f4a10c9d7</div>
+                  <div className="text-[#83A9E8] font-bold">&gt; EVENT ID: evt-018f4a10c9d7</div>
                   <div className="text-stone-300">event_type: ROLLOUT_CANARY_PROMOTED</div>
                   <div className="text-stone-300 break-all">
                     <span className="text-stone-500">prev_hash:  </span>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -945,7 +945,7 @@ export const LandingPage: React.FC = () => {
                   </div>
                   <div className="text-stone-300">evidence_kind: EVIDENCE_GUARD_TELEMETRY</div>
                   <div className="text-stone-300">chain_verified: true (Sequential hash linkage valid)</div>
-                  <div className="mt-2 pt-2 border-t border-stone-800 dark:border-brand-slate-border text-teal-300 font-bold">
+                  <div className="mt-2 pt-2 border-t border-stone-800 dark:border-brand-slate-border text-[#83A9E8] font-bold">
                     STATUS: COMMITTED TO TAMPER-EVIDENT EVENT HISTORY
                   </div>
                 </div>
@@ -963,7 +963,7 @@ export const LandingPage: React.FC = () => {
       <section id="visibility" className="w-full py-20 bg-stone-100/70 dark:bg-brand-slate-shell text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8]">
               Operational Visibility
             </span>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
@@ -993,9 +993,9 @@ export const LandingPage: React.FC = () => {
                 tabIndex={activeVisibilityFacet === facet.id ? 0 : -1}
                 onClick={() => setActiveVisibilityFacet(facet.id as typeof activeVisibilityFacet)}
                 onKeyDown={(e) => handleFacetKeyDown(e, facet.id)}
-                className={`px-4 py-2 rounded-lg text-xs font-mono font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal ${
+                className={`px-4 py-2 rounded-lg text-xs font-mono font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] ${
                   activeVisibilityFacet === facet.id
-                    ? 'bg-brand-teal text-white shadow-sm'
+                    ? 'bg-[#477BC4] dark:bg-[#83A9E8] text-white dark:text-[#111318] shadow-sm'
                     : 'bg-white dark:bg-brand-slate-card text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-50 dark:hover:bg-brand-slate border border-stone-200 dark:border-brand-slate-border'
                 }`}
               >
@@ -1027,7 +1027,7 @@ export const LandingPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-3 text-xs font-mono">
                     <span className="text-stone-500 dark:text-stone-400">Environment: <strong className="text-stone-800 dark:text-white">production</strong></span>
-                    <span className="text-stone-500 dark:text-stone-400">Snapshot: <strong className="text-brand-teal dark:text-teal-300">snap-48a192b</strong></span>
+                    <span className="text-stone-500 dark:text-stone-400">Snapshot: <strong className="text-[#477BC4] dark:text-[#83A9E8]">snap-48a192b</strong></span>
                   </div>
                 </div>
 
@@ -1037,9 +1037,9 @@ export const LandingPage: React.FC = () => {
                     <div className="text-lg font-bold text-stone-900 dark:text-white mt-1">70.0%</div>
                     <span className="text-stone-500 text-2xs">Variant: legacy_checkout</span>
                   </div>
-                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-brand-teal/40 transition-colors">
-                    <span className="text-brand-teal dark:text-teal-400 text-3xs uppercase">Treatment Canary</span>
-                    <div className="text-lg font-bold text-brand-teal dark:text-teal-300 mt-1">30.0%</div>
+                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-[#477BC4]/30 dark:border-[#83A9E8]/35 transition-colors">
+                    <span className="text-[#477BC4] dark:text-[#83A9E8] text-3xs uppercase">Treatment Canary</span>
+                    <div className="text-lg font-bold text-[#477BC4] dark:text-[#83A9E8] mt-1">30.0%</div>
                     <span className="text-stone-500 dark:text-stone-400 text-2xs">Variant: express_checkout_v3</span>
                   </div>
                   <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
@@ -1075,7 +1075,7 @@ export const LandingPage: React.FC = () => {
                     </div>
                     <div className="text-2xl font-bold text-stone-900 dark:text-white">142ms</div>
                     <div className="h-1.5 w-full bg-stone-200 dark:bg-brand-slate-shell rounded overflow-hidden">
-                      <div className="h-full bg-brand-teal" style={{ width: '71%' }} />
+                      <div className="h-full bg-[#477BC4] dark:bg-[#83A9E8]" style={{ width: '71%' }} />
                     </div>
                     <span className="text-3xs text-stone-500">
                       Configured Policy Threshold: 200ms • Baseline: 135ms
@@ -1099,7 +1099,7 @@ export const LandingPage: React.FC = () => {
 
                 <div className="p-3 rounded-lg bg-stone-50 dark:bg-brand-slate/60 border border-stone-200 dark:border-brand-slate-border text-2xs text-stone-600 dark:text-stone-400 flex items-center justify-between font-mono">
                   <span>Outbound Prometheus Query: Host validated against private IP restrictions</span>
-                  <span className="text-brand-teal dark:text-teal-400 font-semibold">VALIDATED</span>
+                  <span className="text-[#477BC4] dark:text-[#83A9E8] font-semibold">VALIDATED</span>
                 </div>
               </div>
             )}
@@ -1110,7 +1110,7 @@ export const LandingPage: React.FC = () => {
                   <h3 className="text-base font-bold text-stone-900 dark:text-white font-mono">
                     Guard Telemetry Assessment & Guidance
                   </h3>
-                  <Badge variant="teal" size="sm">EVIDENCE QUALITY: SUFFICIENT</Badge>
+                  <Badge variant="accent" size="sm">EVIDENCE QUALITY: SUFFICIENT</Badge>
                 </div>
 
                 <div className="p-5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 space-y-3 transition-colors">
@@ -1194,12 +1194,12 @@ export const LandingPage: React.FC = () => {
                       className="p-3 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 overflow-hidden transition-colors"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <Hash className="h-3.5 w-3.5 text-brand-teal dark:text-teal-400 shrink-0" />
+                        <Hash className="h-3.5 w-3.5 text-[#55A985] shrink-0" />
                         <span className="text-stone-900 dark:text-white font-bold truncate">{evt.type}</span>
                         <span className="text-stone-500 font-sans text-3xs shrink-0">by {evt.source}</span>
                       </div>
                       <div className="flex items-center gap-4 text-stone-500 dark:text-stone-400 min-w-0 shrink-0">
-                        <span className="text-brand-teal dark:text-teal-400/80 font-mono text-3xs truncate max-w-[200px]">{evt.hash}...</span>
+                        <span className="text-[#477BC4] dark:text-[#83A9E8]/80 font-mono text-3xs truncate max-w-[200px]">{evt.hash}...</span>
                         <span className="text-stone-500 shrink-0">{evt.time}</span>
                       </div>
                     </div>
@@ -1224,7 +1224,7 @@ export const LandingPage: React.FC = () => {
       <section id="capabilities" className="w-full py-20 bg-white dark:bg-brand-slate text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8]">
               System Capabilities
             </span>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
@@ -1237,7 +1237,7 @@ export const LandingPage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
-              <div className="h-9 w-9 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-brand-teal dark:text-teal-300 flex items-center justify-center mb-4 border border-teal-200 dark:border-brand-teal/30">
+              <div className="h-9 w-9 rounded-lg bg-[#EAF1FA] dark:bg-[#26364B] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center mb-4 border border-[#477BC4]/20 dark:border-[#83A9E8]/35">
                 <Cpu className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
@@ -1289,7 +1289,7 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
-              <div className="h-9 w-9 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-brand-teal dark:text-teal-300 flex items-center justify-center mb-4 border border-teal-200 dark:border-brand-teal/30">
+              <div className="h-9 w-9 rounded-lg bg-[#EAF1FA] dark:bg-[#26364B] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center mb-4 border border-[#477BC4]/20 dark:border-[#83A9E8]/35">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
@@ -1324,7 +1324,7 @@ export const LandingPage: React.FC = () => {
       <section id="architecture" className="w-full py-20 bg-stone-100/70 dark:bg-brand-slate text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal dark:text-teal-400">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8]">
               Architecture & Security
             </span>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
@@ -1337,7 +1337,7 @@ export const LandingPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
-              <div className="flex items-center gap-2 text-brand-teal dark:text-teal-400 font-mono text-xs font-bold mb-2">
+              <div className="flex items-center gap-2 text-[#477BC4] dark:text-[#83A9E8] font-mono text-xs font-bold mb-2">
                 <Server className="h-4 w-4" />
                 <span>SELF-HOSTED DEPLOYMENT</span>
               </div>
@@ -1348,7 +1348,7 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
-              <div className="flex items-center gap-2 text-brand-teal dark:text-teal-400 font-mono text-xs font-bold mb-2">
+              <div className="flex items-center gap-2 text-[#477BC4] dark:text-[#83A9E8] font-mono text-xs font-bold mb-2">
                 <Database className="h-4 w-4" />
                 <span>POSTGRESQL PERSISTENCE</span>
               </div>
@@ -1359,7 +1359,7 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
-              <div className="flex items-center gap-2 text-brand-teal dark:text-teal-400 font-mono text-xs font-bold mb-2">
+              <div className="flex items-center gap-2 text-[#477BC4] dark:text-[#83A9E8] font-mono text-xs font-bold mb-2">
                 <Lock className="h-4 w-4" />
                 <span>READ-ONLY FLAGSMITH ADAPTER</span>
               </div>
@@ -1412,7 +1412,7 @@ export const LandingPage: React.FC = () => {
       <section className="w-full py-24 md:py-32 bg-stone-900 dark:bg-black text-white border-b border-stone-800 dark:border-brand-slate-border transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-4xl">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-teal-400">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#83A9E8]">
               Deploy with Confidence
             </span>
             <h2 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white mt-2 mb-6 font-sans leading-none">
@@ -1430,7 +1430,7 @@ export const LandingPage: React.FC = () => {
                 size="lg"
                 onClick={handlePrimaryCta}
                 rightIcon={<ArrowRight className="h-4 w-4" />}
-                className="bg-brand-teal hover:bg-brand-teal-hover shadow-xl shadow-brand-teal/20 text-sm font-semibold"
+                className="bg-[#477BC4] hover:bg-[#356BAF] dark:bg-[#83A9E8] dark:hover:bg-[#9AB9ED] text-white dark:text-[#111318] shadow-xl text-sm font-semibold"
               >
                 {setupRequired ? 'Create Administrator Account' : isAuthenticated ? 'Go to Operator Console' : 'Sign In to Console'}
               </Button>
@@ -1438,7 +1438,7 @@ export const LandingPage: React.FC = () => {
                 href="https://github.com/Nithin-Bhargav-07/Rampart-demo"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-stone-700 dark:border-stone-800 bg-stone-800/80 dark:bg-stone-900 text-sm font-medium text-stone-200 dark:text-stone-300 hover:text-white hover:bg-stone-700 dark:hover:bg-stone-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-stone-700 dark:border-stone-800 bg-stone-800/80 dark:bg-stone-900 text-sm font-medium text-stone-200 dark:text-stone-300 hover:text-white hover:bg-stone-700 dark:hover:bg-stone-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8]"
               >
                 <Terminal className="h-4 w-4" />
                 View on GitHub
@@ -1508,7 +1508,7 @@ export const LandingPage: React.FC = () => {
                     href="https://github.com/Nithin-Bhargav-07/Rampart-demo"
                     target="_blank"
                     rel="noreferrer"
-                    className="hover:text-stone-900 dark:hover:text-white transition-colors inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded"
+                    className="hover:text-stone-900 dark:hover:text-white transition-colors inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded"
                   >
                     GitHub Source <ExternalLink className="h-3 w-3" />
                   </a>

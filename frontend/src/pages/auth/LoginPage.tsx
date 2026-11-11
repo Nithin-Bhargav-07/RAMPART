@@ -87,8 +87,8 @@ export const LoginPage: React.FC = () => {
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center space-y-2">
           <Link to="/" className="inline-flex items-center gap-2.5 group">
-            <div className="h-11 w-11 rounded-xl bg-brand-teal flex items-center justify-center text-white shadow-md shadow-brand-teal/20 group-hover:bg-brand-teal-light transition-colors">
-              <RampartMark className="h-6 w-6 text-brand-ivory" />
+            <div className="h-11 w-11 rounded-xl bg-[#477BC4] dark:bg-[#83A9E8] flex items-center justify-center text-white dark:text-[#111318] shadow-2xs group-hover:bg-[#356BAF] dark:group-hover:bg-[#9AB9ED] transition-colors">
+              <RampartMark className="h-6 w-6 text-white dark:text-[#111318]" />
             </div>
             <span className="font-mono font-bold tracking-[0.18em] text-2xl text-stone-900 dark:text-stone-100">
               RAMPART
@@ -168,7 +168,7 @@ export const LoginPage: React.FC = () => {
 
             <div className="mt-5 text-center text-xs text-stone-600 dark:text-stone-400">
               Don't have an account?{' '}
-              <Link to="/register" className="text-brand-teal hover:underline font-semibold">
+              <Link to="/register" className="text-[#477BC4] dark:text-[#83A9E8] hover:underline font-semibold">
                 Create an account
               </Link>
             </div>
@@ -179,7 +179,7 @@ export const LoginPage: React.FC = () => {
         <div className="text-center text-2xs text-stone-500 dark:text-stone-400 font-mono space-y-1">
           <p>Argon2id Hashing • HttpOnly Cookies • CSRF Protected</p>
           <p>
-            <Link to="/" className="text-brand-teal hover:underline">
+            <Link to="/" className="text-[#477BC4] dark:text-[#83A9E8] hover:underline">
               ← Return to overview
             </Link>
           </p>

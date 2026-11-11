@@ -4,7 +4,7 @@ import { twMerge } from 'tailwind-merge';
 
 export const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="w-full overflow-auto rounded-lg border border-stone-200 dark:border-brand-slate-border">
+    <div className="w-full overflow-auto rounded-lg border border-[#E1E5EB] dark:border-[#303946]">
       <table
         ref={ref}
         className={twMerge(clsx('w-full caption-bottom text-sm text-left border-collapse', className))}
@@ -23,7 +23,7 @@ export const TableHeader = React.forwardRef<
     ref={ref}
     className={twMerge(
       clsx(
-        'bg-stone-50/90 dark:bg-brand-slate-card text-stone-600 dark:text-stone-300 border-b border-stone-200 dark:border-brand-slate-border text-xs uppercase font-semibold tracking-wider',
+        'bg-[#F9FAFB] dark:bg-[#252D38] text-[#626C7A] dark:text-[#A0A8B5] border-b border-[#E1E5EB] dark:border-[#303946] text-xs uppercase font-semibold tracking-wider',
         className
       )
     )}
@@ -39,7 +39,7 @@ export const TableBody = React.forwardRef<
   <tbody
     ref={ref}
     className={twMerge(
-      clsx('divide-y divide-stone-100 dark:divide-slate-800 bg-white dark:bg-brand-slate-card/50', className)
+      clsx('divide-y divide-[#E1E5EB] dark:divide-[#303946] bg-white dark:bg-[#202630]', className)
     )}
     {...props}
   />
@@ -52,7 +52,7 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttribut
       ref={ref}
       className={twMerge(
         clsx(
-          'transition-colors hover:bg-stone-50/80 dark:hover:bg-slate-800/60',
+          'transition-colors hover:bg-[#F4F5F7] dark:hover:bg-[#252D38]',
           className
         )
       )}
@@ -68,7 +68,7 @@ export const TableHead = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <th
     ref={ref}
-    className={twMerge(clsx('h-10 px-4 py-2 font-medium text-xs text-stone-500 dark:text-stone-400', className))}
+    className={twMerge(clsx('h-10 px-4 py-2 font-medium text-xs text-[#626C7A] dark:text-[#A0A8B5]', className))}
     {...props}
   />
 ));
@@ -80,7 +80,7 @@ export const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={twMerge(clsx('p-4 py-3 align-middle text-stone-800 dark:text-stone-200 text-sm font-sans', className))}
+    className={twMerge(clsx('p-4 py-3 align-middle text-[#202630] dark:text-[#F1F3F6] text-sm font-sans', className))}
     {...props}
   />
 ));

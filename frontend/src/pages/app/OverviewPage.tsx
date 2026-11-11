@@ -155,15 +155,15 @@ export const OverviewPage: React.FC = () => {
             {dbConnected === false ? (
               <StatusBadge status="CRITICAL" label="DATABASE DISCONNECTED" />
             ) : summary?.needs_attention_count && summary.needs_attention_count > 0 ? (
-              <span className="px-2 py-0.5 text-xs font-mono font-semibold rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-900/60 inline-flex items-center gap-1">
-                <ShieldAlert className="h-3 w-3" /> {summary.needs_attention_count} ATTENTION REQUIRED
+              <span className="px-2 py-0.5 text-xs font-mono font-semibold rounded-full bg-[#FDF1F2] text-[#8B2127] dark:bg-[#2D1B1E] dark:text-[#F09B9F] border border-[#F4B6BA] dark:border-[#4F2B30] inline-flex items-center gap-1">
+                <ShieldAlert className="h-3 w-3 text-[#E36B72]" /> {summary.needs_attention_count} ATTENTION REQUIRED
               </span>
             ) : summary?.monitoring_status === 'BOTH_CONNECTED_HEALTHY' ? (
               <StatusBadge status="HEALTHY" label="MONITORING ACTIVE" />
             ) : summary?.monitoring_status === 'PARTIALLY_CONFIGURED' ? (
               <StatusBadge status="WARNING" label="SETUP INCOMPLETE" />
             ) : (
-              <span className="px-2.5 py-0.5 text-2xs font-mono font-semibold uppercase tracking-wider rounded-full bg-stone-100 text-stone-600 dark:bg-slate-800 dark:text-slate-400 border border-stone-200 dark:border-slate-700">
+              <span className="px-2.5 py-0.5 text-2xs font-mono font-semibold uppercase tracking-wider rounded-full bg-[#F4F5F7] text-[#626C7A] dark:bg-[#252D38] dark:text-[#A0A8B5] border border-[#E1E5EB] dark:border-[#303946]">
                 INTEGRATIONS NOT CONFIGURED
               </span>
             )}
@@ -171,7 +171,7 @@ export const OverviewPage: React.FC = () => {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="text-2xs font-mono text-stone-500 dark:text-stone-400 mr-1 hidden sm:block">
+            <div className="text-2xs font-mono text-[#8992A0] dark:text-[#737E8D] mr-1 hidden sm:block">
               Updated: {formatLastUpdatedTime()}
             </div>
 
@@ -209,7 +209,7 @@ export const OverviewPage: React.FC = () => {
 
       {/* Global Error Banner if API failed */}
       {error && (
-        <div className="p-4 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between">
+        <div className="p-4 rounded-lg bg-[#FDF1F2] dark:bg-[#2D1B1E] border border-[#F4B6BA] dark:border-[#4F2B30] text-xs text-[#8B2127] dark:text-[#F09B9F] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 flex-shrink-0" />
             <span>Failed to sync live operational telemetry: {error}</span>

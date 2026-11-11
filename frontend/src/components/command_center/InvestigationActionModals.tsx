@@ -60,7 +60,7 @@ export const ResolveModal: React.FC<ResolveModalProps> = ({
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder="Describe what resolved the risk or why telemetry normalized..."
-            className="w-full text-xs rounded-md border border-stone-300 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card text-stone-900 dark:text-stone-100 p-2.5 focus:outline-none focus:ring-2 focus:ring-brand-teal focus:border-transparent font-sans"
+            className="w-full text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] p-2.5 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8] focus:border-transparent font-sans"
             autoFocus
           />
         </div>
@@ -135,7 +135,7 @@ export const DismissModal: React.FC<DismissModalProps> = ({
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder="Explain why this finding is dismissed (e.g. expected load test, acknowledged maintenance window)..."
-            className="w-full text-xs rounded-md border border-stone-300 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card text-stone-900 dark:text-stone-100 p-2.5 focus:outline-none focus:ring-2 focus:ring-brand-teal focus:border-transparent font-sans"
+            className="w-full text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] p-2.5 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8] focus:border-transparent font-sans"
             autoFocus
           />
         </div>
@@ -205,7 +205,7 @@ export const AssignModal: React.FC<AssignModalProps> = ({
           <select
             value={selectedId === null ? '' : selectedId}
             onChange={(e) => setSelectedId(e.target.value === '' ? null : Number(e.target.value))}
-            className="w-full text-xs rounded-md border border-stone-300 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card text-stone-900 dark:text-stone-100 p-2 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+            className="w-full text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] p-2 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8]"
           >
             <option value="">— Unassigned —</option>
             {assignees.map((user) => (
