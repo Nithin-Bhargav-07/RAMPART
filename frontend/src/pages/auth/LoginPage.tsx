@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Shield, Lock, User, ArrowRight } from 'lucide-react';
+import { Lock, User, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { Button, Input, ErrorBanner, Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui';
+import { Button, Input, ErrorBanner, Card, CardHeader, CardTitle, CardDescription, CardContent, RampartMark } from '../../components/ui';
 import { ApiClientError } from '../../api/client';
 
 export const LoginPage: React.FC = () => {
@@ -58,9 +58,9 @@ export const LoginPage: React.FC = () => {
         <div className="flex flex-col items-center text-center space-y-2">
           <Link to="/" className="inline-flex items-center gap-2.5 group">
             <div className="h-11 w-11 rounded-xl bg-brand-teal flex items-center justify-center text-white shadow-md shadow-brand-teal/20 group-hover:bg-brand-teal-light transition-colors">
-              <Shield className="h-6 w-6" />
+              <RampartMark className="h-6 w-6 text-brand-ivory" />
             </div>
-            <span className="font-mono font-bold tracking-widest text-2xl text-stone-900 dark:text-stone-100">
+            <span className="font-mono font-bold tracking-[0.18em] text-2xl text-stone-900 dark:text-stone-100">
               RAMPART
             </span>
           </Link>

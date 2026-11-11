@@ -11,3 +11,4 @@ export * from './PageHeader';
 export * from './LoadingState';
 export * from './EmptyState';
 export * from './ErrorBanner';
+export * from './RampartLogo';

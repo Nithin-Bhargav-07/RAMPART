@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <rect width="32" height="32" rx="7" fill="#0F766E"/>
+  <g transform="translate(4, 4) scale(1)">
+    <path
+      fill-rule="evenodd"
+      clip-rule="evenodd"
+      d="M2 6.5C2 5.12 3.12 4 4.5 4H7V7H9.5V3C9.5 2.45 9.95 2 10.5 2H13.5C14.05 2 14.5 2.45 14.5 3V7H17V4H19.5C20.88 4 22 5.12 22 6.5V13.8C22 18.2 17.5 21.5 12 22C6.5 21.5 2 18.2 2 13.8V6.5ZM12 8.5L6.5 14H9.5V18.5H14.5V14H17.5L12 8.5Z"
+      fill="#FCFAF7"
+    />
+  </g>
+</svg>

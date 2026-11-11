@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Shield,
   ShieldCheck,
   Activity,
   ArrowRight,
@@ -26,6 +25,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
+import { RampartLogo } from '../../components/ui/RampartLogo';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { getHealth, getReadiness } from '../../api/health';
@@ -118,81 +118,57 @@ export const LandingPage: React.FC = () => {
           SECTION A: NAVIGATION
           Dark frosted-glass header with anchor links, theme toggle, and auth actions
       ========================================================================= */}
-      <header className="sticky top-0 z-50 w-full border-b border-brand-slate-border bg-brand-slate-shell/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between">
+      <header className="sticky top-0 z-50 w-full border-b border-brand-slate-border bg-brand-slate-shell/95 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           {/* Logo & Product Identity */}
-          <div className="flex items-center gap-3.5">
-            <a href="#" className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-lg">
-              <div className="h-9 w-9 rounded-lg bg-brand-teal flex items-center justify-center text-white shadow-md shadow-brand-teal/25 group-hover:bg-brand-teal-light transition-colors">
-                <Shield className="h-5 w-5" />
-              </div>
-              <div className="flex flex-col leading-tight">
-                <span className="font-mono font-bold tracking-widest text-base text-white flex items-center gap-1.5">
-                  RAMPART
-                  <span className="text-3xs font-mono font-normal uppercase px-1.5 py-0.5 rounded bg-brand-teal/20 text-teal-300 border border-brand-teal/40">
-                    CORE
-                  </span>
-                </span>
-                <span className="text-3xs text-stone-400 font-mono tracking-wider uppercase">
-                  Progressive Rollout Safety
-                </span>
-              </div>
+          <div className="flex items-center">
+            <a
+              href="#"
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-lg"
+              aria-label="RAMPART Home"
+            >
+              <RampartLogo iconSize="md" showWordmark={true} />
             </a>
           </div>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-stone-300" aria-label="Main Navigation">
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-stone-300" aria-label="Main Navigation">
             <button
               type="button"
               onClick={() => scrollToSection('workflow')}
-              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded px-1"
+              className="group relative py-1 text-sm font-medium text-stone-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Workflow
+              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('visibility')}
-              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded px-1"
+              className="group relative py-1 text-sm font-medium text-stone-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Visibility
+              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('capabilities')}
-              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded px-1"
+              className="group relative py-1 text-sm font-medium text-stone-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Capabilities
+              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('architecture')}
-              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded px-1"
+              className="group relative py-1 text-sm font-medium text-stone-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 focus-visible:ring-offset-brand-slate-shell rounded"
             >
               Architecture & Trust
+              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-teal rounded-full transition-all duration-200 group-hover:w-full" />
             </button>
           </nav>
 
           {/* Right Action Group */}
           <div className="hidden md:flex items-center gap-3">
-            {/* System Status Pill */}
-            {systemOnline !== null && (
-              <div
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-3xs font-mono border ${
-                  systemOnline
-                    ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800'
-                    : 'bg-rose-950/40 text-rose-300 border-rose-800'
-                }`}
-                title={systemOnline ? 'RAMPART Core & PostgreSQL Connected. (Integration health managed in Settings).' : 'RAMPART Core Disconnected'}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    systemOnline ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
-                  }`}
-                />
-                {systemOnline ? 'CORE ONLINE' : 'CORE DEGRADED'}
-              </div>
-            )}
-
             {/* Theme Toggle */}
             <button
               type="button"
@@ -270,32 +246,44 @@ export const LandingPage: React.FC = () => {
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
           <div className="md:hidden border-t border-brand-slate-border bg-brand-slate p-6 space-y-4 animate-in slide-in-from-top-4">
-            <nav className="flex flex-col space-y-3 text-sm font-medium text-stone-300">
+            <nav className="flex flex-col space-y-2 text-sm font-medium text-stone-300">
               <button
                 type="button"
-                onClick={() => scrollToSection('workflow')}
-                className="text-left py-1 hover:text-white"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  scrollToSection('workflow');
+                }}
+                className="text-left py-2 px-1 hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
               >
                 Workflow
               </button>
               <button
                 type="button"
-                onClick={() => scrollToSection('visibility')}
-                className="text-left py-1 hover:text-white"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  scrollToSection('visibility');
+                }}
+                className="text-left py-2 px-1 hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
               >
                 Visibility
               </button>
               <button
                 type="button"
-                onClick={() => scrollToSection('capabilities')}
-                className="text-left py-1 hover:text-white"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  scrollToSection('capabilities');
+                }}
+                className="text-left py-2 px-1 hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
               >
                 Capabilities
               </button>
               <button
                 type="button"
-                onClick={() => scrollToSection('architecture')}
-                className="text-left py-1 hover:text-white"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  scrollToSection('architecture');
+                }}
+                className="text-left py-2 px-1 hover:text-brand-teal-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded transition-colors"
               >
                 Architecture & Trust
               </button>
@@ -1444,14 +1432,7 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-5 gap-10 pb-12 border-b border-brand-slate-border">
             {/* Brand Column */}
             <div className="md:col-span-2 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-brand-teal flex items-center justify-center text-white">
-                  <Shield className="h-4 w-4" />
-                </div>
-                <span className="font-mono font-bold tracking-widest text-base text-white">
-                  RAMPART
-                </span>
-              </div>
+              <RampartLogo iconSize="sm" showWordmark={true} />
               <p className="text-xs text-stone-400 max-w-sm leading-relaxed font-light">
                 Risk-Aware Monitoring and Protection for Adaptive Rollouts and Treatments.
                 A self-hosted safety engine bridging feature flags and observability.

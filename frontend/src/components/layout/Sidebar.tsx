@@ -1,7 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
-  Shield,
   LayoutDashboard,
   GitBranch,
   ShieldCheck,
@@ -14,6 +13,7 @@ import {
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { Tooltip } from '../ui/Tooltip';
+import { RampartMark } from '../ui/RampartLogo';
 
 interface NavItem {
   label: string;
@@ -79,8 +79,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
       {/* Brand Header */}
       <div className="flex items-center justify-between h-16 px-4 border-b border-brand-slate-border shrink-0">
         <NavLink to="/app" className="flex items-center gap-3 overflow-hidden group">
-          <div className="h-9 w-9 rounded-lg bg-brand-teal flex items-center justify-center text-white shadow-md shadow-brand-teal/20 group-hover:bg-brand-teal-light transition-colors shrink-0">
-            <Shield className="h-5 w-5" />
+          <div className="h-9 w-9 rounded-lg bg-brand-teal flex items-center justify-center text-brand-ivory shadow-md shadow-brand-teal/20 group-hover:bg-brand-teal-light transition-colors shrink-0">
+            <RampartMark className="h-5 w-5" />
           </div>
           {!isCollapsed && (
             <div className="flex flex-col min-w-0 transition-opacity duration-200">
