@@ -81,6 +81,37 @@ export const LandingPage: React.FC = () => {
     }
   };
 
+  // Keyboard navigation for workflow tabs
+  const handleWorkflowKeyDown = (e: React.KeyboardEvent, index: number) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveWorkflowStep((index + 1) % 3);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveWorkflowStep((index - 1 + 3) % 3);
+    }
+  };
+
+  // Keyboard navigation for visibility facets
+  const facets: ('rollout' | 'telemetry' | 'recommendation' | 'chronicle')[] = [
+    'rollout',
+    'telemetry',
+    'recommendation',
+    'chronicle',
+  ];
+  const handleFacetKeyDown = (e: React.KeyboardEvent, currentId: string) => {
+    const currentIndex = facets.indexOf(currentId as (typeof facets)[number]);
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const nextIndex = (currentIndex + 1) % facets.length;
+      setActiveVisibilityFacet(facets[nextIndex]);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prevIndex = (currentIndex - 1 + facets.length) % facets.length;
+      setActiveVisibilityFacet(facets[prevIndex]);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-brand-slate-shell text-stone-100 flex flex-col font-sans selection:bg-brand-teal/30 selection:text-teal-200">
       {/* =========================================================================
@@ -91,7 +122,7 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between">
           {/* Logo & Product Identity */}
           <div className="flex items-center gap-3.5">
-            <a href="#" className="flex items-center gap-2.5 group">
+            <a href="#" className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-lg">
               <div className="h-9 w-9 rounded-lg bg-brand-teal flex items-center justify-center text-white shadow-md shadow-brand-teal/25 group-hover:bg-brand-teal-light transition-colors">
                 <Shield className="h-5 w-5" />
               </div>
@@ -110,32 +141,32 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-stone-300">
+          <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-stone-300" aria-label="Main Navigation">
             <button
               type="button"
               onClick={() => scrollToSection('workflow')}
-              className="hover:text-white transition-colors"
+              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded px-1"
             >
               Workflow
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('visibility')}
-              className="hover:text-white transition-colors"
+              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded px-1"
             >
               Visibility
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('capabilities')}
-              className="hover:text-white transition-colors"
+              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded px-1"
             >
               Capabilities
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('architecture')}
-              className="hover:text-white transition-colors"
+              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded px-1"
             >
               Architecture & Trust
             </button>
@@ -151,14 +182,14 @@ export const LandingPage: React.FC = () => {
                     ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800'
                     : 'bg-rose-950/40 text-rose-300 border-rose-800'
                 }`}
-                title={systemOnline ? 'Backend & PostgreSQL Connected' : 'Backend Disconnected'}
+                title={systemOnline ? 'RAMPART Core & PostgreSQL Connected. (Integration health managed in Settings).' : 'RAMPART Core Disconnected'}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     systemOnline ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
                   }`}
                 />
-                {systemOnline ? 'ONLINE' : 'DEGRADED'}
+                {systemOnline ? 'CORE ONLINE' : 'CORE DEGRADED'}
               </div>
             )}
 
@@ -166,7 +197,7 @@ export const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg border border-brand-slate-border text-stone-400 hover:text-white hover:bg-brand-slate-card transition-colors"
+              className="p-2 rounded-lg border border-brand-slate-border text-stone-400 hover:text-white hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-stone-300" />}
@@ -229,6 +260,7 @@ export const LandingPage: React.FC = () => {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               className="p-2 rounded-lg border border-brand-slate-border text-stone-300 hover:text-white"
               aria-label="Toggle menu"
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -344,8 +376,8 @@ export const LandingPage: React.FC = () => {
 
             {/* Supporting Subtitle */}
             <p className="mt-7 text-base sm:text-xl text-stone-300 max-w-3xl leading-relaxed font-sans font-light">
-              RAMPART adds an evidence-driven safety layer around feature rollouts. Validate configurations before
-              release, monitor live behaviour without alert flapping, and preserve the cryptographic evidence behind
+              RAMPART adds an evidence-driven safety layer around feature rollouts. Validate configurations through failure scenario
+              simulations before release, monitor live telemetry without alert flapping, and preserve tamper-evident evidence behind
               every operational decision.
             </p>
 
@@ -363,7 +395,7 @@ export const LandingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => scrollToSection('workflow')}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-brand-slate-border text-sm font-medium text-stone-200 hover:text-white hover:bg-brand-slate-card transition-colors shadow-xs"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-brand-slate-border text-sm font-medium text-stone-200 hover:text-white hover:bg-brand-slate-card transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
               >
                 Explore Safety Lifecycle
                 <ChevronRight className="h-4 w-4 text-stone-400" />
@@ -373,8 +405,8 @@ export const LandingPage: React.FC = () => {
             {/* Setup Callout Notice when unconfigured */}
             {setupRequired && (
               <div className="mt-5 inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-950/40 border border-amber-800 text-amber-300 text-xs font-mono">
-                <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
-                Fresh Instance Detected — One-Time Administrator Setup Required
+                <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                <span>Fresh Instance Detected — One-Time Initial Administrator Setup Required</span>
               </div>
             )}
           </div>
@@ -393,10 +425,10 @@ export const LandingPage: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800 text-3xs font-semibold">
-                  GATE: READY (6/6 INVARIANTS)
+                  GATE: READY (6/6 SCENARIOS PASS)
                 </span>
                 <span className="px-2 py-0.5 rounded bg-blue-950/60 text-blue-300 border border-blue-800 text-3xs font-semibold">
-                  GUARD: PROCEED
+                  GUARD: CONTINUE
                 </span>
               </div>
             </div>
@@ -427,36 +459,44 @@ export const LandingPage: React.FC = () => {
                     <span>Treatment (Canary): 25.0%</span>
                   </div>
                   <div className="h-3 w-full rounded bg-brand-slate overflow-hidden flex border border-brand-slate-border">
-                    <div style={{ width: '75%' }} className="bg-stone-600 transition-all" />
-                    <div style={{ width: '25%' }} className="bg-brand-teal transition-all" />
+                    <div style={{ width: '75%' }} className="bg-stone-600" />
+                    <div style={{ width: '25%' }} className="bg-brand-teal" />
                   </div>
                 </div>
 
-                {/* Gate Pre-Validation Checklist */}
+                {/* Gate Pre-Validation Failure Scenarios */}
                 <div className="p-3.5 rounded-lg bg-brand-slate/80 border border-brand-slate-border space-y-2 text-2xs">
                   <div className="flex items-center justify-between text-stone-300 font-semibold border-b border-brand-slate-border pb-1.5">
                     <span className="flex items-center gap-1.5">
                       <ShieldCheck className="h-3.5 w-3.5 text-brand-teal" />
-                      Gate Pre-Flight Invariant Validation
+                      Gate Pre-Rollout Failure Scenarios
                     </span>
-                    <span className="text-emerald-400 font-bold">ALL PASS</span>
+                    <span className="text-emerald-400 font-bold">ALL 6 PASS</span>
                   </div>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-stone-400">
                     <div className="flex items-center gap-1.5">
                       <Check className="h-3 w-3 text-emerald-400" />
-                      <span>Allocation Sum: 100.0%</span>
+                      <span>Normal Conditions: HEALTHY</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Check className="h-3 w-3 text-emerald-400" />
-                      <span>Traffic Dwell: 1,420 req/m</span>
+                      <span>Error Spike: AT_RISK Catch</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Check className="h-3 w-3 text-emerald-400" />
-                      <span>Metric Sensitivity: Registered</span>
+                      <span>Latency Spike: CRITICAL Catch</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Check className="h-3 w-3 text-emerald-400" />
-                      <span>Fallback Safety: Configured</span>
+                      <span>Low Traffic: Evidence Check</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Check className="h-3 w-3 text-emerald-400" />
+                      <span>Stale Metrics: Lag Detected</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Check className="h-3 w-3 text-emerald-400" />
+                      <span>Missing Telemetry: Gap Caught</span>
                     </div>
                   </div>
                 </div>
@@ -469,18 +509,18 @@ export const LandingPage: React.FC = () => {
                     <span className="text-stone-400 font-semibold uppercase tracking-wider">
                       Guard Telemetry Window
                     </span>
-                    <span className="text-stone-500">5m sliding</span>
+                    <span className="text-stone-500">5m sliding window</span>
                   </div>
 
                   {/* Telemetry Metric Comparison */}
                   <div className="space-y-2 text-2xs mb-4">
                     <div className="flex justify-between items-center p-2 rounded bg-brand-slate-shell/80 border border-brand-slate-border">
-                      <span className="text-stone-300">P99 Latency</span>
-                      <span className="text-white font-bold">42ms <span className="text-stone-500 font-normal">(&lt; 120ms)</span></span>
+                      <span className="text-stone-300">P95 Latency</span>
+                      <span className="text-white font-bold">142ms <span className="text-stone-500 font-normal">(Threshold: 200ms)</span></span>
                     </div>
                     <div className="flex justify-between items-center p-2 rounded bg-brand-slate-shell/80 border border-brand-slate-border">
                       <span className="text-stone-300">Error Rate</span>
-                      <span className="text-emerald-400 font-bold">0.018% <span className="text-stone-500 font-normal">(&lt; 0.50%)</span></span>
+                      <span className="text-emerald-400 font-bold">0.012% <span className="text-stone-500 font-normal">(Threshold: 0.050%)</span></span>
                     </div>
                   </div>
 
@@ -489,19 +529,19 @@ export const LandingPage: React.FC = () => {
                     <div className="font-bold flex items-center justify-between">
                       <span className="flex items-center gap-1">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                        DECISION: PROCEED
+                        RECOMMENDATION: CONTINUE
                       </span>
-                      <span className="text-3xs text-emerald-400 font-mono">CONF: 99.4%</span>
+                      <span className="text-3xs text-emerald-300 font-mono">EVIDENCE: SUFFICIENT</span>
                     </div>
                     <p className="text-stone-300 text-3xs font-sans leading-tight">
-                      Metrics stable across 3 consecutive evaluation windows. Safe to promote canary to 50%.
+                      Metrics stable across 2 consecutive 5-minute sampling windows. Ready for operator promotion.
                     </p>
                   </div>
                 </div>
 
                 {/* Chronicle SHA-256 Stamp */}
                 <div className="mt-3 pt-2 border-t border-brand-slate-border flex items-center justify-between text-3xs text-stone-500 font-mono">
-                  <span>SHA-256 Chain</span>
+                  <span>Hash Chain Verified (SHA-256)</span>
                   <span className="text-teal-400/80">8f4a10c...3d9e</span>
                 </div>
               </div>
@@ -509,7 +549,9 @@ export const LandingPage: React.FC = () => {
 
             {/* Interface Banner Caption */}
             <div className="px-4 py-2 border-t border-brand-slate-border bg-brand-slate-shell/60 text-center text-3xs font-mono text-stone-400">
-              Interactive Rollout Verification Preview • Demonstrative Data
+              <span className="px-2 py-0.5 rounded bg-brand-slate-border/50 text-stone-300">
+                ILLUSTRATIVE PRODUCT PREVIEW • DEMONSTRATION DATA
+              </span>
             </div>
           </div>
         </div>
@@ -523,10 +565,10 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-teal">
-              Deterministic Invariants
+              Pre-Rollout & Operational Telemetry
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 mt-1 font-sans">
-              Rigorous safety numbers built into the engine.
+              Rigorous safety checks built into the engine.
             </h2>
           </div>
 
@@ -537,10 +579,10 @@ export const LandingPage: React.FC = () => {
                 6
               </div>
               <div className="text-xs font-bold uppercase tracking-wider text-brand-teal mt-1 font-mono">
-                Pre-Flight Invariants
+                Pre-Rollout Scenarios
               </div>
               <p className="text-xs text-stone-600 mt-1 max-w-xs mx-auto leading-relaxed">
-                Mathematical checks executed before any traffic configuration can change.
+                Deterministic failure simulations evaluated through Guard before an operator proceeds.
               </p>
             </div>
 
@@ -564,7 +606,7 @@ export const LandingPage: React.FC = () => {
                 Hash Chaining
               </div>
               <p className="text-xs text-stone-600 mt-1 max-w-xs mx-auto leading-relaxed">
-                Every snapshot, gate verification, and telemetry event is cryptographically linked.
+                Every snapshot, Gate assessment, and Guard recommendation is cryptographically chained.
               </p>
             </div>
 
@@ -629,17 +671,17 @@ export const LandingPage: React.FC = () => {
                   <Scale className="h-5 w-5" />
                 </div>
                 <h3 className="text-xl font-bold text-white mb-2 font-sans">
-                  Gate: Pre-Flight Proof
+                  Gate: Pre-Rollout Simulation
                 </h3>
                 <p className="text-xs text-stone-300 leading-relaxed font-light">
-                  A pure deterministic evaluation engine. Validates configuration snapshots before traffic exposure,
-                  ensuring allocation percentages sum to 100%, traffic volume is statistically sufficient, and fallback
-                  variants are fully registered.
+                  A deterministic scenario evaluation engine. Tests proposed rollout configurations against 6 simulated failure conditions
+                  (error spikes, latency regressions, traffic dips, stale metrics, missing telemetry, and nominal baseline) to assess
+                  operator readiness before release.
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-brand-slate-border flex items-center justify-between text-2xs font-mono text-teal-300">
-                <span>Deterministic Verdict</span>
-                <span className="font-bold">READY / BLOCKED</span>
+                <span>Readiness Assessment</span>
+                <span className="font-bold">READY / WARNING / BLOCKED</span>
               </div>
             </div>
 
@@ -659,8 +701,8 @@ export const LandingPage: React.FC = () => {
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-brand-slate-border flex items-center justify-between text-2xs font-mono text-blue-300">
-                <span>Hysteresis Decision</span>
-                <span className="font-bold">PROCEED / HOLD / ROLLBACK</span>
+                <span>Operator Guidance</span>
+                <span className="font-bold">CONTINUE / INVESTIGATE / PAUSE / ROLLBACK</span>
               </div>
             </div>
 
@@ -671,15 +713,15 @@ export const LandingPage: React.FC = () => {
                   <Hash className="h-5 w-5" />
                 </div>
                 <h3 className="text-xl font-bold text-white mb-2 font-sans">
-                  Chronicle: Audit Non-Repudiation
+                  Chronicle: Tamper-Evident History
                 </h3>
                 <p className="text-xs text-stone-300 leading-relaxed font-light">
-                  An append-only cryptographic event journal. Every configuration snapshot, invariant evaluation, and
-                  telemetry recommendation is cryptographically chained via SHA-256 for provable governance and post-mortems.
+                  An append-only event ledger. Every configuration snapshot, Gate assessment, and Guard recommendation is recorded in
+                  sequence and linked via SHA-256 hash chaining, enabling post-incident verification of historical operational state.
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-brand-slate-border flex items-center justify-between text-2xs font-mono text-stone-300">
-                <span>Cryptographic Proof</span>
+                <span>Tamper-Evident Chain</span>
                 <span className="font-bold">SHA-256 CHAINED</span>
               </div>
             </div>
@@ -701,19 +743,19 @@ export const LandingPage: React.FC = () => {
               How RAMPART secures your rollout lifecycle.
             </h2>
             <p className="mt-3 text-stone-600 text-base leading-relaxed">
-              A single, connected feedback loop spanning pre-flight configuration, real-time telemetry observation,
-              and cryptographic evidence storage.
+              A connected workflow spanning pre-flight failure simulation, real-time telemetry observation with hysteresis,
+              and tamper-evident evidence recording.
             </p>
           </div>
 
-          {/* Interactive Step Selector */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          {/* Interactive Step Selector with ARIA Tabs */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8" role="tablist" aria-label="Product Workflow Stages">
             {[
               {
                 step: '01',
                 title: 'Gate Pre-Validation',
                 tag: 'PRE-TRAFFIC',
-                desc: 'Verify 6 deterministic invariants before enabling user traffic.',
+                desc: 'Simulate 6 failure scenarios before adjusting traffic in Flagsmith.',
               },
               {
                 step: '02',
@@ -723,16 +765,22 @@ export const LandingPage: React.FC = () => {
               },
               {
                 step: '03',
-                title: 'Chronicle Audit Ledger',
+                title: 'Chronicle Evidence History',
                 tag: 'AFTER DECISION',
-                desc: 'Commit snapshot, metrics, and decisions to a cryptographic hash chain.',
+                desc: 'Record snapshot, metrics, and decisions in a SHA-256 hash chain.',
               },
             ].map((item, idx) => (
               <button
                 key={item.step}
                 type="button"
+                role="tab"
+                id={`workflow-tab-${idx}`}
+                aria-selected={activeWorkflowStep === idx}
+                aria-controls={`workflow-panel-${idx}`}
+                tabIndex={activeWorkflowStep === idx ? 0 : -1}
                 onClick={() => setActiveWorkflowStep(idx)}
-                className={`p-5 rounded-xl border text-left transition-all ${
+                onKeyDown={(e) => handleWorkflowKeyDown(e, idx)}
+                className={`p-5 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal ${
                   activeWorkflowStep === idx
                     ? 'bg-white border-brand-teal shadow-md ring-1 ring-brand-teal'
                     : 'bg-stone-50/70 border-stone-200/90 hover:bg-white text-stone-600'
@@ -752,46 +800,52 @@ export const LandingPage: React.FC = () => {
             ))}
           </div>
 
-          {/* Active Step Deep-Dive Showcase Box */}
-          <div className="rounded-xl border border-stone-200 bg-white p-6 sm:p-8 shadow-sm">
+          {/* Active Step Deep-Dive Showcase Box with ARIA Tabpanel */}
+          <div
+            className="rounded-xl border border-stone-200 bg-white p-6 sm:p-8 shadow-sm overflow-hidden"
+            role="tabpanel"
+            id={`workflow-panel-${activeWorkflowStep}`}
+            aria-labelledby={`workflow-tab-${activeWorkflowStep}`}
+          >
             {activeWorkflowStep === 0 && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-6 space-y-4">
-                  <Badge variant="teal">STAGE 1: GATE EVALUATION</Badge>
+                  <Badge variant="teal">STAGE 1: GATE PRE-ROLLOUT VALIDATION</Badge>
                   <h3 className="text-2xl font-bold text-stone-900 font-sans">
-                    Never release an unverified flag configuration.
+                    Evaluate failure scenarios before advancing a rollout.
                   </h3>
                   <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                    Gate retrieves the normalized Flagsmith configuration snapshot and executes 6 mathematical invariant checks.
-                    If variant weights fail to equal 100%, if traffic volume is insufficient, or if the baseline shows active degradation,
-                    Gate flags the rollout as <strong className="text-rose-700">BLOCKED</strong> before a single user encounters it.
+                    Gate inspects proposed rollout configurations (validating variant percentages and Prometheus label safety) and
+                    runs 6 deterministic failure simulations through the Guard engine. It produces an evidence-backed assessment
+                    (READY, WARNING, or BLOCKED) so operators can verify that alert thresholds and recovery logic behave as expected
+                    before manual traffic changes are published in Flagsmith.
                   </p>
                   <ul className="space-y-2 text-xs text-stone-700 font-mono">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
-                      Strict percentage summation (no negative or &gt;100% allocations)
+                      Static configuration checks (non-negative weights, distinct variants)
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
-                      Fallback safety verification for client trait evaluation failures
+                      6 simulated failure conditions tested through real Guard logic
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
-                      Baseline error rate verification prior to treatment exposure
+                      Readiness assessment informs operator decisions without mutating Flagsmith
                     </li>
                   </ul>
                 </div>
-                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 text-stone-200 font-mono text-2xs space-y-2 border border-stone-800">
-                  <div className="text-stone-400">// Gate Pre-Flight Invariant Output</div>
+                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 overflow-hidden">
+                  <div className="text-stone-400">// Gate Pre-Rollout Scenario Output</div>
                   <div className="text-emerald-400 font-bold">&gt; EVALUATING SNAPSHOT: snap-7c3a09</div>
-                  <div className="text-stone-300">✓ Invariant 1 (Allocation Integrity): Sum = 100.0% [PASSED]</div>
-                  <div className="text-stone-300">✓ Invariant 2 (Traffic Volume): 1,420 req/m &gt; 100 min [PASSED]</div>
-                  <div className="text-stone-300">✓ Invariant 3 (Metric Sensitivity): 3 queries registered [PASSED]</div>
-                  <div className="text-stone-300">✓ Invariant 4 (Variant Distribution): Control + Treatment [PASSED]</div>
-                  <div className="text-stone-300">✓ Invariant 5 (Fallback Readiness): Default variant set [PASSED]</div>
-                  <div className="text-stone-300">✓ Invariant 6 (Baseline Stability): Error rate 0.02% nominal [PASSED]</div>
+                  <div className="text-stone-300">✓ Scenario 1 (Normal Rollout): HEALTHY baseline confirmed [PASSED]</div>
+                  <div className="text-stone-300">✓ Scenario 2 (Error Degradation): Correctly triggers AT_RISK [PASSED]</div>
+                  <div className="text-stone-300">✓ Scenario 3 (Latency Degradation): Correctly triggers CRITICAL [PASSED]</div>
+                  <div className="text-stone-300">✓ Scenario 4 (Insufficient Traffic): Catches INSUFFICIENT_EVIDENCE [PASSED]</div>
+                  <div className="text-stone-300">✓ Scenario 5 (Stale Metrics): Telemetry lag detected [PASSED]</div>
+                  <div className="text-stone-300">✓ Scenario 6 (Missing Monitoring): Telemetry omission caught [PASSED]</div>
                   <div className="mt-2 pt-2 border-t border-stone-800 text-emerald-300 font-bold">
-                    GATE RESULT: READY FOR CANARY ALLOCATION (PROCEED)
+                    GATE ASSESSMENT: READY (Pre-rollout scenarios validated)
                   </div>
                 </div>
               </div>
@@ -805,35 +859,35 @@ export const LandingPage: React.FC = () => {
                     Continuous telemetry evaluation with hysteresis dampening.
                   </h3>
                   <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                    Once a canary is live (e.g. 10%), Guard queries Prometheus for actual system response across a configurable sliding window.
-                    Unlike simple alerts that flip-flop between warning and ok, Guard enforces minimum cooldown dwell times and requires
-                    consecutive clean windows before approving promotion.
+                    Once a canary is active, Guard queries Prometheus for actual system response across a configurable sliding window.
+                    Unlike simple alert rules that flap on transient spikes, Guard enforces minimum cooldown dwell times and requires
+                    consecutive clean windows before recommending rollout continuation.
                   </p>
                   <ul className="space-y-2 text-xs text-stone-700 font-mono">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-brand-blue shrink-0" />
-                      PromQL latency percentiles (P50, P90, P99) and error rate tracking
+                      PromQL latency percentiles (P50, P90, P95) and error rate tracking
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-brand-blue shrink-0" />
-                      Dual-threshold gating: warning holds vs critical rollbacks
+                      Dual-threshold gating: warning investigation vs critical rollback advice
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-brand-blue shrink-0" />
-                      Stateful cooldown timers prevent premature step progression
+                      Stateful cooldown timers prevent premature rollout step progression
                     </li>
                   </ul>
                 </div>
-                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 text-stone-200 font-mono text-2xs space-y-2 border border-stone-800">
+                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 overflow-hidden">
                   <div className="text-stone-400">// Guard Observation Window (5 Minutes)</div>
                   <div className="text-blue-400 font-bold">&gt; OBSERVATION: CANARY ALLOCATION 25%</div>
-                  <div className="text-stone-300">Target Metric: http_requests_duration_seconds:p99</div>
-                  <div className="text-stone-300">Baseline: 38ms | Treatment: 42ms | Margin: +4ms (Nominal)</div>
-                  <div className="text-stone-300">Error Budget Consumption: 1.2% / 100.0%</div>
-                  <div className="text-stone-300">Cooldown Dwell: 00:04:45 / 00:05:00 (Active)</div>
+                  <div className="text-stone-300">Target Metric: http_requests_duration_seconds:p95</div>
+                  <div className="text-stone-300">Observed: 142ms | Configured Threshold: 200ms (Nominal)</div>
+                  <div className="text-stone-300">Observed Error Rate: 0.012% | Threshold: 0.050%</div>
+                  <div className="text-stone-300">Cooldown Dwell: 00:04:45 / 00:05:00 (Elapsed)</div>
                   <div className="text-stone-300">Consecutive Clean Windows: 2 / 2 required</div>
                   <div className="mt-2 pt-2 border-t border-stone-800 text-emerald-300 font-bold">
-                    RECOMMENDATION: PROCEED (PROMOTE TO 50%)
+                    RECOMMENDATION: CONTINUE (Safe for operator to advance)
                   </div>
                 </div>
               </div>
@@ -842,40 +896,44 @@ export const LandingPage: React.FC = () => {
             {activeWorkflowStep === 2 && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-6 space-y-4">
-                  <Badge variant="teal">STAGE 3: CHRONICLE AUDIT LEDGER</Badge>
+                  <Badge variant="teal">STAGE 3: CHRONICLE EVIDENCE RECORDING</Badge>
                   <h3 className="text-2xl font-bold text-stone-900 font-sans">
-                    Tamper-evident proof for every rollout decision.
+                    Preserve tamper-evident context behind every operational event.
                   </h3>
                   <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                    Chronicle packages the snapshot fingerprint, the 6 Gate test outcomes, the Prometheus telemetry window, and the operator's
-                    decision into an append-only PostgreSQL record linked via SHA-256 hash chaining. If an incident occurs hours or weeks later,
-                    you have verifiable cryptographic proof of why the rollout was approved.
+                    Chronicle packages configuration snapshots, Gate simulation outcomes, telemetry observation summaries, and operator
+                    decisions into an append-only PostgreSQL table linked via SHA-256 hash chaining. If an incident is reviewed later,
+                    the sequential hash chain allows verification that historical records were not altered retroactively.
                   </p>
                   <ul className="space-y-2 text-xs text-stone-700 font-mono">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
-                      SHA-256 cryptographic linkage: prev_hash + payload = event_hash
+                      SHA-256 hash chaining: envelope and payload cryptographically linked
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
-                      Zero telemetry loss during database rebuilds or migrations
+                      Append-only event history stored directly in PostgreSQL
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
-                      Provides indisputable root-cause data during post-incident reviews
+                      Provides verifiable evidence during post-incident investigations
                     </li>
                   </ul>
                 </div>
-                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 text-stone-200 font-mono text-2xs space-y-2 border border-stone-800">
-                  <div className="text-stone-400">// Chronicle Cryptographic Event Record</div>
+                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 overflow-hidden">
+                  <div className="text-stone-400">// Chronicle Event Envelope (SHA-256 Chained)</div>
                   <div className="text-teal-400 font-bold">&gt; EVENT ID: evt-018f4a10c9d7</div>
                   <div className="text-stone-300">event_type: ROLLOUT_CANARY_PROMOTED</div>
-                  <div className="text-stone-300">prev_hash:  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</div>
-                  <div className="text-stone-300">event_hash: 8f4a10c9d7a2283bf3589b21a814de3910c2830a84b01e9124a9193d9e80211a</div>
+                  <div className="text-stone-300 break-all">
+                    <span className="text-stone-500">prev_hash:  </span>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+                  </div>
+                  <div className="text-stone-300 break-all">
+                    <span className="text-stone-500">event_hash: </span>8f4a10c9d7a2283bf3589b21a814de3910c2830a84b01e9124a9193d9e80211a
+                  </div>
                   <div className="text-stone-300">evidence_kind: EVIDENCE_GUARD_TELEMETRY</div>
-                  <div className="text-stone-300">signature_verified: true (Ledger intact)</div>
+                  <div className="text-stone-300">chain_verified: true (Sequential hash linkage valid)</div>
                   <div className="mt-2 pt-2 border-t border-stone-800 text-teal-300 font-bold">
-                    STATUS: APPENDED TO IMMUTABLE AUDIT LEDGER
+                    STATUS: COMMITTED TO TAMPER-EVIDENT EVENT HISTORY
                   </div>
                 </div>
               </div>
@@ -899,13 +957,13 @@ export const LandingPage: React.FC = () => {
               Total transparency at every rollout milestone.
             </h2>
             <p className="mt-3 text-stone-400 text-base leading-relaxed font-light">
-              No black boxes or hidden heuristics. Every decision recommendation is presented with the underlying telemetry,
-              safety thresholds, and audit evidence.
+              No black boxes or hidden heuristics. Every decision recommendation is presented with observed telemetry,
+              configured policy thresholds, and audit evidence.
             </p>
           </div>
 
-          {/* Facet Navigation Tabs */}
-          <div className="flex flex-wrap gap-2 mb-6 border-b border-brand-slate-border pb-3">
+          {/* Facet Navigation Tabs with ARIA */}
+          <div className="flex flex-wrap gap-2 mb-6 border-b border-brand-slate-border pb-3" role="tablist" aria-label="Operational Facet Tabs">
             {[
               { id: 'rollout', label: '1. Rollout State & Allocations' },
               { id: 'telemetry', label: '2. Live Risk Indicators' },
@@ -915,8 +973,14 @@ export const LandingPage: React.FC = () => {
               <button
                 key={facet.id}
                 type="button"
+                role="tab"
+                id={`facet-tab-${facet.id}`}
+                aria-selected={activeVisibilityFacet === facet.id}
+                aria-controls={`facet-panel-${facet.id}`}
+                tabIndex={activeVisibilityFacet === facet.id ? 0 : -1}
                 onClick={() => setActiveVisibilityFacet(facet.id as typeof activeVisibilityFacet)}
-                className={`px-4 py-2 rounded-lg text-xs font-mono font-medium transition-all ${
+                onKeyDown={(e) => handleFacetKeyDown(e, facet.id)}
+                className={`px-4 py-2 rounded-lg text-xs font-mono font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal ${
                   activeVisibilityFacet === facet.id
                     ? 'bg-brand-teal text-white shadow-sm'
                     : 'bg-brand-slate-card text-stone-400 hover:text-white hover:bg-brand-slate border border-brand-slate-border'
@@ -927,8 +991,13 @@ export const LandingPage: React.FC = () => {
             ))}
           </div>
 
-          {/* Interactive Interface Facet Display */}
-          <div className="rounded-xl border border-brand-slate-border bg-brand-slate-card p-6 shadow-xl">
+          {/* Interactive Interface Facet Display with ARIA Tabpanel */}
+          <div
+            className="rounded-xl border border-brand-slate-border bg-brand-slate-card p-6 shadow-xl overflow-hidden"
+            role="tabpanel"
+            id={`facet-panel-${activeVisibilityFacet}`}
+            aria-labelledby={`facet-tab-${activeVisibilityFacet}`}
+          >
             {activeVisibilityFacet === 'rollout' && (
               <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-brand-slate-border">
@@ -962,13 +1031,13 @@ export const LandingPage: React.FC = () => {
                   </div>
                   <div className="p-4 rounded-lg bg-brand-slate border border-brand-slate-border">
                     <span className="text-stone-400 text-3xs uppercase">Fallback Behavior</span>
-                    <div className="text-lg font-bold text-emerald-400 mt-1">SAFE</div>
+                    <div className="text-lg font-bold text-emerald-400 mt-1">DEFINED</div>
                     <span className="text-stone-500 text-2xs">Default: legacy_checkout</span>
                   </div>
                 </div>
 
                 <div className="p-3 rounded-lg bg-brand-slate/60 border border-brand-slate-border text-2xs text-stone-400 flex items-center justify-between">
-                  <span>Allocation Invariant: Sum equals 100.0% (Verified by Gate Engine)</span>
+                  <span>Configuration Validation: Allocations sum to 100.0% (Verified in Snapshot)</span>
                   <span className="text-emerald-400 font-bold font-mono">100.00%</span>
                 </div>
               </div>
@@ -978,7 +1047,7 @@ export const LandingPage: React.FC = () => {
               <div className="space-y-6">
                 <div className="flex items-center justify-between pb-4 border-b border-brand-slate-border">
                   <h3 className="text-base font-bold text-white font-mono">
-                    Prometheus Query Observations
+                    Prometheus Telemetry Observations
                   </h3>
                   <span className="text-2xs font-mono text-stone-400">
                     Resolution: 15s • Sliding Window: 5m
@@ -988,36 +1057,36 @@ export const LandingPage: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
                   <div className="p-4 rounded-lg bg-brand-slate border border-brand-slate-border space-y-2">
                     <div className="flex justify-between text-2xs">
-                      <span className="text-stone-400">P99 LATENCY VS BUDGET</span>
+                      <span className="text-stone-400">P95 LATENCY OBSERVATION</span>
                       <span className="text-emerald-400 font-bold">NOMINAL</span>
                     </div>
-                    <div className="text-2xl font-bold text-white">41.8ms</div>
+                    <div className="text-2xl font-bold text-white">142ms</div>
                     <div className="h-1.5 w-full bg-brand-slate-shell rounded overflow-hidden">
-                      <div className="h-full bg-brand-teal" style={{ width: '35%' }} />
+                      <div className="h-full bg-brand-teal" style={{ width: '71%' }} />
                     </div>
                     <span className="text-3xs text-stone-500">
-                      Budget: 120ms • Delta from baseline: +3.2ms (+8%)
+                      Configured Policy Threshold: 200ms • Baseline: 135ms
                     </span>
                   </div>
 
                   <div className="p-4 rounded-lg bg-brand-slate border border-brand-slate-border space-y-2">
                     <div className="flex justify-between text-2xs">
-                      <span className="text-stone-400">HTTP 5XX ERROR RATE</span>
+                      <span className="text-stone-400">HTTP ERROR RATE</span>
                       <span className="text-emerald-400 font-bold">STABLE</span>
                     </div>
-                    <div className="text-2xl font-bold text-white">0.016%</div>
+                    <div className="text-2xl font-bold text-white">0.012%</div>
                     <div className="h-1.5 w-full bg-brand-slate-shell rounded overflow-hidden">
-                      <div className="h-full bg-emerald-500" style={{ width: '12%' }} />
+                      <div className="h-full bg-emerald-500" style={{ width: '24%' }} />
                     </div>
                     <span className="text-3xs text-stone-500">
-                      Warning threshold: 0.50% • Critical threshold: 2.00%
+                      Warning threshold: 0.050% • Critical threshold: 0.200%
                     </span>
                   </div>
                 </div>
 
                 <div className="p-3 rounded-lg bg-brand-slate/60 border border-brand-slate-border text-2xs text-stone-400 flex items-center justify-between font-mono">
-                  <span>SSRF Policy Check: Endpoint strictly validated against private IP blocks</span>
-                  <span className="text-teal-400">PROTECTED</span>
+                  <span>Outbound Prometheus Query: Host validated against private IP restrictions</span>
+                  <span className="text-teal-400">VALIDATED</span>
                 </div>
               </div>
             )}
@@ -1026,40 +1095,40 @@ export const LandingPage: React.FC = () => {
               <div className="space-y-6">
                 <div className="flex items-center justify-between pb-4 border-b border-brand-slate-border">
                   <h3 className="text-base font-bold text-white font-mono">
-                    Guard Risk Assessment & Actionable Guidance
+                    Guard Telemetry Assessment & Guidance
                   </h3>
-                  <Badge variant="teal" size="sm">CONFIDENCE: HIGH (99.4%)</Badge>
+                  <Badge variant="teal" size="sm">EVIDENCE QUALITY: SUFFICIENT</Badge>
                 </div>
 
                 <div className="p-5 rounded-lg bg-emerald-950/40 border border-emerald-800 text-emerald-200 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-                      <span className="text-sm font-bold font-mono">RECOMMENDED ACTION: PROCEED</span>
+                      <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
+                      <span className="text-sm font-bold font-mono">RECOMMENDED ACTION: CONTINUE</span>
                     </div>
                     <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-900/60 border border-emerald-700">
-                      Cooldown Expired (05:00 elapsed)
+                      Cooldown Dwell Met (05:00 elapsed)
                     </span>
                   </div>
                   <p className="text-xs text-stone-300 font-sans leading-relaxed">
-                    Telemetry evaluation indicates that all service performance invariants are comfortably within nominal bounds.
-                    Zero threshold breaches have occurred across 3 consecutive 5-minute sampling windows. It is mathematically safe
-                    to advance the canary allocation from 30% to 50%.
+                    Telemetry evaluation indicates that all observed metrics are comfortably within configured policy thresholds.
+                    Zero threshold breaches have occurred across 2 consecutive 5-minute sampling windows. The Guard engine recommends
+                    that it is safe for an operator to continue advancing the canary allocation.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-2xs">
                   <div className="p-3 rounded bg-brand-slate border border-brand-slate-border">
-                    <span className="text-stone-400">Consecutive Windows</span>
-                    <div className="text-white font-bold mt-0.5">3 / 2 Required</div>
+                    <span className="text-stone-400">Evaluation Window</span>
+                    <div className="text-white font-bold mt-0.5">5 Minutes (Sliding)</div>
                   </div>
                   <div className="p-3 rounded bg-brand-slate border border-brand-slate-border">
-                    <span className="text-stone-400">Risk Score</span>
-                    <div className="text-emerald-400 font-bold mt-0.5">0.04 (Low Risk)</div>
+                    <span className="text-stone-400">Consecutive Clean Windows</span>
+                    <div className="text-emerald-400 font-bold mt-0.5">2 / 2 Required</div>
                   </div>
                   <div className="p-3 rounded bg-brand-slate border border-brand-slate-border">
-                    <span className="text-stone-400">Rollback Trigger</span>
-                    <div className="text-stone-300 font-bold mt-0.5">Disarmed</div>
+                    <span className="text-stone-400">Evidence Freshness</span>
+                    <div className="text-stone-300 font-bold mt-0.5">10s Lag (Nominal)</div>
                   </div>
                 </div>
               </div>
@@ -1080,7 +1149,7 @@ export const LandingPage: React.FC = () => {
                   {[
                     {
                       id: 'evt-018f4a10',
-                      type: 'ROLLOUT_DECISION_PROCEED',
+                      type: 'ROLLOUT_DECISION_RECORDED',
                       source: 'GuardOrchestrator',
                       time: '2 minutes ago',
                       hash: '8f4a10c9d7a2283bf3589b21a814de3910c2830a',
@@ -1094,7 +1163,7 @@ export const LandingPage: React.FC = () => {
                     },
                     {
                       id: 'evt-018f49a1',
-                      type: 'GATE_EVALUATION_PASSED',
+                      type: 'GATE_EVALUATION_COMPLETED',
                       source: 'GateEngine',
                       time: '12 minutes ago',
                       hash: '9a102c48192a8301928491823019284910294812',
@@ -1109,15 +1178,15 @@ export const LandingPage: React.FC = () => {
                   ].map((evt) => (
                     <div
                       key={evt.id}
-                      className="p-3 rounded-lg bg-brand-slate border border-brand-slate-border flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      className="p-3 rounded-lg bg-brand-slate border border-brand-slate-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 overflow-hidden"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <Hash className="h-3.5 w-3.5 text-brand-teal shrink-0" />
-                        <span className="text-white font-bold">{evt.type}</span>
-                        <span className="text-stone-500 font-sans text-3xs">by {evt.source}</span>
+                        <span className="text-white font-bold truncate">{evt.type}</span>
+                        <span className="text-stone-500 font-sans text-3xs shrink-0">by {evt.source}</span>
                       </div>
-                      <div className="flex items-center gap-4 text-stone-400">
-                        <span className="text-teal-400/80 truncate max-w-xs">{evt.hash}...</span>
+                      <div className="flex items-center gap-4 text-stone-400 min-w-0 shrink-0">
+                        <span className="text-teal-400/80 font-mono text-3xs truncate max-w-[200px]">{evt.hash}...</span>
                         <span className="text-stone-500 shrink-0">{evt.time}</span>
                       </div>
                     </div>
@@ -1127,7 +1196,9 @@ export const LandingPage: React.FC = () => {
             )}
 
             <div className="mt-6 pt-3 border-t border-brand-slate-border text-center text-3xs font-mono text-stone-400">
-              Interactive Product Interface Demonstration • Demonstrative Data
+              <span className="px-2 py-0.5 rounded bg-brand-slate-border/50 text-stone-300">
+                ILLUSTRATIVE OPERATOR CONSOLE PREVIEW • DEMONSTRATION DATA
+              </span>
             </div>
           </div>
         </div>
@@ -1174,7 +1245,7 @@ export const LandingPage: React.FC = () => {
               </h3>
               <p className="text-xs text-stone-600 leading-relaxed font-sans">
                 Executes native PromQL queries for latency percentiles, error rates, and traffic throughput.
-                Parses Prometheus histogram formats and applies SSRF validation to every outbound call.
+                Parses Prometheus histogram formats and validates outbound request endpoints.
               </p>
             </div>
 
@@ -1183,11 +1254,11 @@ export const LandingPage: React.FC = () => {
                 <Scale className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-stone-900 mb-2 font-sans">
-                Deterministic Gate Invariants
+                Deterministic Gate Scenarios
               </h3>
               <p className="text-xs text-stone-600 leading-relaxed font-sans">
-                Evaluates 6 automated pre-flight mathematical checks. Verifies allocation sum integrity, traffic
-                sufficiency, fallback readiness, and baseline stability before enabling user traffic.
+                Simulates 6 predefined failure scenarios through the real Guard engine. Tests policy response against
+                error spikes, latency regressions, traffic dips, stale metrics, and omitted monitoring before operators change live traffic.
               </p>
             </div>
 
@@ -1200,7 +1271,7 @@ export const LandingPage: React.FC = () => {
               </h3>
               <p className="text-xs text-stone-600 leading-relaxed font-sans">
                 Prevents alert flapping through dual threshold gates and minimum stabilization dwell times.
-                Requires multiple consecutive clean windows before recovering from a warning state.
+                Requires multiple consecutive clean windows before recommending rollout progression.
               </p>
             </div>
 
@@ -1212,8 +1283,8 @@ export const LandingPage: React.FC = () => {
                 Evidence-Backed Recommendations
               </h3>
               <p className="text-xs text-stone-600 leading-relaxed font-sans">
-                Computes clear prescriptive operator guidance (PROCEED, HOLD, ROLLBACK) backed by real mathematical
-                evidence, observed error budget consumption, and confidence scores.
+                Produces prescriptive operator guidance (CONTINUE, INVESTIGATE, PAUSE_ROLLOUT, ROLLBACK_RECOMMENDED) backed by
+                observed telemetry values, threshold deltas, and evidence sufficiency assessments.
               </p>
             </div>
 
@@ -1222,11 +1293,11 @@ export const LandingPage: React.FC = () => {
                 <Hash className="h-5 w-5" />
               </div>
               <h3 className="text-base font-bold text-stone-900 mb-2 font-sans">
-                Tamper-Evident Incident History
+                Tamper-Evident Event History
               </h3>
               <p className="text-xs text-stone-600 leading-relaxed font-sans">
-                Preserves every snapshot, check result, and decision in an append-only PostgreSQL ledger chained
-                with SHA-256 hashes, providing indisputable non-repudiation for compliance and post-mortems.
+                Preserves configuration snapshots, pre-rollout simulations, and Guard telemetry assessments in an
+                append-only PostgreSQL table chained with SHA-256 hashes for post-incident review and integrity verification.
               </p>
             </div>
           </div>
@@ -1257,9 +1328,9 @@ export const LandingPage: React.FC = () => {
                 <Server className="h-4 w-4" />
                 <span>SELF-HOSTED DEPLOYMENT</span>
               </div>
-              <h4 className="text-base font-bold text-white mb-1.5 font-sans">Zero External Telemetry Leakage</h4>
+              <h4 className="text-base font-bold text-white mb-1.5 font-sans">Self-Hosted Infrastructure</h4>
               <p className="text-xs text-stone-400 leading-relaxed font-light">
-                Deploys completely within your private cloud or VPC via Docker Compose or Kubernetes. No customer data or flag configs ever leave your network.
+                Runs on your own servers or VMs via Docker Compose. Operates without sending telemetry or feature configuration to third-party SaaS analytics services.
               </p>
             </div>
 
@@ -1299,11 +1370,11 @@ export const LandingPage: React.FC = () => {
             <div className="p-6 rounded-xl border border-brand-slate-border bg-brand-slate-card">
               <div className="flex items-center gap-2 text-blue-400 font-mono text-xs font-bold mb-2">
                 <ShieldCheck className="h-4 w-4" />
-                <span>SSRF NETWORK PROTECTION</span>
+                <span>OUTBOUND TARGET VALIDATION</span>
               </div>
-              <h4 className="text-base font-bold text-white mb-1.5 font-sans">Validated Outbound Routing</h4>
+              <h4 className="text-base font-bold text-white mb-1.5 font-sans">Outbound SSRF Filtering</h4>
               <p className="text-xs text-stone-400 leading-relaxed font-light">
-                All outbound HTTP requests to Flagsmith and Prometheus validate destination IPs against private/internal IP filters to prevent Server-Side Request Forgery.
+                All outbound HTTP requests to Flagsmith and Prometheus validate destination IPs against private, link-local, and cloud metadata blocks (with environment-level developer overrides).
               </p>
             </div>
 
@@ -1354,7 +1425,7 @@ export const LandingPage: React.FC = () => {
                 href="https://github.com/Nithin-Bhargav-07/Rampart-demo"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-stone-800 text-sm font-medium text-stone-300 hover:text-white hover:bg-stone-900 transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-stone-800 text-sm font-medium text-stone-300 hover:text-white hover:bg-stone-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
               >
                 <Terminal className="h-4 w-4" />
                 View on GitHub
@@ -1430,7 +1501,7 @@ export const LandingPage: React.FC = () => {
                     href="https://github.com/Nithin-Bhargav-07/Rampart-demo"
                     target="_blank"
                     rel="noreferrer"
-                    className="hover:text-white transition-colors inline-flex items-center gap-1"
+                    className="hover:text-white transition-colors inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded"
                   >
                     GitHub Source <ExternalLink className="h-3 w-3" />
                   </a>
