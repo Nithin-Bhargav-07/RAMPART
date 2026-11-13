@@ -108,8 +108,12 @@ class CommandCenterService:
             select(FlagsmithSnapshotRecord).order_by(FlagsmithSnapshotRecord.created_at.desc()).limit(1)
         ).scalar_one_or_none()
 
-        fs_is_configured = fs_rec is not None
-        fs_is_connected = fs_rec is not None and fs_rec.status == "CONNECTED"
+        fs_is_configured = (
+            fs_rec is not None
+            and bool(fs_rec.encrypted_master_api_key)
+            and fs_rec.status != "DISCONNECTED"
+        )
+        fs_is_connected = fs_is_configured and fs_rec.status == "CONNECTED"
         fs_has_trusted = latest_snap is not None and bool(latest_snap.is_trusted)
         fs_freshness = None
         if latest_snap and latest_snap.retrieved_at:

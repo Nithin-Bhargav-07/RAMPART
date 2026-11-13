@@ -71,3 +71,13 @@ export async function logout(): Promise<MessageResponse> {
     throw error;
   }
 }
+
+export async function changePassword(payload: {
+  current_password: string;
+  new_password: string;
+}): Promise<MessageResponse> {
+  return apiClient<MessageResponse>('/api/v1/auth/password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

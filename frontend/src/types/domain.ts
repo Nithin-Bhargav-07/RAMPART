@@ -156,6 +156,67 @@ export interface FlagsmithIntegrationStatus {
   has_trusted_snapshot?: boolean;
   latest_snapshot_fingerprint?: string | null;
   latest_snapshot_completeness?: string | null;
+  snapshot_freshness_seconds?: number | null;
+  is_snapshot_stale?: boolean;
+}
+
+export interface FlagsmithConnectRequest {
+  api_url: string;
+  master_api_key: string;
+}
+
+export interface FlagsmithConnectionTestResponse {
+  success: boolean;
+  stage: string;
+  error_type?: string | null;
+  error_message?: string | null;
+  tested_at: string;
+  details?: Record<string, unknown>;
+}
+
+export interface FlagsmithProject {
+  id: number;
+  name: string;
+  organisation?: number | null;
+  hide_disabled_flags: boolean;
+}
+
+export interface FlagsmithEnvironment {
+  id: number;
+  name: string;
+  project_id: number;
+  use_v2_feature_versioning: boolean;
+  allow_client_traits: boolean;
+  api_key_masked?: string | null;
+}
+
+export interface FlagsmithSelectionRequest {
+  project_id: number;
+  environment_id: number;
+}
+
+export interface FlagsmithSnapshotSummary {
+  snapshot_id: string;
+  project_id: number;
+  project_name: string;
+  environment_id: number;
+  environment_name: string;
+  fingerprint: string;
+  completeness: string;
+  is_trusted: boolean;
+  features_count: number;
+  feature_states_count: number;
+  segments_count: number;
+  feature_segments_count: number;
+  issues: string[];
+  retrieved_at: string;
+  created_at: string;
+}
+
+export interface FlagsmithDisconnectResponse {
+  success: boolean;
+  message: string;
+  historical_evidence_retained: boolean;
 }
 
 export interface PrometheusIntegrationStatus {

@@ -48,6 +48,8 @@ class FlagsmithIntegrationStatusResponse(BaseModel):
     has_trusted_snapshot: bool = False
     latest_snapshot_fingerprint: Optional[str] = None
     latest_snapshot_completeness: Optional[str] = None
+    snapshot_freshness_seconds: Optional[float] = None
+    is_snapshot_stale: bool = False
 
 
 class FlagsmithConnectionTestResponse(BaseModel):

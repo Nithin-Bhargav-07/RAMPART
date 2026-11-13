@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
+import threading
 from typing import List, Optional
 from uuid import uuid4
 
@@ -23,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_session, require_admin, verify_csrf
+from app.auth.dependencies import get_current_session, require_admin, require_developer, verify_csrf
 from app.auth.models import AdminSession, AdminUser
 from app.config import Settings, get_settings
 from app.database import get_db
@@ -73,6 +74,9 @@ router = APIRouter(tags=["Flagsmith Integration"])
 
 # Test override hook for isolated mock client in automated testing
 _custom_adapter_client: Optional[any] = None
+
+# Concurrency lock to prevent concurrent snapshot retrievals from corrupting state
+_snapshot_lock = threading.Lock()
 
 
 def _build_adapter(config: FlagsmithIntegrationConfig) -> FlagsmithAdapter:
@@ -176,23 +180,33 @@ def _handle_adapter_errors(exc: Exception) -> HTTPException:
 )
 def get_integration_status(
     db: Session = Depends(get_db),
-    _session: Optional[AdminSession] = Depends(get_current_session),
+    _user: AdminUser = Depends(require_developer),
 ) -> FlagsmithIntegrationStatusResponse:
     """Return safe integration status view. Raw credentials are never exposed."""
     integration = _get_integration_or_none(db)
-    if integration is None or integration.status == "DISCONNECTED":
+    if integration is None or integration.status == "DISCONNECTED" or not integration.encrypted_master_api_key:
         return FlagsmithIntegrationStatusResponse(
             is_configured=False,
             status="UNCONFIGURED",
         )
 
-    # Check latest snapshot for trust status and fingerprint
+    # Check latest snapshot for trust status, fingerprint, and freshness
     latest_snap_stmt = (
         select(FlagsmithSnapshotRecord)
         .order_by(FlagsmithSnapshotRecord.created_at.desc())
         .limit(1)
     )
     latest_snap = db.execute(latest_snap_stmt).scalar_one_or_none()
+
+    now = datetime.now(timezone.utc)
+    freshness = None
+    is_stale = False
+    if latest_snap and latest_snap.retrieved_at:
+        retrieved = latest_snap.retrieved_at
+        if retrieved.tzinfo is None:
+            retrieved = retrieved.replace(tzinfo=timezone.utc)
+        freshness = max(0.0, (now - retrieved).total_seconds())
+        is_stale = freshness > 86400.0  # > 24 hours
 
     return FlagsmithIntegrationStatusResponse(
         is_configured=bool(integration.encrypted_master_api_key),
@@ -211,6 +225,8 @@ def get_integration_status(
         has_trusted_snapshot=bool(latest_snap and latest_snap.is_trusted),
         latest_snapshot_fingerprint=latest_snap.fingerprint if latest_snap else None,
         latest_snapshot_completeness=latest_snap.completeness if latest_snap else None,
+        snapshot_freshness_seconds=freshness,
+        is_snapshot_stale=is_stale,
     )
 
 
@@ -286,6 +302,14 @@ def connect_flagsmith(
         )
         db.add(integration)
     else:
+        # If API URL or master API key changed, invalidate previous project/environment selection
+        if integration.api_url != config.api_url or integration.encrypted_master_api_key != encrypted_key:
+            integration.selected_project_id = None
+            integration.selected_project_name = None
+            integration.selected_environment_id = None
+            integration.selected_environment_name = None
+            integration.selected_environment_api_key = None
+
         integration.api_url = config.api_url
         integration.encrypted_master_api_key = encrypted_key
         integration.master_api_key_last_four = last_four
@@ -348,7 +372,12 @@ def test_flagsmith_connection(
         integration.last_connection_test_at = now
         integration.last_connection_test_success = False
         integration.last_connection_test_error = str(exc)
-        integration.status = "FAILED"
+        if isinstance(exc, (FlagsmithAuthenticationError, FlagsmithPermissionError)):
+            integration.status = "AUTH_FAILED"
+        elif isinstance(exc, (FlagsmithTimeoutError, FlagsmithConnectionError, FlagsmithSSRFError)):
+            integration.status = "CONNECTION_FAILED"
+        else:
+            integration.status = "FAILED"
         db.commit()
 
         record_connection_event(
@@ -368,7 +397,12 @@ def test_flagsmith_connection(
         integration.status = "CONNECTED"
         integration.last_successful_connection_at = now
     else:
-        integration.status = "FAILED"
+        if test_result.error_type in ("AUTHENTICATION_FAILED", "PERMISSION_DENIED"):
+            integration.status = "AUTH_FAILED"
+        elif test_result.error_type in ("TIMEOUT", "CONNECTION_FAILED", "SSRF_POLICY_BLOCKED"):
+            integration.status = "CONNECTION_FAILED"
+        else:
+            integration.status = "FAILED"
     db.commit()
 
     record_connection_event(
@@ -576,6 +610,14 @@ def retrieve_configuration_snapshot(
         except Exception:
             env_api_key = integration.selected_environment_api_key
 
+    # Acquire concurrency lock to prevent overlapping snapshot fetches
+    acquired = _snapshot_lock.acquire(blocking=False)
+    if not acquired:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A snapshot retrieval operation is already in progress. Please wait for it to complete.",
+        )
+
     try:
         snapshot = adapter.get_configuration_snapshot(
             project_id=integration.selected_project_id,
@@ -583,6 +625,8 @@ def retrieve_configuration_snapshot(
         )
     except Exception as exc:
         raise _handle_adapter_errors(exc)
+    finally:
+        _snapshot_lock.release()
 
     # Persist snapshot record
     now = datetime.now(timezone.utc)
@@ -658,7 +702,7 @@ def retrieve_configuration_snapshot(
 )
 def get_latest_snapshot(
     db: Session = Depends(get_db),
-    session: AdminSession = Depends(get_current_session),
+    _user: AdminUser = Depends(require_developer),
 ) -> FlagsmithSnapshotSummaryResponse:
     """Return summary metadata of the most recently persisted configuration snapshot."""
     stmt = (

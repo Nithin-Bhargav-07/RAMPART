@@ -33,17 +33,17 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       'bg-[#EBF6F1] text-[#245942] border-[#B6DEC9] dark:bg-[#1B2B23] dark:text-[#7BCBB0] dark:border-[#2D4A3B]';
     dotStyles = 'bg-[#55A985]';
     IconComponent = CheckCircle2;
-  } else if (['WARNING', 'AT_RISK', 'HOLD', 'PENDING', 'CANARY'].includes(normStatus)) {
+  } else if (['WARNING', 'AT_RISK', 'HOLD', 'PENDING', 'CANARY', 'STALE'].includes(normStatus)) {
     variantStyles =
       'bg-[#FCF7ED] text-[#7D5715] border-[#F2D79E] dark:bg-[#2C2417] dark:text-[#E6C078] dark:border-[#4D3E25]';
     dotStyles = 'bg-[#D6A34D]';
     IconComponent = AlertTriangle;
-  } else if (['CRITICAL', 'BLOCKED', 'FAILED', 'ROLLBACK'].includes(normStatus)) {
+  } else if (['CRITICAL', 'BLOCKED', 'FAILED', 'ROLLBACK', 'AUTH_FAILED', 'CONNECTION_FAILED', 'AUTHENTICATION_FAILED'].includes(normStatus)) {
     variantStyles =
       'bg-[#FDF1F2] text-[#8B2127] border-[#F4B6BA] dark:bg-[#2D1B1E] dark:text-[#F09B9F] dark:border-[#4F2B30]';
     dotStyles = 'bg-[#E36B72]';
     IconComponent = AlertOctagon;
-  } else if (['IN_PROGRESS', 'EVALUATING'].includes(normStatus)) {
+  } else if (['IN_PROGRESS', 'EVALUATING', 'TESTING'].includes(normStatus)) {
     variantStyles =
       'bg-[#EAF1FA] text-[#477BC4] border-[#477BC4]/30 dark:bg-[#26364B] dark:text-[#83A9E8] dark:border-[#83A9E8]/40';
     dotStyles = 'bg-[#477BC4] dark:bg-[#83A9E8]';
