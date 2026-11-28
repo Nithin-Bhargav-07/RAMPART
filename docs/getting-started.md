@@ -92,9 +92,9 @@ pytest tests/test_demo_mode_scenarios.py -v
 pytest tests/test_provenance_and_operating_modes.py -v
 ```
 
-PostgreSQL integration tests (requires running PostgreSQL):
+PostgreSQL integration tests (requires running PostgreSQL with an isolated `rampart_test` database):
 ```bash
-TEST_DATABASE_URL="postgresql://rampart:rampart_secret@localhost:5432/rampart" pytest tests/test_postgres_integration.py -v
+TEST_DATABASE_URL="postgresql://rampart:rampart_secret@localhost:5432/rampart_test" pytest tests/test_postgres_integration.py -v
 ```
 
 ### Frontend Tests & Production Build
@@ -115,3 +115,25 @@ npm --prefix frontend run build
   Ensure you are accessing the frontend through `http://localhost:5173` (listed in `CORS_ORIGINS`) so session cookies and `X-CSRF-Token` headers are sent.
 - **Automated tests raise `RuntimeError` about `rampart.db`:**
   Tests with `ENVIRONMENT=test` or `OPERATING_MODE=TEST` are blocked by `app/database.py` from connecting to `rampart.db`; use `sqlite:///:memory:` or a dedicated test database.
+
+---
+
+## 8. Free Cloud Deployment (Render Free + Neon Free)
+
+RAMPART's multi-stage [`Dockerfile`](../Dockerfile) builds the React SPA and serves both frontend and backend from a single origin behind Render's HTTPS proxy.
+
+1. **Neon Free PostgreSQL:** Create one Neon project with two separate databases (`rampart` for `DATABASE_URL` and `rampart_demo` for `DEMO_DATABASE_URL`, both with `?sslmode=require`).
+2. **Render Free Web Service:** Connect GitHub (`https://github.com/Nithin-Bhargav-07/RAMPART`, branch `main`), choose **Docker**, set Health Check Path to `/api/v1/health`, and configure environment variables:
+   - `ENVIRONMENT=production`, `OPERATING_MODE=OPERATIONAL`
+   - `DATABASE_URL`, `DEMO_DATABASE_URL`
+   - `SECRET_KEY`, `FLAGSMITH_ENCRYPTION_KEY`
+   - `COOKIE_SECURE=true`, `COOKIE_SAMESITE=lax`, `CORS_ORIGINS=["https://<your-service>.onrender.com"]`
+   - `ALLOW_PUBLIC_REGISTRATION=false`, `MONITORING_WORKER_ENABLED=false`
+   - `JUDGE_ADMIN_USERNAME`, `JUDGE_ADMIN_PASSWORD`
+3. **Judge Account Bootstrap & Password Rotation:**
+   - On startup, [`scripts/entrypoint.sh`](../scripts/entrypoint.sh) runs `alembic upgrade head` and `python /app/scripts/bootstrap_judge_admin.py` (which creates the judge `ADMIN` account only if absent and never resets passwords or revokes sessions on restarts).
+   - To rotate the judge password explicitly, update `JUDGE_ADMIN_PASSWORD` in Render and run:
+     ```bash
+     python /app/scripts/bootstrap_judge_admin.py --rotate-password
+     ```
+     This updates the Argon2id hash and revokes all active sessions for that account.
