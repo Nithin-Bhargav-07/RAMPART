@@ -52,7 +52,7 @@ export const ResolveModal: React.FC<ResolveModalProps> = ({
           </div>
         )}
         <div>
-          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+          <label className="block text-xs font-semibold text-[#777777] dark:text-stone-300 mb-1">
             Resolution Summary / Root Cause <span className="text-rose-500">*</span>
           </label>
           <textarea
@@ -60,7 +60,7 @@ export const ResolveModal: React.FC<ResolveModalProps> = ({
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder="Describe what resolved the risk or why telemetry normalized..."
-            className="w-full text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] p-2.5 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8] focus:border-transparent font-sans"
+            className="w-full text-xs rounded-md border border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] p-2.5 focus:outline-none focus:ring-2 focus:ring-[#1F1F1F] dark:focus:ring-white focus:border-transparent font-sans"
             autoFocus
           />
         </div>
@@ -127,7 +127,7 @@ export const DismissModal: React.FC<DismissModalProps> = ({
           </div>
         )}
         <div>
-          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+          <label className="block text-xs font-semibold text-[#777777] dark:text-stone-300 mb-1">
             Reason for Dismissal <span className="text-rose-500">*</span>
           </label>
           <textarea
@@ -135,7 +135,7 @@ export const DismissModal: React.FC<DismissModalProps> = ({
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder="Explain why this finding is dismissed (e.g. expected load test, acknowledged maintenance window)..."
-            className="w-full text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] p-2.5 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8] focus:border-transparent font-sans"
+            className="w-full text-xs rounded-md border border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] p-2.5 focus:outline-none focus:ring-2 focus:ring-[#1F1F1F] dark:focus:ring-white focus:border-transparent font-sans"
             autoFocus
           />
         </div>
@@ -199,13 +199,13 @@ export const AssignModal: React.FC<AssignModalProps> = ({
           </div>
         )}
         <div>
-          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+          <label className="block text-xs font-semibold text-[#777777] dark:text-stone-300 mb-1">
             Assignee
           </label>
           <select
             value={selectedId === null ? '' : selectedId}
             onChange={(e) => setSelectedId(e.target.value === '' ? null : Number(e.target.value))}
-            className="w-full text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] p-2 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8]"
+            className="w-full text-xs rounded-md border border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] p-2 focus:outline-none focus:ring-2 focus:ring-[#1F1F1F] dark:focus:ring-white"
           >
             <option value="">— Unassigned —</option>
             {assignees.map((user) => (
@@ -303,7 +303,7 @@ export const CreateInvestigationModal: React.FC<CreateInvestigationModalProps> =
           </div>
         )}
         <div>
-          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+          <label className="block text-xs font-semibold text-[#777777] dark:text-stone-300 mb-1">
             Finding Title <span className="text-rose-500">*</span>
           </label>
           <input
@@ -311,18 +311,18 @@ export const CreateInvestigationModal: React.FC<CreateInvestigationModalProps> =
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Memory pressure on payment processing service"
-            className="w-full text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] p-2 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8]"
+            className="w-full text-xs rounded-md border border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] p-2 focus:outline-none focus:ring-2 focus:ring-[#1F1F1F] dark:focus:ring-white"
             autoFocus
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+          <label className="block text-xs font-semibold text-[#777777] dark:text-stone-300 mb-1">
             Severity <span className="text-rose-500">*</span>
           </label>
           <select
             value={severity}
             onChange={(e) => setSeverity(e.target.value as typeof severity)}
-            className="w-full text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] p-2 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8]"
+            className="w-full text-xs rounded-md border border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] p-2 focus:outline-none focus:ring-2 focus:ring-[#1F1F1F] dark:focus:ring-white"
           >
             <option value="CRITICAL">CRITICAL (Rollout blocking)</option>
             <option value="WARNING">WARNING (Elevated risk)</option>
@@ -330,7 +330,7 @@ export const CreateInvestigationModal: React.FC<CreateInvestigationModalProps> =
           </select>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+          <label className="block text-xs font-semibold text-[#777777] dark:text-stone-300 mb-1">
             Description & Context <span className="text-rose-500">*</span>
           </label>
           <textarea
@@ -338,17 +338,17 @@ export const CreateInvestigationModal: React.FC<CreateInvestigationModalProps> =
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
             placeholder="Describe observed symptoms, hypothesis, or context..."
-            className="w-full text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] p-2.5 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8]"
+            className="w-full text-xs rounded-md border border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] p-2.5 focus:outline-none focus:ring-2 focus:ring-[#1F1F1F] dark:focus:ring-white"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+          <label className="block text-xs font-semibold text-[#777777] dark:text-stone-300 mb-1">
             Assign To (Optional)
           </label>
           <select
             value={assigneeId === null ? '' : assigneeId}
             onChange={(e) => setAssigneeId(e.target.value === '' ? null : Number(e.target.value))}
-            className="w-full text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] p-2 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8]"
+            className="w-full text-xs rounded-md border border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] p-2 focus:outline-none focus:ring-2 focus:ring-[#1F1F1F] dark:focus:ring-white"
           >
             <option value="">— Unassigned —</option>
             {assignees.map((user) => (

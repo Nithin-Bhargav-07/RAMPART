@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -37,6 +37,18 @@ export const OnboardingBanner: React.FC<OnboardingBannerProps> = ({
 }) => {
   const navigate = useNavigate();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const userToggledRef = useRef(false);
+
+  // A workspace with rollout data should lead with KPIs and the attention queue,
+  // so the checklist folds itself once data exists. An explicit toggle wins.
+  const hasOperationalData =
+    rolloutsCount > 0 || Boolean(summary && summary.active_rollouts_count > 0);
+
+  useEffect(() => {
+    if (!userToggledRef.current && hasOperationalData) {
+      setIsCollapsed(true);
+    }
+  }, [hasOperationalData]);
 
   const fsHealth = summary?.flagsmith_health;
   const promHealth = summary?.prometheus_health;
@@ -147,22 +159,22 @@ export const OnboardingBanner: React.FC<OnboardingBannerProps> = ({
     switch (status) {
       case 'COMPLETE':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-semibold bg-[#EBF6F1] text-[#245942] border border-[#B6DEC9] dark:bg-[#1B2B23] dark:text-[#7BCBB0] dark:border-[#2D4A3B]">
-            <CheckCircle2 className="h-3 w-3 text-[#55A985]" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-semibold bg-[#EBF6F1] text-[#245942] border border-[#B6DEC9] dark:bg-[#152720] dark:text-[#59B99A] dark:border-[#204437]">
+            <CheckCircle2 className="h-3 w-3 text-[#59B99A]" />
             {label}
           </span>
         );
       case 'NEEDS_ATTENTION':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-semibold bg-[#FCF7ED] text-[#7D5715] border border-[#F2D79E] dark:bg-[#2C2417] dark:text-[#E6C078] dark:border-[#4D3E25]">
-            <AlertTriangle className="h-3 w-3 text-[#D6A34D]" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-semibold bg-[#FCF7ED] text-[#7D5715] border border-[#F2D79E] dark:bg-[#282216] dark:text-[#E6B45C] dark:border-[#463923]">
+            <AlertTriangle className="h-3 w-3 text-[#E6B45C]" />
             {label}
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-semibold bg-[#F4F5F7] text-[#626C7A] border border-[#E1E5EB] dark:bg-[#252D38] dark:text-[#A0A8B5] dark:border-[#303946]">
-            <Circle className="h-2.5 w-2.5 text-[#8992A0] dark:text-[#737E8D]" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-semibold bg-[#F4F4F4] text-[#777777] border border-[#E5E5E5] dark:bg-[#202635] dark:text-[#A1A5B5] dark:border-[#2B3241]">
+            <Circle className="h-2.5 w-2.5 text-[#999999] dark:text-[#777F90]" />
             {label}
           </span>
         );
@@ -170,22 +182,22 @@ export const OnboardingBanner: React.FC<OnboardingBannerProps> = ({
   };
 
   return (
-    <Card className="border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] transition-colors">
-      <CardHeader className="p-4 sm:p-5 border-b border-[#E1E5EB] dark:border-[#303946]">
+    <Card className="border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] transition-colors">
+      <CardHeader className="p-4 sm:p-5 border-b border-[#E5E5E5] dark:border-[#2B3241]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <div className="h-6 w-6 rounded-md bg-[#F4F5F7] dark:bg-[#252D38] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center border border-[#E1E5EB] dark:border-[#303946]">
-                <Sliders className="h-3.5 w-3.5 text-[#477BC4] dark:text-[#83A9E8]" />
+              <div className="h-6 w-6 rounded-md bg-[#F4F4F4] dark:bg-[#202635] text-[#1F1F1F] dark:text-[#ECECF4] flex items-center justify-center border border-[#E5E5E5] dark:border-[#2B3241]">
+                <Sliders className="h-3.5 w-3.5 text-[#1F1F1F] dark:text-[#ECECF4]" />
               </div>
-              <CardTitle className="text-base font-semibold text-[#202630] dark:text-[#F1F3F6]">
+              <CardTitle className="text-base font-semibold text-[#1F1F1F] dark:text-[#ECECF4]">
                 Let&apos;s get RAMPART connected
               </CardTitle>
-              <span className="text-xs font-mono font-semibold text-[#626C7A] dark:text-[#A0A8B5] px-2 py-0.5 rounded-full bg-[#F4F5F7] dark:bg-[#252D38] border border-[#E1E5EB] dark:border-[#303946]">
+              <span className="text-xs font-mono font-semibold text-[#777777] dark:text-[#A1A5B5] px-2 py-0.5 rounded-full bg-[#F4F4F4] dark:bg-[#202635] border border-[#E5E5E5] dark:border-[#2B3241]">
                 {completedCount} of {steps.length} Complete
               </span>
             </div>
-            <CardDescription className="text-xs text-[#626C7A] dark:text-[#A0A8B5]">
+            <CardDescription className="text-xs text-[#777777] dark:text-[#A1A5B5]">
               Connect upstream feature flags and metrics servers to enable autonomous rollout protection and Gate assessments.
             </CardDescription>
           </div>
@@ -193,8 +205,11 @@ export const OnboardingBanner: React.FC<OnboardingBannerProps> = ({
           <div className="flex items-center gap-2 self-start sm:self-center">
             <button
               type="button"
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className="text-xs font-mono text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#E1E5EB] dark:border-[#303946] hover:bg-[#F4F5F7] dark:hover:bg-[#252D38] transition-colors"
+              onClick={() => {
+                userToggledRef.current = true;
+                setIsCollapsed(!isCollapsed);
+              }}
+              className="text-xs font-mono text-[#777777] dark:text-[#A1A5B5] hover:text-[#1F1F1F] dark:hover:text-[#ECECF4] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#E5E5E5] dark:border-[#2B3241] hover:bg-[#F4F4F4] dark:hover:bg-[#202635] transition-colors"
             >
               {isCollapsed ? (
                 <>
@@ -212,29 +227,29 @@ export const OnboardingBanner: React.FC<OnboardingBannerProps> = ({
 
       {!isCollapsed && (
         <CardContent className="p-0">
-          <div className="divide-y divide-[#E1E5EB] dark:divide-[#303946]">
+          <div className="divide-y divide-[#E1E5EB] dark:divide-[#2B3241]">
             {steps.map((step, idx) => (
               <div
                 key={step.id}
-                className="p-3.5 sm:p-4 hover:bg-[#F9FAFB] dark:hover:bg-[#252D38]/50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
+                className="p-3.5 sm:p-4 hover:bg-[#F4F4F4] dark:hover:bg-[#202635]/50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
               >
                 <div className="flex items-start gap-3">
-                  <div className="h-6 w-6 rounded-full bg-[#F4F5F7] dark:bg-[#252D38] text-[#626C7A] dark:text-[#A0A8B5] flex items-center justify-center font-mono text-xs font-semibold shrink-0 border border-[#E1E5EB] dark:border-[#303946] mt-0.5">
+                  <div className="h-6 w-6 rounded-full bg-[#F4F4F4] dark:bg-[#202635] text-[#777777] dark:text-[#A1A5B5] flex items-center justify-center font-mono text-xs font-semibold shrink-0 border border-[#E5E5E5] dark:border-[#2B3241] mt-0.5">
                     {idx + 1}
                   </div>
 
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                      <span className="text-xs font-semibold text-[#1F1F1F] dark:text-[#ECECF4]">
                         {step.title}
                       </span>
                       {getStatusBadge(step.status, step.statusLabel)}
                     </div>
-                    <p className="text-xs text-[#626C7A] dark:text-[#A0A8B5]">
+                    <p className="text-xs text-[#777777] dark:text-[#A1A5B5]">
                       {step.description}
                     </p>
-                    <div className="flex items-center gap-1.5 text-2xs text-[#8992A0] dark:text-[#737E8D] font-mono">
-                      <HelpCircle className="h-3 w-3 text-[#8992A0] dark:text-[#737E8D] shrink-0" />
+                    <div className="flex items-center gap-1.5 text-2xs text-[#999999] dark:text-[#777F90] font-mono">
+                      <HelpCircle className="h-3 w-3 text-[#999999] dark:text-[#777F90] shrink-0" />
                       <span>{step.whyNeeded}</span>
                     </div>
                   </div>

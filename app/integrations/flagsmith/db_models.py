@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, List
+from typing import Any, List, Optional
 
 from sqlalchemy import (
     Boolean,
@@ -107,6 +107,12 @@ class FlagsmithSnapshotRecord(Base):
     fingerprint: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     completeness: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     is_trusted: Mapped[bool] = mapped_column(Boolean, nullable=False, index=True)
+    provenance: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="SYNTHETIC_FIXTURE", index=True
+    )
+    integration_id: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True, index=True
+    )
 
     features_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     feature_states_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

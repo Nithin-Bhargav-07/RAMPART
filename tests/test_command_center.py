@@ -169,6 +169,8 @@ def seed_test_data(env):
         fingerprint=fs_model.fingerprint,
         completeness="COMPLETE",
         is_trusted=True,
+        provenance="FLAGSMITH_LIVE",
+        integration_id=1,
         features_count=1,
         feature_states_count=1,
         segments_count=0,
@@ -401,6 +403,135 @@ class TestCommandCenterAPI:
         assert details["treatment_value"] == 0.09
         assert details["relative_difference"] == 8.0
         assert details["guard_recommendation"] == "ROLLBACK"
+
+    def _add_breaching_rollout(self, cc_env, rollout_id: str, assessment: dict) -> None:
+        """Persist an ACTIVE rollout whose Guard status is CRITICAL."""
+        db = cc_env.db_factory()
+        now = datetime.now(timezone.utc)
+        db.add(
+            RolloutRecord(
+                rollout_id=rollout_id,
+                feature_name=f"feature_{rollout_id}",
+                environment="production",
+                experiment_id=f"exp-{rollout_id}",
+                snapshot_id=None,
+                status="ACTIVE",
+                is_experiment=True,
+                rollout_type="CANARY",
+                control_variant="control",
+                treatment_variants=["treatment"],
+                variant_allocations=[
+                    {"variant": "control", "percentage": 90.0},
+                    {"variant": "treatment", "percentage": 10.0},
+                ],
+                required_metrics=["http_error_rate"],
+                guard_policy={"rules": []},
+                minimum_traffic_per_window=100,
+                config_version="1.0",
+                config_fingerprint="f" * 64,
+                last_guard_status="CRITICAL",
+                last_guard_recommendation=assessment.get("recommendation"),
+                last_guard_assessment=assessment,
+                created_at=now - timedelta(hours=2),
+                updated_at=now,
+            )
+        )
+        db.commit()
+        db.close()
+
+    def test_attention_queue_reads_canonical_guard_assessment(self, cc_env) -> None:
+        """Canonical GuardAssessment metric_evaluations must populate the details panel."""
+        now = datetime.now(timezone.utc)
+        self._add_breaching_rollout(
+            cc_env,
+            "rollout-canonical",
+            {
+                "overall_status": "CRITICAL",
+                "recommendation": "ROLLBACK_RECOMMENDED",
+                "evidence_quality": "SUFFICIENT",
+                "window_start": (now - timedelta(minutes=5)).isoformat(),
+                "window_end": now.isoformat(),
+                "metric_evaluations": [
+                    {
+                        "metric_name": "http_error_rate",
+                        "severity": "CRITICAL",
+                        "control_value": 0.01,
+                        "treatment_value": 0.09,
+                        "absolute_difference": 0.08,
+                        "relative_difference": 800.0,
+                        "triggered_rules": [
+                            {
+                                "threshold": 0.05,
+                                "message": "HTTP error rate exceeded 5% critical threshold",
+                            }
+                        ],
+                    }
+                ],
+                "sample_counts": {"control": 2000, "treatment": 1950},
+            },
+        )
+        cc_env.set_user("OPERATOR")
+        queue = cc_env.client.get("/api/v1/command-center/attention-queue").json()
+        item = next(i for i in queue if i["rollout_id"] == "rollout-canonical")
+
+        assert item["main_metric"] == "http_error_rate"
+        assert item["observed_value"] == 0.09
+        assert item["observed_value_formatted"] == "9.00%"
+
+        details = item["metric_details"]
+        assert details is not None
+        assert details["configured_threshold"] == 0.05
+        assert details["control_value"] == 0.01
+        assert details["treatment_value"] == 0.09
+        assert details["has_valid_comparison"] is True
+        assert details["sample_count_control"] == 2000
+        assert details["sample_count_treatment"] == 1950
+        assert details["evidence_quality"] == "SUFFICIENT"
+        assert details["guard_recommendation"] == "ROLLBACK_RECOMMENDED"
+
+    def test_attention_queue_never_claims_evidence_without_observation(self, cc_env) -> None:
+        """A stored HIGH/ROLLBACK label must not survive when no metric was observed."""
+        self._add_breaching_rollout(
+            cc_env,
+            "rollout-no-observation",
+            {
+                "overall_status": "CRITICAL",
+                "recommendation": "ROLLBACK",
+                "evidence_quality": "HIGH",
+                "metric_evaluations": [
+                    {
+                        "metric_name": "http_error_rate",
+                        "severity": "CRITICAL",
+                        "control_value": 0.01,
+                        "treatment_value": None,
+                        "triggered_rules": [{"threshold": 0.05, "message": "breach"}],
+                    }
+                ],
+            },
+        )
+        self._add_breaching_rollout(
+            cc_env,
+            "rollout-no-evaluations",
+            {
+                "overall_status": "CRITICAL",
+                "recommendation": "ROLLBACK",
+                "evidence_quality": "HIGH",
+            },
+        )
+        cc_env.set_user("OPERATOR")
+        queue = cc_env.client.get("/api/v1/command-center/attention-queue").json()
+
+        unobserved = next(i for i in queue if i["rollout_id"] == "rollout-no-observation")
+        assert unobserved["observed_value"] is None
+        assert unobserved["observed_value_formatted"] == "Unavailable"
+        assert unobserved["evidence_quality"] == "INSUFFICIENT"
+        assert unobserved["metric_details"]["guard_recommendation"] == "INVESTIGATE"
+        assert unobserved["metric_details"]["evidence_quality"] == "INSUFFICIENT"
+
+        empty = next(i for i in queue if i["rollout_id"] == "rollout-no-evaluations")
+        assert empty["main_metric"] == ""
+        assert empty["evidence_quality"] == "INSUFFICIENT"
+        assert empty["metric_details"] is None
 
     def test_activity_feed_chronicle_events(self, cc_env) -> None:
         seed_test_data(cc_env)

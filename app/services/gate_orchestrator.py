@@ -22,9 +22,13 @@ from app.integrations.prometheus.config import (
     PrometheusIntegrationConfig,
 )
 from app.integrations.prometheus.db_models import PrometheusIntegration
-from app.integrations.prometheus.query import PrometheusMetricMapping
+from app.integrations.prometheus.query import (
+    PrometheusMetricMapping,
+    build_label_selector,
+)
 from app.rollouts.db_models import RolloutRecord
 from app.services.chronicle_helpers import sanitize_payload_for_chronicle
+from app.services.errors import ChronicleWriteError, RolloutNotFoundError
 from rampart.chronicle.models import EventType, EvidenceKind
 from rampart.chronicle.repository import ChronicleRepository
 from rampart.gate.engine import GateEngine
@@ -74,13 +78,71 @@ class GateOrchestrator:
     """Service orchestrating pre-rollout Gate validations and recording evidence."""
 
     @staticmethod
+    def _resolve_target_metric(metric_name: str, mapping: PrometheusMetricMapping) -> str:
+        """Map a RAMPART metric name to its configured Prometheus metric name."""
+        lowered = metric_name.lower()
+        if "error" in lowered:
+            return mapping.http_requests_metric or mapping.evaluations_metric
+        if "traffic" in lowered or "evaluation" in lowered:
+            return mapping.evaluations_metric
+        return mapping.latency_bucket_metric
+
+    @staticmethod
+    def _custom_query_configured(metric_name: str, mapping: PrometheusMetricMapping) -> bool:
+        lowered = metric_name.lower()
+        if "error" in lowered:
+            return bool(mapping.custom_error_query)
+        if "traffic" in lowered or "evaluation" in lowered:
+            return bool(mapping.custom_traffic_query)
+        return bool(mapping.custom_latency_p95_query)
+
+    @staticmethod
+    def _series_exists(
+        client: PrometheusClient,
+        mapping: PrometheusMetricMapping,
+        metric_name: str,
+        feature_name: str,
+        variant_name: str,
+    ) -> bool:
+        """Return True when Prometheus has a live series for this metric/variant.
+
+        This checks the actual control and treatment label values for the
+        rollout's feature, rather than merely checking that a variant label
+        exists somewhere in the registry.
+        """
+        selector = build_label_selector(
+            {
+                mapping.feature_label: feature_name,
+                mapping.variant_label: variant_name,
+                **mapping.extra_labels,
+            }
+        )
+        result = client.query(f"count({metric_name}{selector})")
+        if result.is_empty:
+            return False
+        return any(
+            series.value is not None and series.value > 0 for series in result.series
+        )
+
+    @classmethod
     def check_prometheus_monitoring_readiness(
+        cls,
         db: Session,
         settings: Settings,
-        required_metrics: List[str],
+        rollout_config: RolloutConfig,
     ) -> Dict[str, MetricReadiness]:
-        """Inspect Prometheus telemetry to assess live monitoring readiness for required metrics."""
+        """Inspect Prometheus telemetry to assess live monitoring readiness.
+
+        Availability is checked against the Prometheus metric registry, and
+        variant attribution is verified by querying live control and treatment
+        series for the rollout's feature. Existence of a ``variant`` label
+        alone is not treated as sufficient evidence.
+        """
         readiness_map: Dict[str, MetricReadiness] = {}
+        required_metrics = rollout_config.required_metrics
+
+        if not required_metrics:
+            return readiness_map
 
         # 1. Fetch Prometheus integration if configured
         integ = db.execute(select(PrometheusIntegration)).scalar_one_or_none()
@@ -89,8 +151,11 @@ class GateOrchestrator:
                 readiness_map[m] = MetricReadiness(
                     metric_name=m,
                     status=ReadinessStatus.UNVERIFIED,
-                    distinguishes_variants=True,
-                    details="Prometheus telemetry integration is not configured or not connected.",
+                    distinguishes_variants=False,
+                    details=(
+                        "Prometheus telemetry integration is not configured or not connected; "
+                        "control/treatment attribution was not verified."
+                    ),
                 )
             return readiness_map
 
@@ -106,7 +171,7 @@ class GateOrchestrator:
                 password = creds.get("password")
                 bearer_token = creds.get("bearer_token")
             except Exception:
-                pass
+                logger.warning("Stored Prometheus credentials could not be decrypted.")
 
         try:
             config = PrometheusIntegrationConfig(
@@ -116,54 +181,131 @@ class GateOrchestrator:
                 password=password,
                 bearer_token=bearer_token,
                 verify_tls=integ.verify_tls,
-                allow_private_ips=settings.PROMETHEUS_ALLOW_PRIVATE_IPS if hasattr(settings, "PROMETHEUS_ALLOW_PRIVATE_IPS") else True,
-                allow_insecure_http=settings.PROMETHEUS_ALLOW_INSECURE_HTTP if hasattr(settings, "PROMETHEUS_ALLOW_INSECURE_HTTP") else True,
+                allow_private_ips=settings.PROMETHEUS_ALLOW_PRIVATE_IPS,
+                allow_insecure_http=settings.PROMETHEUS_ALLOW_INSECURE_HTTP,
             )
             client = PrometheusClient(config=config, custom_client=_custom_prometheus_client)
             known_metrics = set(client.get_metric_names())
-        except Exception as exc:
+        except Exception:
+            logger.error("Prometheus metric discovery failed during Gate readiness check.", exc_info=True)
             for m in required_metrics:
                 readiness_map[m] = MetricReadiness(
                     metric_name=m,
                     status=ReadinessStatus.UNVERIFIED,
                     distinguishes_variants=False,
-                    details=f"Failed to query Prometheus metrics: {exc}",
+                    details=(
+                        "Prometheus metric discovery failed; live readiness and "
+                        "control/treatment attribution could not be verified."
+                    ),
                 )
             return readiness_map
 
-        # 3. Check availability of each required metric
-        mapping = PrometheusMetricMapping(**(integ.metric_mappings or {}))
-
-        for m in required_metrics:
-            if "error" in m.lower():
-                target_metric_name = mapping.http_requests_metric or mapping.evaluations_metric
-            elif "traffic" in m.lower() or "evaluation" in m.lower():
-                target_metric_name = mapping.evaluations_metric
-            else:
-                target_metric_name = mapping.latency_bucket_metric
-
-            # Gracefully check known metrics with fallback to alternative registered names
-            is_avail = target_metric_name in known_metrics or not known_metrics
-            if not is_avail and "error" in m.lower() and mapping.evaluations_metric in known_metrics:
-                target_metric_name = mapping.evaluations_metric
-                is_avail = True
-            elif not is_avail and "latency" in m.lower() and "rampart_feature_evaluation_duration_seconds_bucket" in known_metrics:
-                target_metric_name = "rampart_feature_evaluation_duration_seconds_bucket"
-                is_avail = True
-
-            if is_avail:
+        if not known_metrics:
+            for m in required_metrics:
                 readiness_map[m] = MetricReadiness(
                     metric_name=m,
-                    status=ReadinessStatus.AVAILABLE,
-                    distinguishes_variants=True,
-                    details=f"Metric '{target_metric_name}' is registered and active in Prometheus.",
+                    status=ReadinessStatus.UNVERIFIED,
+                    distinguishes_variants=False,
+                    details=(
+                        "Prometheus returned no active metric names; metric availability "
+                        "and variant attribution could not be verified."
+                    ),
                 )
-            else:
+            return readiness_map
+
+        # 3. Check availability and real control/treatment attribution per metric
+        mapping = PrometheusMetricMapping(**(integ.metric_mappings or {}))
+        allocated = {
+            allocation.variant
+            for allocation in rollout_config.variant_allocations
+            if allocation.percentage > 0
+        }
+        candidate_variants = [rollout_config.control_variant, *rollout_config.treatment_variants]
+        variants_to_verify = [v for v in candidate_variants if v in allocated] or candidate_variants
+
+        for m in required_metrics:
+            target_metric_name = cls._resolve_target_metric(m, mapping)
+
+            # Fallback to alternative registered metric names for legacy deployments.
+            if target_metric_name not in known_metrics and "error" in m.lower():
+                if mapping.evaluations_metric in known_metrics:
+                    target_metric_name = mapping.evaluations_metric
+            elif target_metric_name not in known_metrics and "latency" in m.lower():
+                fallback_bucket = "rampart_feature_evaluation_duration_seconds_bucket"
+                if fallback_bucket in known_metrics:
+                    target_metric_name = fallback_bucket
+
+            if target_metric_name not in known_metrics:
                 readiness_map[m] = MetricReadiness(
                     metric_name=m,
                     status=ReadinessStatus.MISSING,
                     distinguishes_variants=False,
-                    details=f"Required metric '{target_metric_name}' not found in Prometheus active metrics.",
+                    details=(
+                        f"Required metric '{target_metric_name}' is not registered in Prometheus."
+                    ),
+                )
+                continue
+
+            if cls._custom_query_configured(m, mapping):
+                readiness_map[m] = MetricReadiness(
+                    metric_name=m,
+                    status=ReadinessStatus.UNVERIFIED,
+                    distinguishes_variants=False,
+                    details=(
+                        f"Metric '{target_metric_name}' uses a custom PromQL query; "
+                        "automatic control/treatment attribution verification is not available."
+                    ),
+                )
+                continue
+
+            try:
+                missing_variants = [
+                    variant
+                    for variant in variants_to_verify
+                    if not cls._series_exists(
+                        client=client,
+                        mapping=mapping,
+                        metric_name=target_metric_name,
+                        feature_name=rollout_config.feature_name,
+                        variant_name=variant,
+                    )
+                ]
+            except Exception:
+                logger.error(
+                    "Prometheus attribution query failed for metric '%s'.",
+                    target_metric_name,
+                    exc_info=True,
+                )
+                readiness_map[m] = MetricReadiness(
+                    metric_name=m,
+                    status=ReadinessStatus.UNVERIFIED,
+                    distinguishes_variants=False,
+                    details=(
+                        f"Metric '{target_metric_name}' is registered, but live "
+                        "control/treatment attribution could not be verified."
+                    ),
+                )
+                continue
+
+            if missing_variants:
+                readiness_map[m] = MetricReadiness(
+                    metric_name=m,
+                    status=ReadinessStatus.AVAILABLE,
+                    distinguishes_variants=False,
+                    details=(
+                        f"Metric '{target_metric_name}' is registered, but no live series "
+                        f"was found for variant(s): {', '.join(missing_variants)}."
+                    ),
+                )
+            else:
+                readiness_map[m] = MetricReadiness(
+                    metric_name=m,
+                    status=ReadinessStatus.AVAILABLE,
+                    distinguishes_variants=True,
+                    details=(
+                        f"Metric '{target_metric_name}' has live control and treatment "
+                        f"series for variants: {', '.join(variants_to_verify)}."
+                    ),
                 )
 
         return readiness_map
@@ -184,7 +326,7 @@ class GateOrchestrator:
             select(RolloutRecord).where(RolloutRecord.rollout_id == rollout_id)
         ).scalar_one_or_none()
         if not record:
-            raise ValueError(f"Rollout '{rollout_id}' not found.")
+            raise RolloutNotFoundError(f"Rollout '{rollout_id}' not found.")
 
         # 2. Reconstruct RolloutConfig
         rollout_config = build_rollout_config_from_record(record)
@@ -193,7 +335,7 @@ class GateOrchestrator:
         readiness_map = cls.check_prometheus_monitoring_readiness(
             db=db,
             settings=settings,
-            required_metrics=rollout_config.required_metrics,
+            rollout_config=rollout_config,
         )
 
         # 4. Execute Gate Pre-rollout Validation
@@ -209,7 +351,11 @@ class GateOrchestrator:
             "assessment_id": assessment.assessment_id,
             "overall_status": assessment.overall_status.value,
             "can_proceed": assessment.can_proceed,
-            "is_simulation": False,
+            # Gate scenario execution is deterministic simulation, never
+            # production evidence. Both keys are emitted for compatibility
+            # with existing Chronicle consumers.
+            "is_simulation": True,
+            "is_simulated_evidence": True,
             "configuration_fingerprint": assessment.config_fingerprint,
             "blocking_reasons": assessment.blocking_reasons,
             "warnings": assessment.warnings,
@@ -221,41 +367,54 @@ class GateOrchestrator:
         }
         sanitized_payload = _sanitize_payload_for_chronicle(payload)
 
-        # Record primary gate assessment event
-        chronicle_repo.append_event(
-            event_type=EventType.GATE_ASSESSMENT_CREATED,
-            environment=rollout_config.environment,
-            feature_name=rollout_config.feature_name,
-            source_component="gate",
-            evidence_kind=EvidenceKind.PRODUCTION,
-            payload=sanitized_payload,
-            experiment_id=rollout_config.experiment_id,
-            rollout_id=rollout_id,
-            event_timestamp=now,
-        )
+        try:
+            # Record primary gate assessment event first so the full evidence
+            # payload is durable before the derived outcome event.
+            chronicle_repo.append_event(
+                event_type=EventType.GATE_ASSESSMENT_CREATED,
+                environment=rollout_config.environment,
+                feature_name=rollout_config.feature_name,
+                source_component="gate",
+                evidence_kind=EvidenceKind.SIMULATED,
+                payload=sanitized_payload,
+                experiment_id=rollout_config.experiment_id,
+                rollout_id=rollout_id,
+                event_timestamp=now,
+            )
 
-        # Record specific outcome event
-        outcome_event_type = {
-            GateStatus.READY: EventType.GATE_ASSESSMENT_READY,
-            GateStatus.WARNING: EventType.GATE_ASSESSMENT_WARNING,
-            GateStatus.BLOCKED: EventType.GATE_ASSESSMENT_BLOCKED,
-        }[assessment.overall_status]
+            # Record specific outcome event
+            outcome_event_type = {
+                GateStatus.READY: EventType.GATE_ASSESSMENT_READY,
+                GateStatus.WARNING: EventType.GATE_ASSESSMENT_WARNING,
+                GateStatus.BLOCKED: EventType.GATE_ASSESSMENT_BLOCKED,
+            }[assessment.overall_status]
 
-        chronicle_repo.append_event(
-            event_type=outcome_event_type,
-            environment=rollout_config.environment,
-            feature_name=rollout_config.feature_name,
-            source_component="gate",
-            evidence_kind=EvidenceKind.PRODUCTION,
-            payload={
-                "assessment_id": assessment.assessment_id,
-                "status": assessment.overall_status.value,
-                "can_proceed": assessment.can_proceed,
-            },
-            experiment_id=rollout_config.experiment_id,
-            rollout_id=rollout_id,
-            event_timestamp=now,
-        )
+            chronicle_repo.append_event(
+                event_type=outcome_event_type,
+                environment=rollout_config.environment,
+                feature_name=rollout_config.feature_name,
+                source_component="gate",
+                evidence_kind=EvidenceKind.SIMULATED,
+                payload={
+                    "assessment_id": assessment.assessment_id,
+                    "status": assessment.overall_status.value,
+                    "can_proceed": assessment.can_proceed,
+                    "is_simulation": True,
+                    "is_simulated_evidence": True,
+                },
+                experiment_id=rollout_config.experiment_id,
+                rollout_id=rollout_id,
+                event_timestamp=now,
+            )
+        except Exception as exc:
+            logger.error(
+                "Gate assessment could not be written to Chronicle for rollout '%s'.",
+                rollout_id,
+                exc_info=True,
+            )
+            raise ChronicleWriteError(
+                "Gate evidence could not be written to the Chronicle journal."
+            ) from exc
 
         # 6. Update RolloutRecord in Database
         record.last_gate_status = assessment.overall_status.value

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
+  AlertTriangle,
   RefreshCw,
   Activity,
   ScrollText,
@@ -18,10 +19,12 @@ import {
   UserCheck,
   ExternalLink,
   Info,
-  Clock,
   Plus,
   Copy,
   Check,
+  FlaskConical,
+  HelpCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   PageHeader,
@@ -34,6 +37,7 @@ import {
   Badge,
   Button,
   EmptyState,
+  ErrorBanner,
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import type {
@@ -53,41 +57,11 @@ import {
   AssignModal,
   CreateInvestigationModal,
 } from '../../components/command_center/InvestigationActionModals';
+import { GateAssessmentCard, GuardAssessmentCard, ProvenanceBadge } from '../../components/safety';
+import type { GateAssessment, GuardAssessment } from '../../types/safety';
 import { formatAllocation } from '../../utils/commandCenterUtils';
-
-function formatMetricVal(name: string, val: number | null | undefined): string {
-  if (val === null || val === undefined || isNaN(val)) return '—';
-  const lower = name.toLowerCase();
-  if (lower.includes('rate') || lower.includes('error') || lower.includes('percent')) {
-    const pct = val <= 1.0 ? val * 100 : val;
-    return `${pct.toFixed(2)}%`;
-  }
-  if (lower.includes('latency') || lower.includes('duration') || lower.includes('time')) {
-    if (val < 1.0) {
-      return `${Math.round(val * 1000)}ms`;
-    }
-    return `${val.toFixed(2)}s`;
-  }
-  return Number.isInteger(val) ? val.toString() : val.toFixed(3);
-}
-
-function getRelativeDiff(
-  ctrl: number | null | undefined,
-  trt: number | null | undefined
-): { formatted: string; isRegression: boolean } {
-  if (ctrl === null || ctrl === undefined || trt === null || trt === undefined) {
-    return { formatted: '—', isRegression: false };
-  }
-  if (ctrl === 0) {
-    return { formatted: 'N/A (base 0)', isRegression: trt > 0 };
-  }
-  const diffPct = ((trt - ctrl) / Math.abs(ctrl)) * 100;
-  const sign = diffPct > 0 ? '+' : '';
-  return {
-    formatted: `${sign}${diffPct.toFixed(1)}%`,
-    isRegression: diffPct > 0,
-  };
-}
+import { classifyApiError } from '../../utils/safetyUtils';
+import type { ClassifiedApiError } from '../../utils/safetyUtils';
 
 export const RolloutDetailPage: React.FC = () => {
   const { rolloutId } = useParams<{ rolloutId: string }>();
@@ -106,14 +80,18 @@ export const RolloutDetailPage: React.FC = () => {
   const [investigations, setInvestigations] = useState<Investigation[]>([]);
   const [assignees, setAssignees] = useState<AssigneeUser[]>([]);
   const [flagsmithCtx, setFlagsmithCtx] = useState<RolloutFlagsmithContext | null>(null);
-  const [gateAssessment, setGateAssessment] = useState<Record<string, unknown> | null>(null);
-  const [guardAssessment, setGuardAssessment] = useState<Record<string, unknown> | null>(null);
+  const [gateAssessment, setGateAssessment] = useState<GateAssessment | null>(null);
+  const [guardAssessment, setGuardAssessment] = useState<GuardAssessment | null>(null);
+  const [gateAssessmentError, setGateAssessmentError] = useState<string | null>(null);
+  const [guardAssessmentError, setGuardAssessmentError] = useState<string | null>(null);
+  const [safetyActionError, setSafetyActionError] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [evaluatingGate, setEvaluatingGate] = useState(false);
   const [evaluatingGuard, setEvaluatingGuard] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ClassifiedApiError | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [copiedFingerprint, setCopiedFingerprint] = useState(false);
 
   // Investigation action modals state
@@ -138,28 +116,49 @@ export const RolloutDetailPage: React.FC = () => {
     if (!rolloutId) return;
     try {
       setError(null);
-      const [rData, lData, cData, invData, fsData, gateData, guardData] = await Promise.all([
+      const [rData, lData, cData, invData, fsData] = await Promise.all([
         rolloutApi.getRollout(rolloutId),
         rolloutApi.getRolloutLifecycle(rolloutId).catch(() => []),
         rolloutApi.getRolloutChronicle(rolloutId).catch(() => []),
         invApi.listRolloutInvestigations(rolloutId).catch(() => []),
         rolloutApi.getRolloutFlagsmithContext(rolloutId).catch(() => null),
-        rolloutApi.getLatestGateAssessment(rolloutId).catch(() => null),
-        rolloutApi.getLatestGuardAssessment(rolloutId).catch(() => null),
       ]);
       setRollout(rData);
       setLifecycleHistory(lData);
       setChronicleEvents(cData);
       setInvestigations(invData);
       setFlagsmithCtx(fsData);
-      setGateAssessment(gateData);
-      setGuardAssessment(guardData);
+
+      const [gateResult, guardResult] = await Promise.allSettled([
+        rolloutApi.getLatestGateAssessment(rolloutId),
+        rolloutApi.getLatestGuardAssessment(rolloutId),
+      ]);
+
+      if (gateResult.status === 'fulfilled') {
+        setGateAssessment(gateResult.value);
+        setGateAssessmentError(null);
+      } else {
+        const classified = classifyApiError(gateResult.reason);
+        setGateAssessment(null);
+        // A 404 means "no assessment recorded yet", which is an empty state,
+        // not a failure of the safety engine.
+        setGateAssessmentError(classified.kind === 'not_found' ? null : classified.message);
+      }
+
+      if (guardResult.status === 'fulfilled') {
+        setGuardAssessment(guardResult.value);
+        setGuardAssessmentError(null);
+      } else {
+        const classified = classifyApiError(guardResult.reason);
+        setGuardAssessment(null);
+        setGuardAssessmentError(classified.kind === 'not_found' ? null : classified.message);
+      }
 
       if (isOperatorOrAdmin) {
-        invApi.listEligibleAssignees().then(setAssignees).catch(() => {});
+        invApi.listEligibleAssignees().then(setAssignees).catch(() => { });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load rollout details.');
+      setError(classifyApiError(err));
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -175,10 +174,14 @@ export const RolloutDetailPage: React.FC = () => {
     fetchData();
   };
 
-  const handleCopyFingerprint = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedFingerprint(true);
-    setTimeout(() => setCopiedFingerprint(false), 2000);
+  const handleCopyFingerprint = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedFingerprint(true);
+      setTimeout(() => setCopiedFingerprint(false), 2000);
+    } catch {
+      setActionError('Clipboard access was denied by the browser. Copy the fingerprint manually.');
+    }
   };
 
   const handleTransition = async (targetState: RolloutLifecycleState) => {
@@ -189,6 +192,7 @@ export const RolloutDetailPage: React.FC = () => {
     );
     if (reason === null) return;
 
+    setActionError(null);
     try {
       await rolloutApi.transitionRolloutLifecycle(rolloutId, {
         target_state: targetState,
@@ -196,18 +200,21 @@ export const RolloutDetailPage: React.FC = () => {
       });
       fetchData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Lifecycle transition failed.');
+      setActionError(classifyApiError(err).message);
     }
   };
 
   const handleRunGate = async () => {
     if (!rolloutId) return;
     setEvaluatingGate(true);
+    setSafetyActionError(null);
     try {
-      await rolloutApi.evaluateGate(rolloutId);
+      const assessment = await rolloutApi.evaluateGate(rolloutId);
+      setGateAssessment(assessment);
+      setGateAssessmentError(null);
       await fetchData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Gate evaluation failed.');
+      setSafetyActionError(classifyApiError(err).message);
     } finally {
       setEvaluatingGate(false);
     }
@@ -216,61 +223,81 @@ export const RolloutDetailPage: React.FC = () => {
   const handleRunGuard = async () => {
     if (!rolloutId) return;
     setEvaluatingGuard(true);
+    setSafetyActionError(null);
     try {
-      await rolloutApi.evaluateGuard(rolloutId);
+      const result = await rolloutApi.evaluateGuard(rolloutId);
+      setGuardAssessment(result.assessment);
+      setGuardAssessmentError(null);
       await fetchData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Guard evaluation failed.');
+      setSafetyActionError(classifyApiError(err).message);
     } finally {
       setEvaluatingGuard(false);
     }
   };
 
   const handleAcknowledge = async (investigationId: string) => {
+    setActionError(null);
     try {
       await invApi.updateInvestigation(investigationId, { status: 'ACKNOWLEDGED' });
       fetchData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to acknowledge.');
+      setActionError(classifyApiError(err).message);
     }
   };
 
   const handleMarkInvestigating = async (investigationId: string) => {
+    setActionError(null);
     try {
       await invApi.updateInvestigation(investigationId, { status: 'INVESTIGATING' });
       fetchData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to mark as investigating.');
+      setActionError(classifyApiError(err).message);
     }
   };
 
   const handleConfirmResolve = async (reason: string) => {
     if (!resolvingFinding) return;
-    await invApi.updateInvestigation(resolvingFinding.id, {
-      status: 'RESOLVED',
-      resolution_reason: reason,
-    });
-    setResolvingFinding(null);
-    fetchData();
+    setActionError(null);
+    try {
+      await invApi.updateInvestigation(resolvingFinding.id, {
+        status: 'RESOLVED',
+        resolution_reason: reason,
+      });
+      setResolvingFinding(null);
+      fetchData();
+    } catch (err) {
+      setActionError(classifyApiError(err).message);
+    }
   };
 
   const handleConfirmDismiss = async (reason: string) => {
     if (!dismissingFinding) return;
-    await invApi.updateInvestigation(dismissingFinding.id, {
-      status: 'DISMISSED',
-      resolution_reason: reason,
-    });
-    setDismissingFinding(null);
-    fetchData();
+    setActionError(null);
+    try {
+      await invApi.updateInvestigation(dismissingFinding.id, {
+        status: 'DISMISSED',
+        resolution_reason: reason,
+      });
+      setDismissingFinding(null);
+      fetchData();
+    } catch (err) {
+      setActionError(classifyApiError(err).message);
+    }
   };
 
   const handleConfirmAssign = async (assigneeId: number | null) => {
     if (!assigningFinding) return;
-    await invApi.updateInvestigation(assigningFinding.id, {
-      assignee_id: assigneeId ?? -1,
-    });
-    setAssigningFinding(null);
-    fetchData();
+    setActionError(null);
+    try {
+      await invApi.updateInvestigation(assigningFinding.id, {
+        assignee_id: assigneeId ?? -1,
+      });
+      setAssigningFinding(null);
+      fetchData();
+    } catch (err) {
+      setActionError(classifyApiError(err).message);
+    }
   };
 
   const handleConfirmCreateFinding = async (data: {
@@ -281,89 +308,33 @@ export const RolloutDetailPage: React.FC = () => {
     assignee_id?: number | null;
   }) => {
     if (!rolloutId) return;
-    await invApi.createInvestigation(rolloutId, data);
-    setIsCreatingFinding(false);
-    fetchData();
+    setActionError(null);
+    try {
+      await invApi.createInvestigation(rolloutId, data);
+      setIsCreatingFinding(false);
+      fetchData();
+    } catch (err) {
+      setActionError(classifyApiError(err).message);
+    }
   };
 
   const handleAddNote = async (investigationId: string) => {
     const draft = noteDrafts[investigationId]?.trim();
     if (!draft) return;
     setSubmittingNote((prev) => ({ ...prev, [investigationId]: true }));
+    setActionError(null);
     try {
       await invApi.addInvestigationNote(investigationId, { content: draft });
       setNoteDrafts((prev) => ({ ...prev, [investigationId]: '' }));
       fetchData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to add note.');
+      setActionError(classifyApiError(err).message);
     } finally {
       setSubmittingNote((prev) => ({ ...prev, [investigationId]: false }));
     }
   };
 
   // Metric Comparison Data Preparation
-  const metricItems = useMemo(() => {
-    const src = (guardAssessment as Record<string, any>) || (rollout?.last_guard_assessment as Record<string, any>) || null;
-    if (!src) return [];
-
-    // Check if metric_evaluations exists
-    if (Array.isArray(src.metric_evaluations) && src.metric_evaluations.length > 0) {
-      return src.metric_evaluations.map((me: any) => {
-        const ctrl = me.control_value ?? null;
-        const trt = me.treatment_value ?? null;
-        const absDiff = me.absolute_difference ?? (ctrl !== null && trt !== null ? trt - ctrl : null);
-        const rel = getRelativeDiff(ctrl, trt);
-        const sampleCounts = src.sample_counts || {};
-        const rule = (me.triggered_rules && me.triggered_rules[0]) || null;
-        return {
-          metric_name: me.metric_name,
-          severity: me.severity || 'NOMINAL',
-          control_value: ctrl,
-          treatment_value: trt,
-          absolute_difference: absDiff,
-          relative_difference_formatted: rel.formatted,
-          is_regression: rel.isRegression,
-          threshold: rule?.threshold ?? null,
-          threshold_message: rule?.message ?? null,
-          control_samples: sampleCounts[rollout?.control_variant || 'control'] ?? sampleCounts.control ?? src.sample_count_control ?? null,
-          treatment_samples: sampleCounts[rollout?.treatment_variants?.[0] || 'treatment'] ?? sampleCounts.treatment ?? src.sample_count_treatment ?? null,
-          window_start: src.window_start,
-          window_end: src.window_end,
-          evidence_quality: src.evidence_quality || rollout?.evidence_quality || 'UNKNOWN',
-        };
-      });
-    }
-
-    // Fallback: rule_results or flat comparison
-    if (src.control_value !== undefined || src.treatment_value !== undefined || src.rule_results) {
-      const rr = (src.rule_results && src.rule_results[0]) || {};
-      const metricName = rr.metric_name || 'http_error_rate';
-      const ctrl = src.control_value ?? null;
-      const trt = src.treatment_value ?? rr.observed_value ?? null;
-      const absDiff = src.absolute_difference ?? (ctrl !== null && trt !== null ? trt - ctrl : null);
-      const rel = getRelativeDiff(ctrl, trt);
-      return [
-        {
-          metric_name: metricName,
-          severity: rr.breached ? rr.status || 'CRITICAL' : 'NOMINAL',
-          control_value: ctrl,
-          treatment_value: trt,
-          absolute_difference: absDiff,
-          relative_difference_formatted: rel.formatted,
-          is_regression: rel.isRegression,
-          threshold: rr.threshold ?? null,
-          threshold_message: rr.breached ? `Threshold breached (max ${rr.threshold})` : null,
-          control_samples: src.sample_count_control ?? null,
-          treatment_samples: src.sample_count_treatment ?? null,
-          window_start: src.window_start,
-          window_end: src.window_end,
-          evidence_quality: src.evidence_quality || rollout?.evidence_quality || 'UNKNOWN',
-        },
-      ];
-    }
-
-    return [];
-  }, [guardAssessment, rollout]);
 
   // Historical Telemetry Points from Chronicle Events
   const timeSeriesPoints = useMemo(() => {
@@ -447,13 +418,37 @@ export const RolloutDetailPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="p-16 text-center text-xs text-[#626C7A] dark:text-[#A0A8B5] animate-pulse font-mono">
+      <div className="p-16 text-center text-xs text-[#626C7A] dark:text-[#A1A5B5] animate-pulse font-mono">
         Loading rollout details, telemetry state, and Flagsmith snapshot context...
       </div>
     );
   }
 
-  if (error || !rollout) {
+  if (error) {
+    return (
+      <div className="space-y-4">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigate('/app/rollouts')}
+          leftIcon={<ArrowLeft className="h-4 w-4" />}
+        >
+          Back to Rollouts
+        </Button>
+        {error.kind === 'not_found' ? (
+          <EmptyState
+            icon={<AlertOctagon className="h-8 w-8 text-[#EF727C]" />}
+            title="Rollout Not Found"
+            description={error.message}
+          />
+        ) : (
+          <ErrorBanner title="Rollout request failed" message={error.message} />
+        )}
+      </div>
+    );
+  }
+
+  if (!rollout) {
     return (
       <div className="space-y-4">
         <Button
@@ -465,9 +460,9 @@ export const RolloutDetailPage: React.FC = () => {
           Back to Rollouts
         </Button>
         <EmptyState
-          icon={<AlertOctagon className="h-8 w-8 text-[#E36B72]" />}
+          icon={<AlertOctagon className="h-8 w-8 text-[#EF727C]" />}
           title="Rollout Not Found"
-          description={error || `Could not find rollout with ID: ${rolloutId}`}
+          description={`Could not find rollout with ID: ${rolloutId}`}
         />
       </div>
     );
@@ -497,6 +492,7 @@ export const RolloutDetailPage: React.FC = () => {
         ]}
         badge={
           <div className="flex items-center gap-2">
+            <ProvenanceBadge provenance={rollout.provenance_classification} size="sm" />
             <StatusBadge status={rollout.status} size="sm" label={`LIFECYCLE: ${rollout.status}`} />
             <StatusBadge
               status={rollout.last_guard_status || 'NOT_EVALUATED'}
@@ -544,7 +540,7 @@ export const RolloutDetailPage: React.FC = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => handleTransition('PAUSED')}
-                    leftIcon={<Pause className="h-3.5 w-3.5 text-[#D6A34D]" />}
+                    leftIcon={<Pause className="h-3.5 w-3.5 text-[#E6B45C]" />}
                   >
                     Pause Traffic
                   </Button>
@@ -554,7 +550,7 @@ export const RolloutDetailPage: React.FC = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => handleTransition('ACTIVE')}
-                    leftIcon={<Play className="h-3.5 w-3.5 text-[#477BC4] dark:text-[#83A9E8]" />}
+                    leftIcon={<Play className="h-3.5 w-3.5 text-[#1F1F1F] dark:text-[#ECECF4]" />}
                   >
                     Resume Traffic
                   </Button>
@@ -573,7 +569,7 @@ export const RolloutDetailPage: React.FC = () => {
                       variant="outline"
                       size="sm"
                       onClick={() => handleTransition('ROLLED_BACK')}
-                      className="text-[#E36B72] hover:border-[#E36B72]/40"
+                      className="text-[#EF727C] hover:border-[#E36B72]/40"
                       leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
                     >
                       Roll Back
@@ -582,7 +578,7 @@ export const RolloutDetailPage: React.FC = () => {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleTransition('STOPPED')}
-                      className="text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6]"
+                      className="text-[#626C7A] dark:text-[#A1A5B5] hover:text-[#202630] dark:hover:text-[#ECECF4]"
                     >
                       Stop
                     </Button>
@@ -594,8 +590,58 @@ export const RolloutDetailPage: React.FC = () => {
         }
       />
 
+      {/* Provenance Banner */}
+      {rollout.provenance_classification === 'DEMO' && (
+        <div className="p-3.5 rounded-lg border border-[#E8DAB2] dark:border-[#463923] bg-[#FDF9ED] dark:bg-[#282216]/50 text-xs text-[#7B5B28] dark:text-[#E6B45C] flex items-center gap-3">
+          <FlaskConical className="h-5 w-5 flex-shrink-0 text-[#E6B45C]" />
+          <div>
+            <span className="font-semibold font-mono uppercase tracking-wide">Demo Record:</span>{' '}
+            This rollout was generated from a synthetic demo fixture (<code>snap-prod-checkout</code>).
+            Gate pre-rollout validations and Guard health recommendations are simulated demonstration values and must not be treated as live production operational state.
+          </div>
+        </div>
+      )}
+
+      {rollout.provenance_classification === 'HISTORICAL_TEST' && (
+        <div className="p-3.5 rounded-lg border border-[#C3D2E5] dark:border-[#2C3E55] bg-[#EEF2F6] dark:bg-[#1A2533]/50 text-xs text-[#2C4A6F] dark:text-[#88A9CE] flex items-center gap-3">
+          <Cpu className="h-5 w-5 flex-shrink-0 text-[#88A9CE]" />
+          <div>
+            <span className="font-semibold font-mono uppercase tracking-wide">Historical Test Artifact:</span>{' '}
+            This record was created during automated verification test runs against synthetic test fixtures. No genuine production telemetry exists for this rollout.
+          </div>
+        </div>
+      )}
+
+      {rollout.provenance_classification === 'UNVERIFIED' && (
+        <div className="p-3.5 rounded-lg border border-[#E5E5E5] dark:border-[#2B3241] bg-[#F4F4F4] dark:bg-[#202635]/50 text-xs text-[#777777] dark:text-[#A1A5B5] flex items-center gap-3">
+          <HelpCircle className="h-5 w-5 flex-shrink-0 text-[#A1A5B5]" />
+          <div>
+            <span className="font-semibold font-mono uppercase tracking-wide">Unverified Provenance:</span>{' '}
+            Insufficient snapshot or operational telemetry evidence exists to verify this rollout as a genuine live deployment.
+          </div>
+        </div>
+      )}
+
+      {rollout.provenance_classification === 'LIVE' && (
+        <div className="p-3.5 rounded-lg border border-[#B6DEC9] dark:border-[#204437] bg-[#EBF6F1] dark:bg-[#152720]/50 text-xs text-[#245942] dark:text-[#59B99A] flex items-center gap-3">
+          <ShieldCheck className="h-5 w-5 flex-shrink-0 text-[#59B99A]" />
+          <div>
+            <span className="font-semibold font-mono uppercase tracking-wide">Verified Live Operational Rollout:</span>{' '}
+            Backed by genuine live Flagsmith configuration and monitored with genuine Prometheus telemetry.
+          </div>
+        </div>
+      )}
+
+      {actionError && (
+        <ErrorBanner
+          title="Action failed"
+          message={actionError}
+          onDismiss={() => setActionError(null)}
+        />
+      )}
+
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-1 border-b border-[#E1E5EB] dark:border-[#303946] pb-2 overflow-x-auto">
+      <div className="flex items-center gap-1 border-b border-[#E1E5EB] dark:border-[#2B3241] pb-2 overflow-x-auto">
         {[
           { id: 'overview', label: '1. Overview', icon: Layers },
           { id: 'metrics', label: '2. Metric Comparison', icon: Activity },
@@ -617,11 +663,10 @@ export const RolloutDetailPage: React.FC = () => {
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id as typeof activeTab)}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                isActive
-                  ? 'bg-[#EAF1FA] text-[#477BC4] dark:bg-[#26364B] dark:text-[#83A9E8] shadow-2xs'
-                  : 'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6] hover:bg-[#F4F5F7] dark:hover:bg-[#252D38]'
-              }`}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${isActive
+                  ? 'bg-[#1F1F1F] text-white dark:bg-[#202635] dark:text-[#ECECF4] shadow-2xs'
+                  : 'text-[#777777] dark:text-[#A1A5B5] hover:text-[#1F1F1F] dark:hover:text-[#ECECF4] hover:bg-[#F4F4F4] dark:hover:bg-[#202635]'
+                }`}
             >
               <Icon className="h-3.5 w-3.5" />
               {t.label}
@@ -638,29 +683,33 @@ export const RolloutDetailPage: React.FC = () => {
           {/* High-level Status Overview Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* 1. Lifecycle Status */}
-            <div className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630]">
-              <span className="text-3xs uppercase tracking-wider font-mono text-[#626C7A] dark:text-[#A0A8B5] block mb-1.5">
+            <div className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#2B3241] bg-white dark:bg-[#191E29]">
+              <span className="text-3xs uppercase tracking-wider font-mono text-[#626C7A] dark:text-[#A1A5B5] block mb-1.5">
                 Rollout Lifecycle
               </span>
               <div className="flex items-center gap-2 mb-2">
                 <StatusBadge status={rollout.status} size="sm" />
               </div>
-              <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5] leading-relaxed">
-                {normStatus === 'ACTIVE'
-                  ? 'Active in production, serving partitioned live traffic.'
-                  : normStatus === 'PAUSED'
-                  ? 'Traffic paused; traffic held at previous stable baseline.'
-                  : normStatus === 'SUCCESSFULLY_COMPLETED'
-                  ? 'Promoted to 100% of production traffic.'
-                  : normStatus === 'ROLLED_BACK'
-                  ? 'Safely reverted to baseline control variant.'
-                  : `Current lifecycle state is ${rollout.status}.`}
+              <p className="text-2xs text-[#626C7A] dark:text-[#A1A5B5] leading-relaxed">
+                {normStatus === 'DRAFT'
+                  ? 'Draft rollout created from trusted snapshot; awaiting Gate evaluation.'
+                  : normStatus === 'GATE_EVALUATED'
+                    ? 'Pre-rollout readiness assessed by Gate; awaiting operator activation.'
+                    : normStatus === 'ACTIVE'
+                      ? 'Active in RAMPART monitoring; observing telemetry for configured variants.'
+                      : normStatus === 'PAUSED'
+                        ? 'Monitoring paused in RAMPART.'
+                        : normStatus === 'SUCCESSFULLY_COMPLETED'
+                          ? 'Marked complete in RAMPART; target allocation reached.'
+                          : normStatus === 'ROLLED_BACK'
+                            ? 'Marked rolled back in RAMPART; reverted to baseline control.'
+                            : `Current lifecycle state is ${rollout.status}.`}
               </p>
             </div>
 
             {/* 2. Guard Operational Health */}
-            <div className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630]">
-              <span className="text-3xs uppercase tracking-wider font-mono text-[#626C7A] dark:text-[#A0A8B5] block mb-1.5">
+            <div className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#2B3241] bg-white dark:bg-[#191E29]">
+              <span className="text-3xs uppercase tracking-wider font-mono text-[#626C7A] dark:text-[#A1A5B5] block mb-1.5">
                 Guard Telemetry Health
               </span>
               <div className="flex items-center gap-2 mb-2">
@@ -669,7 +718,7 @@ export const RolloutDetailPage: React.FC = () => {
                   {rollout.evidence_quality || 'UNKNOWN'}
                 </Badge>
               </div>
-              <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5]">
+              <p className="text-2xs text-[#626C7A] dark:text-[#A1A5B5]">
                 {rollout.consecutive_breaches && rollout.consecutive_breaches > 0
                   ? `${rollout.consecutive_breaches} consecutive sliding window breaches.`
                   : 'Zero consecutive telemetry breaches detected.'}
@@ -677,8 +726,8 @@ export const RolloutDetailPage: React.FC = () => {
             </div>
 
             {/* 3. Investigation Status */}
-            <div className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630]">
-              <span className="text-3xs uppercase tracking-wider font-mono text-[#626C7A] dark:text-[#A0A8B5] block mb-1.5">
+            <div className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#2B3241] bg-white dark:bg-[#191E29]">
+              <span className="text-3xs uppercase tracking-wider font-mono text-[#626C7A] dark:text-[#A1A5B5] block mb-1.5">
                 Investigation Status
               </span>
               <div className="flex items-center gap-2 mb-2">
@@ -699,12 +748,12 @@ export const RolloutDetailPage: React.FC = () => {
                     ALL {investigations.length} RESOLVED
                   </Badge>
                 ) : (
-                  <Badge variant="neutral" size="sm" className="text-[#626C7A] dark:text-[#A0A8B5]">
+                  <Badge variant="neutral" size="sm" className="text-[#626C7A] dark:text-[#A1A5B5]">
                     NO FINDINGS
                   </Badge>
                 )}
               </div>
-              <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5]">
+              <p className="text-2xs text-[#626C7A] dark:text-[#A1A5B5]">
                 {unresolvedInvs.length > 0
                   ? `${unresolvedInvs.length} findings require operator investigation.`
                   : 'No open findings or breaches currently pending.'}
@@ -712,19 +761,19 @@ export const RolloutDetailPage: React.FC = () => {
             </div>
 
             {/* 4. Latest Recommendation & Decision */}
-            <div className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630]">
-              <span className="text-3xs uppercase tracking-wider font-mono text-[#626C7A] dark:text-[#A0A8B5] block mb-1.5">
+            <div className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#2B3241] bg-white dark:bg-[#191E29]">
+              <span className="text-3xs uppercase tracking-wider font-mono text-[#626C7A] dark:text-[#A1A5B5] block mb-1.5">
                 Guard Recommendation
               </span>
               <div className="flex items-center gap-2 mb-2">
-                <span className="text-sm font-bold text-[#477BC4] dark:text-[#83A9E8] font-mono">
+                <span className="text-sm font-bold text-[#1F1F1F] dark:text-[#ECECF4] font-mono">
                   {rollout.last_guard_recommendation || 'NONE'}
                 </span>
                 <Badge variant="neutral" size="sm" className="font-mono text-3xs">
                   GATE: {rollout.last_gate_status || 'N/A'}
                 </Badge>
               </div>
-              <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5] truncate">
+              <p className="text-2xs text-[#626C7A] dark:text-[#A1A5B5] truncate">
                 Last evaluated:{' '}
                 {rollout.last_evaluated_at
                   ? new Date(rollout.last_evaluated_at).toLocaleTimeString()
@@ -735,7 +784,7 @@ export const RolloutDetailPage: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Configuration & Allocation Card */}
-            <Card className="lg:col-span-2 border-[#E1E5EB] dark:border-[#303946]">
+            <Card className="lg:col-span-2 border-[#E1E5EB] dark:border-[#2B3241]">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div>
@@ -751,34 +800,34 @@ export const RolloutDetailPage: React.FC = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono text-xs">
-                  <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946]">
-                    <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
+                  <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241]">
+                    <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block uppercase">
                       Rollout Type & Mode
                     </span>
-                    <span className="font-semibold text-[#202630] dark:text-[#F1F3F6] text-sm">
+                    <span className="font-semibold text-[#202630] dark:text-[#ECECF4] text-sm">
                       {alloc.label}
                     </span>
-                    <span className="text-3xs text-[#626C7A] dark:text-[#A0A8B5] block mt-1">
+                    <span className="text-3xs text-[#626C7A] dark:text-[#A1A5B5] block mt-1">
                       {alloc.sub || (rollout.is_experiment ? 'Experiment active' : 'Safety rollout')}
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946]">
-                    <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
+                  <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241]">
+                    <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block uppercase">
                       Config Version & Hash
                     </span>
-                    <span className="font-semibold text-[#202630] dark:text-[#F1F3F6] text-sm">
+                    <span className="font-semibold text-[#202630] dark:text-[#ECECF4] text-sm">
                       v{rollout.config_version}
                     </span>
                     <div className="flex items-center gap-1.5 mt-1">
-                      <span className="text-3xs text-[#626C7A] dark:text-[#A0A8B5] truncate max-w-[180px]">
+                      <span className="text-3xs text-[#626C7A] dark:text-[#A1A5B5] truncate max-w-[180px]">
                         {rollout.config_fingerprint || '—'}
                       </span>
                       {rollout.config_fingerprint && (
                         <button
                           type="button"
                           onClick={() => handleCopyFingerprint(rollout.config_fingerprint)}
-                          className="text-[#477BC4] dark:text-[#83A9E8] hover:opacity-80"
+                          className="text-[#1F1F1F] dark:text-[#ECECF4] hover:opacity-80"
                           title="Copy full fingerprint"
                         >
                           {copiedFingerprint ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -787,20 +836,20 @@ export const RolloutDetailPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946]">
-                    <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
+                  <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241]">
+                    <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block uppercase">
                       Control Variant
                     </span>
-                    <span className="font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                    <span className="font-semibold text-[#202630] dark:text-[#ECECF4]">
                       {rollout.control_variant || 'None'}
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946]">
-                    <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
+                  <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241]">
+                    <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block uppercase">
                       Treatment Variant(s)
                     </span>
-                    <span className="font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                    <span className="font-semibold text-[#202630] dark:text-[#ECECF4]">
                       {rollout.treatment_variants && rollout.treatment_variants.length > 0
                         ? rollout.treatment_variants.join(', ')
                         : 'None'}
@@ -809,23 +858,28 @@ export const RolloutDetailPage: React.FC = () => {
                 </div>
 
                 {/* Explicit Configured Allocations Breakdown */}
-                <div className="p-3.5 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946] space-y-2">
-                  <span className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6] block">
-                    Configured Traffic Allocations
-                  </span>
+                <div className="p-3.5 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#202630] dark:text-[#ECECF4] block">
+                      Configured Variant Allocations (Advisory)
+                    </span>
+                    <span className="text-3xs text-[#626C7A] dark:text-[#A1A5B5] font-mono">
+                      Advisory for Gate & Guard
+                    </span>
+                  </div>
                   {rollout.variant_allocations && rollout.variant_allocations.length > 0 ? (
                     <div className="space-y-1.5 font-mono text-2xs">
                       {rollout.variant_allocations.map((va, idx) => (
                         <div key={idx} className="flex items-center justify-between">
-                          <span className="text-[#626C7A] dark:text-[#A0A8B5]">{va.variant}</span>
-                          <span className="font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                          <span className="text-[#626C7A] dark:text-[#A1A5B5]">{va.variant}</span>
+                          <span className="font-semibold text-[#202630] dark:text-[#ECECF4]">
                             {va.percentage !== undefined ? `${va.percentage}%` : 'Unspecified'}
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5] italic">
+                    <p className="text-2xs text-[#626C7A] dark:text-[#A1A5B5] italic">
                       {rollout.rollout_type === 'BOOLEAN_TOGGLE'
                         ? 'Boolean flag toggle; binary enabled/disabled allocation (100% active state when enabled).'
                         : 'No granular variant allocations specified in rollout definition.'}
@@ -833,15 +887,32 @@ export const RolloutDetailPage: React.FC = () => {
                   )}
                 </div>
 
+                {safetyActionError && (
+                  <ErrorBanner
+                    message={safetyActionError}
+                    onDismiss={() => setSafetyActionError(null)}
+                    className="mb-3"
+                  />
+                )}
+
                 {/* Gate & Guard Orchestration Evaluation Details */}
-                <div className="p-4 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946] space-y-3">
+                <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                    <span className="text-xs font-semibold text-[#202630] dark:text-[#ECECF4]">
                       Safety Engine Orchestration Status
                     </span>
-                    <div className="flex items-center gap-2">
-                      {isOperatorOrAdmin && (
-                        <>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <GateAssessmentCard
+                      assessment={gateAssessment}
+                      compact
+                      emptyDescription={
+                        gateAssessmentError ||
+                        'No pre-rollout Gate simulation has been run for this rollout yet.'
+                      }
+                      actions={
+                        isOperatorOrAdmin && (
                           <Button
                             variant="outline"
                             size="sm"
@@ -851,6 +922,18 @@ export const RolloutDetailPage: React.FC = () => {
                           >
                             Evaluate Gate
                           </Button>
+                        )
+                      }
+                    />
+                    <GuardAssessmentCard
+                      assessment={guardAssessment}
+                      compact
+                      emptyDescription={
+                        guardAssessmentError ||
+                        'No operational Guard evaluation has been recorded for this rollout yet.'
+                      }
+                      actions={
+                        isOperatorOrAdmin && (
                           <Button
                             variant="outline"
                             size="sm"
@@ -860,43 +943,15 @@ export const RolloutDetailPage: React.FC = () => {
                           >
                             Evaluate Guard
                           </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-2.5 rounded bg-white dark:bg-[#202630] border border-[#E1E5EB] dark:border-[#303946] space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-3xs uppercase font-mono text-[#8992A0] dark:text-[#737E8D]">
-                          Gate Pre-Rollout Validation
-                        </span>
-                        <StatusBadge status={rollout.last_gate_status || 'NOT_EVALUATED'} size="sm" />
-                      </div>
-                      <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5] mt-1">
-                        {gateAssessment
-                          ? `${(gateAssessment as any).overall_status || 'EVALUATED'} - 6 deterministic failure scenarios validated.`
-                          : 'No pre-rollout Gate simulation run yet.'}
-                      </p>
-                    </div>
-
-                    <div className="p-2.5 rounded bg-white dark:bg-[#202630] border border-[#E1E5EB] dark:border-[#303946] space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-3xs uppercase font-mono text-[#8992A0] dark:text-[#737E8D]">
-                          Guard Live Risk Policy
-                        </span>
-                        <StatusBadge status={rollout.last_guard_status || 'NOT_EVALUATED'} size="sm" />
-                      </div>
-                      <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5] mt-1">
-                        Recommendation: <strong>{rollout.last_guard_recommendation || 'NONE'}</strong> · Policy window: 5 min
-                      </p>
-                    </div>
+                        )
+                      }
+                    />
                   </div>
                 </div>
 
                 {/* Architectural Boundary Notice */}
-                <div className="p-3 rounded-lg bg-[#EAF1FA]/60 dark:bg-[#26364B]/40 border border-[#477BC4]/20 dark:border-[#83A9E8]/20 flex items-start gap-2 text-2xs text-[#626C7A] dark:text-[#A0A8B5]">
-                  <Info className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8] shrink-0 mt-0.5" />
+                <div className="p-3 rounded-lg bg-[#F6F7ED] dark:bg-[#202635]/40 border border-[#E5E5E5] dark:border-[#2B3241] flex items-start gap-2 text-2xs text-[#626C7A] dark:text-[#A1A5B5]">
+                  <Info className="h-4 w-4 text-[#1F1F1F] dark:text-[#ECECF4] shrink-0 mt-0.5" />
                   <p>
                     <strong>Architectural Notice:</strong> RAMPART recommendations (PROCEED, HOLD, ROLLBACK) and Gate assessments do not directly mutate remote Flagsmith feature states or traffic weights. Operators retain authoritative control over traffic changes.
                   </p>
@@ -905,7 +960,7 @@ export const RolloutDetailPage: React.FC = () => {
             </Card>
 
             {/* Lifecycle Progression & Audit Card */}
-            <Card className="border-[#E1E5EB] dark:border-[#303946]">
+            <Card className="border-[#E1E5EB] dark:border-[#2B3241]">
               <CardHeader>
                 <CardTitle className="text-sm">Lifecycle Transition History</CardTitle>
                 <CardDescription>
@@ -914,7 +969,7 @@ export const RolloutDetailPage: React.FC = () => {
               </CardHeader>
               <CardContent>
                 {lifecycleHistory.length === 0 ? (
-                  <div className="text-2xs text-[#8992A0] dark:text-[#737E8D] italic py-4 text-center">
+                  <div className="text-2xs text-[#8992A0] dark:text-[#777F90] italic py-4 text-center">
                     No recorded lifecycle transitions for this rollout.
                   </div>
                 ) : (
@@ -922,18 +977,18 @@ export const RolloutDetailPage: React.FC = () => {
                     {lifecycleHistory.map((tr) => (
                       <div
                         key={tr.id}
-                        className="p-2.5 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946] text-xs"
+                        className="p-2.5 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241] text-xs"
                       >
-                        <div className="flex items-center justify-between text-2xs font-mono text-[#8992A0] dark:text-[#737E8D] mb-1">
-                          <span className="font-semibold text-[#477BC4] dark:text-[#83A9E8]">
+                        <div className="flex items-center justify-between text-2xs font-mono text-[#8992A0] dark:text-[#777F90] mb-1">
+                          <span className="font-semibold text-[#1F1F1F] dark:text-[#ECECF4]">
                             {tr.from_state} → {tr.to_state}
                           </span>
                           <span>{new Date(tr.created_at).toLocaleTimeString()}</span>
                         </div>
-                        <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5]">
+                        <p className="text-2xs text-[#626C7A] dark:text-[#A1A5B5]">
                           {tr.reason || 'No transition rationale provided'}
                         </p>
-                        <span className="text-3xs font-mono text-[#8992A0] dark:text-[#737E8D] block mt-1">
+                        <span className="text-3xs font-mono text-[#8992A0] dark:text-[#777F90] block mt-1">
                           Actor: @{tr.actor_username}
                         </span>
                       </div>
@@ -951,252 +1006,113 @@ export const RolloutDetailPage: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────────── */}
       {activeTab === 'metrics' && (
         <div className="space-y-6">
-          <Card className="border-[#E1E5EB] dark:border-[#303946]">
-            <CardHeader>
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div>
-                  <CardTitle className="text-sm">Control vs. Treatment Telemetry Assessment</CardTitle>
-                  <CardDescription>
-                    Real-time metric comparisons extracted from Prometheus sliding windows.
-                  </CardDescription>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" size="sm" className="font-mono text-2xs">
-                    Quality: {rollout.evidence_quality || 'UNKNOWN'}
-                  </Badge>
-                  {isOperatorOrAdmin && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleRunGuard}
-                      isLoading={evaluatingGuard}
-                      leftIcon={<RefreshCw className="h-3 w-3" />}
-                    >
-                      Run Guard Evaluation
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              {/* Telemetry Window Summary Bar */}
-              <div className="p-4 rounded-xl bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946]">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono text-xs">
-                  <div>
-                    <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
-                      Guard Status
+          {safetyActionError && (
+            <ErrorBanner
+              message={safetyActionError}
+              onDismiss={() => setSafetyActionError(null)}
+            />
+          )}
+
+          <GuardAssessmentCard
+            assessment={guardAssessment}
+            emptyDescription={
+              guardAssessmentError ||
+              'No telemetry observations recorded for this rollout yet. Connect Prometheus or run a Guard evaluation to compare metrics.'
+            }
+            actions={
+              isOperatorOrAdmin && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRunGuard}
+                  isLoading={evaluatingGuard}
+                  leftIcon={<RefreshCw className="h-3 w-3" />}
+                >
+                  Run Guard Evaluation
+                </Button>
+              )
+            }
+          />
+
+          {timeSeriesPoints.length >= 2 && (
+            <Card className="border-[#E1E5EB] dark:border-[#2B3241]">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm">
+                    Telemetry Trend Over Time ({timeSeriesPoints.length} observations)
+                  </CardTitle>
+                  <div className="flex items-center gap-3 text-3xs font-mono">
+                    <span className="flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-[#0891B2] dark:bg-[#55C6D8]" />
+                      Treatment
                     </span>
-                    <span className="font-bold text-[#202630] dark:text-[#F1F3F6] text-sm">
-                      {rollout.last_guard_status || 'NOT_EVALUATED'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
-                      Consecutive Breaches
-                    </span>
-                    <span className="font-bold text-[#D6A34D] text-sm">
-                      {rollout.consecutive_breaches || 0}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
-                      Recommendation
-                    </span>
-                    <span className="font-bold text-[#477BC4] dark:text-[#83A9E8] text-sm">
-                      {rollout.last_guard_recommendation || 'NONE'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
-                      Last Evaluated
-                    </span>
-                    <span className="text-[#626C7A] dark:text-[#A0A8B5] text-xs">
-                      {rollout.last_evaluated_at
-                        ? new Date(rollout.last_evaluated_at).toLocaleTimeString()
-                        : 'Never'}
+                    <span className="flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-[#777F90]" />
+                      Control
                     </span>
                   </div>
                 </div>
-              </div>
+              </CardHeader>
+              <CardContent>
+                <div className="h-32 w-full pt-2">
+                  <svg className="h-full w-full overflow-visible" viewBox="0 0 400 100">
+                    <line x1="0" y1="50" x2="400" y2="50" stroke="#2B3241" strokeDasharray="2,2" strokeWidth="0.5" />
+                    {(() => {
+                      const maxVal = Math.max(
+                        ...timeSeriesPoints.map((p) => Math.max(p.control, p.treatment)),
+                        0.01
+                      );
+                      const minVal = Math.min(
+                        ...timeSeriesPoints.map((p) => Math.min(p.control, p.treatment)),
+                        0
+                      );
+                      const range = maxVal - minVal || 1;
+                      const getY = (v: number) => 90 - ((v - minVal) / range) * 80;
+                      const getX = (idx: number) => (idx / (timeSeriesPoints.length - 1)) * 390 + 5;
 
-              {/* Detailed Metrics Table */}
-              {metricItems.length === 0 ? (
-                <EmptyState
-                  icon={<Activity className="h-8 w-8 text-[#8992A0] dark:text-[#737E8D]" />}
-                  title="No Telemetry Observations Recorded"
-                  description="No Guard evaluation has been performed for this rollout yet. Connect Prometheus or run a Guard evaluation to compare metrics."
-                  className="py-10"
-                />
-              ) : (
-                <div className="space-y-4">
-                  <div className="overflow-x-auto rounded-lg border border-[#E1E5EB] dark:border-[#303946]">
-                    <table className="w-full text-left text-xs font-mono">
-                      <thead className="bg-[#F9FAFB] dark:bg-[#252D38] border-b border-[#E1E5EB] dark:border-[#303946] text-[#626C7A] dark:text-[#A0A8B5] text-3xs uppercase tracking-wider">
-                        <tr>
-                          <th className="px-4 py-2.5">Metric</th>
-                          <th className="px-4 py-2.5">Control</th>
-                          <th className="px-4 py-2.5">Treatment</th>
-                          <th className="px-4 py-2.5">Abs. Delta</th>
-                          <th className="px-4 py-2.5">Rel. Delta</th>
-                          <th className="px-4 py-2.5">Sample Counts</th>
-                          <th className="px-4 py-2.5">Threshold</th>
-                          <th className="px-4 py-2.5">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#E1E5EB] dark:divide-[#303946] bg-white dark:bg-[#202630]">
-                        {metricItems.map((m, i) => (
-                          <tr key={i} className="hover:bg-[#F4F5F7] dark:hover:bg-[#252D38]/50">
-                            <td className="px-4 py-3 font-semibold text-[#202630] dark:text-[#F1F3F6]">
-                              {m.metric_name}
-                            </td>
-                            <td className="px-4 py-3 text-[#626C7A] dark:text-[#A0A8B5]">
-                              {formatMetricVal(m.metric_name, m.control_value)}
-                            </td>
-                            <td className="px-4 py-3 font-medium text-[#202630] dark:text-[#F1F3F6]">
-                              {formatMetricVal(m.metric_name, m.treatment_value)}
-                            </td>
-                            <td className="px-4 py-3">
-                              {m.absolute_difference !== null && m.absolute_difference !== undefined ? (
-                                <span
-                                  className={
-                                    m.is_regression
-                                      ? 'text-[#E36B72] font-semibold'
-                                      : 'text-[#55A985] font-semibold'
-                                  }
-                                >
-                                  {m.absolute_difference > 0 ? '+' : ''}
-                                  {formatMetricVal(m.metric_name, m.absolute_difference)}
-                                </span>
-                              ) : (
-                                <span className="text-[#8992A0] dark:text-[#737E8D]">—</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3">
-                              <span
-                                className={
-                                  m.is_regression && m.relative_difference_formatted !== '—'
-                                    ? 'text-[#E36B72] font-semibold'
-                                    : m.relative_difference_formatted !== '—'
-                                    ? 'text-[#55A985] font-semibold'
-                                    : 'text-[#8992A0] dark:text-[#737E8D]'
-                                }
-                              >
-                                {m.relative_difference_formatted}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-2xs text-[#626C7A] dark:text-[#A0A8B5]">
-                              {m.control_samples !== null && m.treatment_samples !== null
-                                ? `Ctrl: ${m.control_samples} / Trt: ${m.treatment_samples}`
-                                : 'Missing counts'}
-                            </td>
-                            <td className="px-4 py-3 text-2xs text-[#626C7A] dark:text-[#A0A8B5]">
-                              {m.threshold !== null && m.threshold !== undefined
-                                ? `Max ${formatMetricVal(m.metric_name, m.threshold)}`
-                                : 'No threshold'}
-                            </td>
-                            <td className="px-4 py-3">
-                              <StatusBadge status={m.severity} size="sm" />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                      const ctrlPoints = timeSeriesPoints
+                        .map((p, idx) => `${getX(idx)},${getY(p.control)}`)
+                        .join(' ');
+                      const trtPoints = timeSeriesPoints
+                        .map((p, idx) => `${getX(idx)},${getY(p.treatment)}`)
+                        .join(' ');
 
-                  {/* Time-Series Trend Line (Only rendered when actual historical observation points exist) */}
-                  {timeSeriesPoints.length >= 2 ? (
-                    <div className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#303946] bg-[#F9FAFB] dark:bg-[#111318]/50 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6]">
-                          Telemetry Trend Over Time ({timeSeriesPoints.length} observations)
-                        </span>
-                        <div className="flex items-center gap-3 text-3xs font-mono">
-                          <span className="flex items-center gap-1">
-                            <span className="h-2 w-2 rounded-full bg-[#477BC4] dark:bg-[#83A9E8]" />
-                            Treatment
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <span className="h-2 w-2 rounded-full bg-[#8992A0]" />
-                            Control
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* SVG Sparkline Chart */}
-                      <div className="h-32 w-full pt-2">
-                        <svg className="h-full w-full overflow-visible" viewBox="0 0 400 100">
-                          {/* Grid line */}
-                          <line x1="0" y1="50" x2="400" y2="50" stroke="#303946" strokeDasharray="2,2" strokeWidth="0.5" />
-                          {/* Polylines */}
-                          {(() => {
-                            const maxVal = Math.max(
-                              ...timeSeriesPoints.map((p) => Math.max(p.control, p.treatment)),
-                              0.01
-                            );
-                            const minVal = Math.min(
-                              ...timeSeriesPoints.map((p) => Math.min(p.control, p.treatment)),
-                              0
-                            );
-                            const range = maxVal - minVal || 1;
-                            const getY = (v: number) => 90 - ((v - minVal) / range) * 80;
-                            const getX = (idx: number) => (idx / (timeSeriesPoints.length - 1)) * 390 + 5;
-
-                            const ctrlPoints = timeSeriesPoints
-                              .map((p, idx) => `${getX(idx)},${getY(p.control)}`)
-                              .join(' ');
-                            const trtPoints = timeSeriesPoints
-                              .map((p, idx) => `${getX(idx)},${getY(p.treatment)}`)
-                              .join(' ');
-
-                            return (
-                              <>
-                                <polyline
-                                  fill="none"
-                                  stroke="#8992A0"
-                                  strokeWidth="1.5"
-                                  strokeDasharray="4,3"
-                                  points={ctrlPoints}
-                                />
-                                <polyline
-                                  fill="none"
-                                  stroke="#477BC4"
-                                  strokeWidth="2"
-                                  points={trtPoints}
-                                />
-                                {timeSeriesPoints.map((p, idx) => (
-                                  <circle
-                                    key={idx}
-                                    cx={getX(idx)}
-                                    cy={getY(p.treatment)}
-                                    r="2.5"
-                                    className="fill-[#477BC4] dark:fill-[#83A9E8]"
-                                  />
-                                ))}
-                              </>
-                            );
-                          })()}
-                        </svg>
-                      </div>
-                      <div className="flex justify-between text-3xs font-mono text-[#8992A0] dark:text-[#737E8D]">
-                        <span>First: {timeSeriesPoints[0]?.timeLabel}</span>
-                        <span>Latest: {timeSeriesPoints[timeSeriesPoints.length - 1]?.timeLabel}</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#303946] bg-[#F9FAFB] dark:bg-[#111318]/50 text-center py-6">
-                      <Clock className="h-5 w-5 text-[#8992A0] dark:text-[#737E8D] mx-auto mb-1.5" />
-                      <p className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6]">
-                        Single Evaluation Window Recorded
-                      </p>
-                      <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5] mt-1 max-w-md mx-auto">
-                        Time-series trend charts require at least two consecutive evaluation windows. As Guard continues polling, comparative trend lines will render automatically.
-                      </p>
-                    </div>
-                  )}
+                      return (
+                        <>
+                          <polyline
+                            fill="none"
+                            stroke="#777F90"
+                            strokeWidth="1.5"
+                            strokeDasharray="4,3"
+                            points={ctrlPoints}
+                          />
+                          <polyline
+                            fill="none"
+                            stroke="#55C6D8"
+                            strokeWidth="2"
+                            points={trtPoints}
+                          />
+                          {timeSeriesPoints.map((p, idx) => (
+                            <circle
+                              key={idx}
+                              cx={getX(idx)}
+                              cy={getY(p.treatment)}
+                              r="2.5"
+                              className="fill-[#0891B2] dark:fill-[#55C6D8]"
+                            />
+                          ))}
+                        </>
+                      );
+                    })()}
+                  </svg>
                 </div>
-              )}
-            </CardContent>
-          </Card>
+                <div className="flex justify-between text-3xs font-mono text-[#8992A0] dark:text-[#777F90] mt-2">
+                  <span>First: {timeSeriesPoints[0]?.timeLabel}</span>
+                  <span>Latest: {timeSeriesPoints[timeSeriesPoints.length - 1]?.timeLabel}</span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 
@@ -1204,7 +1120,7 @@ export const RolloutDetailPage: React.FC = () => {
       {/* TAB 3: INVESTIGATIONS & NOTES */}
       {/* ─────────────────────────────────────────────────────────────────── */}
       {activeTab === 'investigations' && (
-        <Card className="border-[#E1E5EB] dark:border-[#303946]">
+        <Card className="border-[#E1E5EB] dark:border-[#2B3241]">
           <CardHeader>
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
@@ -1214,17 +1130,16 @@ export const RolloutDetailPage: React.FC = () => {
                 </CardDescription>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1 bg-[#F4F5F7] dark:bg-[#252D38] p-0.5 rounded-md">
+                <div className="flex items-center gap-1 bg-[#F4F5F7] dark:bg-[#202635] p-0.5 rounded-md">
                   {(['ALL', 'UNRESOLVED', 'RESOLVED'] as const).map((filter) => (
                     <button
                       key={filter}
                       type="button"
                       onClick={() => setInvFilter(filter)}
-                      className={`px-2.5 py-1 text-3xs font-mono font-semibold rounded ${
-                        invFilter === filter
-                          ? 'bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] shadow-2xs'
-                          : 'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6]'
-                      }`}
+                      className={`px-2.5 py-1 text-3xs font-mono font-semibold rounded ${invFilter === filter
+                          ? 'bg-white dark:bg-[#191E29] text-[#202630] dark:text-[#ECECF4] shadow-2xs'
+                          : 'text-[#626C7A] dark:text-[#A1A5B5] hover:text-[#202630] dark:hover:text-[#ECECF4]'
+                        }`}
                     >
                       {filter}
                     </button>
@@ -1247,13 +1162,13 @@ export const RolloutDetailPage: React.FC = () => {
           <CardContent className="space-y-4">
             {filteredInvestigations.length === 0 ? (
               <EmptyState
-                icon={<ShieldAlert className="h-8 w-8 text-[#8992A0] dark:text-[#737E8D]" />}
+                icon={<ShieldAlert className="h-8 w-8 text-[#8992A0] dark:text-[#777F90]" />}
                 title={
                   invFilter === 'UNRESOLVED'
                     ? 'No Open Investigations'
                     : invFilter === 'RESOLVED'
-                    ? 'No Resolved Investigations'
-                    : 'No Investigations Recorded'
+                      ? 'No Resolved Investigations'
+                      : 'No Investigations Recorded'
                 }
                 description="No policy breaches or manual findings match the current filter for this rollout."
                 className="py-10"
@@ -1263,21 +1178,21 @@ export const RolloutDetailPage: React.FC = () => {
                 {filteredInvestigations.map((finding) => (
                   <div
                     key={finding.id}
-                    className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] space-y-3"
+                    className="p-4 rounded-xl border border-[#E1E5EB] dark:border-[#2B3241] bg-white dark:bg-[#191E29] space-y-3"
                   >
                     {/* Header Row */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                          <span className="text-sm font-semibold text-[#202630] dark:text-[#ECECF4]">
                             {finding.title}
                           </span>
-                          <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-[#F4F5F7] dark:bg-[#252D38] text-[#626C7A] dark:text-[#A0A8B5]">
+                          <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-[#F4F5F7] dark:bg-[#202635] text-[#626C7A] dark:text-[#A1A5B5]">
                             {finding.finding_key}
                           </span>
                         </div>
                         {finding.description && (
-                          <p className="text-xs text-[#626C7A] dark:text-[#A0A8B5] mt-1">
+                          <p className="text-xs text-[#626C7A] dark:text-[#A1A5B5] mt-1">
                             {finding.description}
                           </p>
                         )}
@@ -1300,7 +1215,7 @@ export const RolloutDetailPage: React.FC = () => {
                     </div>
 
                     {/* Metadata Row */}
-                    <div className="flex flex-wrap items-center gap-3 text-2xs text-[#8992A0] dark:text-[#737E8D] font-mono">
+                    <div className="flex flex-wrap items-center gap-3 text-2xs text-[#8992A0] dark:text-[#777F90] font-mono">
                       <span>First seen: {new Date(finding.first_seen_at).toLocaleString()}</span>
                       <span>·</span>
                       <span>Last seen: {new Date(finding.last_seen_at).toLocaleString()}</span>
@@ -1309,7 +1224,7 @@ export const RolloutDetailPage: React.FC = () => {
                       <span>·</span>
                       <span>
                         Owner:{' '}
-                        <strong className="text-[#202630] dark:text-[#F1F3F6]">
+                        <strong className="text-[#202630] dark:text-[#ECECF4]">
                           {finding.assignee_username ? `@${finding.assignee_username}` : 'Unassigned'}
                         </strong>
                       </span>
@@ -1317,15 +1232,15 @@ export const RolloutDetailPage: React.FC = () => {
 
                     {/* Resolution / Dismissal Banner */}
                     {(finding.status === 'RESOLVED' || finding.status === 'DISMISSED') && (
-                      <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946] text-2xs space-y-1">
-                        <span className="font-semibold text-[#202630] dark:text-[#F1F3F6] block">
+                      <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241] text-2xs space-y-1">
+                        <span className="font-semibold text-[#202630] dark:text-[#ECECF4] block">
                           {finding.status === 'RESOLVED' ? 'Resolution Rationale:' : 'Dismissal Reason:'}
                         </span>
-                        <p className="text-[#626C7A] dark:text-[#A0A8B5] italic">
+                        <p className="text-[#626C7A] dark:text-[#A1A5B5] italic">
                           "{finding.resolution_reason || 'No detailed reason recorded.'}"
                         </p>
                         {finding.resolved_at && (
-                          <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block font-mono">
+                          <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block font-mono">
                             Closed by @{finding.resolved_by_username || 'operator'} at{' '}
                             {new Date(finding.resolved_at).toLocaleString()}
                           </span>
@@ -1334,7 +1249,7 @@ export const RolloutDetailPage: React.FC = () => {
                     )}
 
                     {/* Operator Action Buttons */}
-                    <div className="pt-2 border-t border-[#E1E5EB] dark:border-[#303946] flex flex-wrap items-center justify-between gap-2">
+                    <div className="pt-2 border-t border-[#E1E5EB] dark:border-[#2B3241] flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         {isOperatorOrAdmin ? (
                           <>
@@ -1392,7 +1307,7 @@ export const RolloutDetailPage: React.FC = () => {
                                       title: finding.title,
                                     })
                                   }
-                                  className="text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#E36B72]"
+                                  className="text-[#626C7A] dark:text-[#A1A5B5] hover:text-[#EF727C]"
                                 >
                                   Dismiss
                                 </Button>
@@ -1400,7 +1315,7 @@ export const RolloutDetailPage: React.FC = () => {
                             )}
                           </>
                         ) : (
-                          <span className="text-2xs text-[#8992A0] dark:text-[#737E8D] italic">
+                          <span className="text-2xs text-[#8992A0] dark:text-[#777F90] italic">
                             Read-only investigation status (Operator/Admin role required).
                           </span>
                         )}
@@ -1408,12 +1323,12 @@ export const RolloutDetailPage: React.FC = () => {
                     </div>
 
                     {/* Investigation Notes Thread */}
-                    <div className="mt-3 pt-3 border-t border-[#E1E5EB] dark:border-[#303946] space-y-2">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                    <div className="mt-3 pt-3 border-t border-[#E1E5EB] dark:border-[#2B3241] space-y-2">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#202630] dark:text-[#ECECF4]">
                         <MessageSquare className="h-3.5 w-3.5" />
                         <span>Team Notes</span>
                         {finding.notes && finding.notes.length > 0 && (
-                          <span className="text-2xs text-[#8992A0] dark:text-[#737E8D]">
+                          <span className="text-2xs text-[#8992A0] dark:text-[#777F90]">
                             ({finding.notes.length})
                           </span>
                         )}
@@ -1425,22 +1340,22 @@ export const RolloutDetailPage: React.FC = () => {
                           {finding.notes.map((note) => (
                             <div
                               key={note.id}
-                              className="p-2.5 rounded-lg bg-[#F9FAFB] dark:bg-[#252D38] border border-[#E1E5EB] dark:border-[#303946] text-xs"
+                              className="p-2.5 rounded-lg bg-[#F9FAFB] dark:bg-[#202635] border border-[#E1E5EB] dark:border-[#2B3241] text-xs"
                             >
-                              <div className="flex items-center justify-between text-2xs text-[#8992A0] dark:text-[#737E8D] font-mono mb-1">
-                                <span className="font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                              <div className="flex items-center justify-between text-2xs text-[#8992A0] dark:text-[#777F90] font-mono mb-1">
+                                <span className="font-semibold text-[#202630] dark:text-[#ECECF4]">
                                   @{note.author_username} ({note.author_role})
                                 </span>
                                 <span>{new Date(note.created_at).toLocaleString()}</span>
                               </div>
-                              <p className="text-[#202630] dark:text-[#F1F3F6] whitespace-pre-wrap text-xs">
+                              <p className="text-[#202630] dark:text-[#ECECF4] whitespace-pre-wrap text-xs">
                                 {note.content}
                               </p>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <div className="text-2xs text-[#8992A0] dark:text-[#737E8D] italic">
+                        <div className="text-2xs text-[#8992A0] dark:text-[#777F90] italic">
                           No notes recorded yet.
                         </div>
                       )}
@@ -1463,7 +1378,7 @@ export const RolloutDetailPage: React.FC = () => {
                               handleAddNote(finding.id);
                             }
                           }}
-                          className="flex-1 text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8]"
+                          className="flex-1 text-xs rounded-md border border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#1F1F1F] dark:focus:ring-white"
                         />
                         <Button
                           variant="primary"
@@ -1488,7 +1403,7 @@ export const RolloutDetailPage: React.FC = () => {
       {/* TAB 4: CHRONICLE HISTORY */}
       {/* ─────────────────────────────────────────────────────────────────── */}
       {activeTab === 'chronicle' && (
-        <Card className="border-[#E1E5EB] dark:border-[#303946]">
+        <Card className="border-[#E1E5EB] dark:border-[#2B3241]">
           <CardHeader>
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
@@ -1497,18 +1412,17 @@ export const RolloutDetailPage: React.FC = () => {
                   Chronological event record of safety evaluations, lifecycle transitions, configuration changes, and operator actions.
                 </CardDescription>
               </div>
-              <div className="flex items-center gap-1 bg-[#F4F5F7] dark:bg-[#252D38] p-0.5 rounded-md">
+              <div className="flex items-center gap-1 bg-[#F4F5F7] dark:bg-[#202635] p-0.5 rounded-md">
                 {(['ALL', 'GATE_GUARD', 'LIFECYCLE', 'INVESTIGATIONS', 'FLAGSMITH'] as const).map(
                   (f) => (
                     <button
                       key={f}
                       type="button"
                       onClick={() => setChronicleFilter(f)}
-                      className={`px-2 py-1 text-3xs font-mono font-semibold rounded ${
-                        chronicleFilter === f
-                          ? 'bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] shadow-2xs'
-                          : 'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6]'
-                      }`}
+                      className={`px-2 py-1 text-3xs font-mono font-semibold rounded ${chronicleFilter === f
+                          ? 'bg-white dark:bg-[#191E29] text-[#202630] dark:text-[#ECECF4] shadow-2xs'
+                          : 'text-[#626C7A] dark:text-[#A1A5B5] hover:text-[#202630] dark:hover:text-[#ECECF4]'
+                        }`}
                     >
                       {f.replace('_', ' & ')}
                     </button>
@@ -1520,13 +1434,13 @@ export const RolloutDetailPage: React.FC = () => {
           <CardContent className="p-0">
             {filteredChronicleEvents.length === 0 ? (
               <EmptyState
-                icon={<ScrollText className="h-8 w-8 text-[#8992A0] dark:text-[#737E8D]" />}
+                icon={<ScrollText className="h-8 w-8 text-[#8992A0] dark:text-[#777F90]" />}
                 title="No Chronicle Events"
                 description="No audit events match the selected category for this rollout."
                 className="py-10"
               />
             ) : (
-              <div className="divide-y divide-[#E1E5EB] dark:divide-[#303946]">
+              <div className="divide-y divide-[#E1E5EB] dark:divide-[#2B3241]">
                 {filteredChronicleEvents.map((ev) => {
                   const actor =
                     (ev.payload?.actor_username as string) ||
@@ -1540,7 +1454,7 @@ export const RolloutDetailPage: React.FC = () => {
                           <Badge variant="neutral" size="sm" className="font-mono text-3xs uppercase">
                             {ev.source_component}
                           </Badge>
-                          <span className="font-mono font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                          <span className="font-mono font-semibold text-[#202630] dark:text-[#ECECF4]">
                             {ev.event_type}
                           </span>
                           {actor && (
@@ -1549,12 +1463,12 @@ export const RolloutDetailPage: React.FC = () => {
                             </Badge>
                           )}
                         </div>
-                        <span className="text-2xs font-mono text-[#8992A0] dark:text-[#737E8D]">
+                        <span className="text-2xs font-mono text-[#8992A0] dark:text-[#777F90]">
                           {new Date(ev.event_timestamp).toLocaleString()}
                         </span>
                       </div>
 
-                      <div className="font-mono text-3xs text-[#626C7A] dark:text-[#A0A8B5] flex items-center gap-2 truncate">
+                      <div className="font-mono text-3xs text-[#626C7A] dark:text-[#A1A5B5] flex items-center gap-2 truncate">
                         <span>Kind: {ev.evidence_kind}</span>
                         <span>·</span>
                         <span>Hash: {ev.event_hash ? ev.event_hash.slice(0, 16) + '...' : '—'}</span>
@@ -1563,10 +1477,10 @@ export const RolloutDetailPage: React.FC = () => {
                       {/* Expandable Payload */}
                       {ev.payload && Object.keys(ev.payload).length > 0 && (
                         <details className="mt-1">
-                          <summary className="text-3xs text-[#477BC4] dark:text-[#83A9E8] cursor-pointer font-mono hover:underline">
+                          <summary className="text-3xs text-[#1F1F1F] dark:text-[#ECECF4] cursor-pointer font-mono hover:underline">
                             Inspect Event Payload (JSON)
                           </summary>
-                          <pre className="mt-1 p-2 rounded bg-[#F4F5F7] dark:bg-[#111318] font-mono text-3xs text-[#202630] dark:text-[#F1F3F6] overflow-x-auto max-h-40 border border-[#E1E5EB] dark:border-[#303946]">
+                          <pre className="mt-1 p-2 rounded bg-[#F4F5F7] dark:bg-[#0D0F14] font-mono text-3xs text-[#202630] dark:text-[#ECECF4] overflow-x-auto max-h-40 border border-[#E1E5EB] dark:border-[#2B3241]">
                             {JSON.stringify(ev.payload, null, 2)}
                           </pre>
                         </details>
@@ -1586,13 +1500,13 @@ export const RolloutDetailPage: React.FC = () => {
       {activeTab === 'flagsmith' && (
         <div className="space-y-6">
           {/* Architectural Boundary Notice */}
-          <div className="p-4 rounded-xl bg-[#EAF1FA]/60 dark:bg-[#26364B]/40 border border-[#477BC4]/20 dark:border-[#83A9E8]/20 flex items-start gap-3 text-xs text-[#202630] dark:text-[#F1F3F6]">
-            <Cpu className="h-5 w-5 text-[#477BC4] dark:text-[#83A9E8] shrink-0 mt-0.5" />
+          <div className="p-4 rounded-xl bg-[#F6F7ED] dark:bg-[#202635]/40 border border-[#E5E5E5] dark:border-[#2B3241] flex items-start gap-3 text-xs text-[#202630] dark:text-[#ECECF4]">
+            <Cpu className="h-5 w-5 text-[#1F1F1F] dark:text-[#ECECF4] shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <span className="font-semibold block text-[#477BC4] dark:text-[#83A9E8]">
+              <span className="font-semibold block text-[#1F1F1F] dark:text-[#ECECF4]">
                 Read-Only Architectural Guarantee
               </span>
-              <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5] leading-relaxed">
+              <p className="text-2xs text-[#626C7A] dark:text-[#A1A5B5] leading-relaxed">
                 RAMPART operates strictly read-only against the Flagsmith Management API. Configuration snapshots are ingested to evaluate safety rules, fingerprint targeting parameters, and compute pre-rollout Gate simulations. RAMPART never mutates remote flags or overwrites Flagsmith state.
               </p>
             </div>
@@ -1601,7 +1515,7 @@ export const RolloutDetailPage: React.FC = () => {
           {flagsmithCtx?.has_snapshot ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Snapshot Metadata Card */}
-              <Card className="border-[#E1E5EB] dark:border-[#303946]">
+              <Card className="border-[#E1E5EB] dark:border-[#2B3241]">
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
@@ -1615,7 +1529,7 @@ export const RolloutDetailPage: React.FC = () => {
                         href={flagsmithCtx.flagsmith_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-[#477BC4] dark:text-[#83A9E8] hover:underline font-mono"
+                        className="inline-flex items-center gap-1 text-xs text-[#1F1F1F] dark:text-white hover:underline font-mono"
                       >
                         Open Console <ExternalLink className="h-3 w-3" />
                       </a>
@@ -1624,17 +1538,17 @@ export const RolloutDetailPage: React.FC = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-3 font-mono text-xs">
-                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946]">
-                      <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
+                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241]">
+                      <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block uppercase">
                         Project / Environment
                       </span>
-                      <span className="font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                      <span className="font-semibold text-[#202630] dark:text-[#ECECF4]">
                         {flagsmithCtx.project_name || 'Project'} / {flagsmithCtx.environment_name || flagsmithCtx.environment}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946]">
-                      <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
+                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241]">
+                      <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block uppercase">
                         Trust & Completeness
                       </span>
                       <div className="flex items-center gap-1.5 mt-1">
@@ -1642,27 +1556,29 @@ export const RolloutDetailPage: React.FC = () => {
                           variant="neutral"
                           size="sm"
                           className={
-                            flagsmithCtx.is_trusted
+                            flagsmithCtx.provenance === 'FLAGSMITH_LIVE'
                               ? 'bg-[#EBF7F2] text-[#246347] dark:bg-[#182921] dark:text-[#86D1AB]'
-                              : 'bg-[#FCF7ED] text-[#7D5715] dark:bg-[#2C2417] dark:text-[#E6C078]'
+                              : 'bg-[#FFF8E6] text-[#8C6D1F] border border-[#FFE699] dark:bg-[#2A2416] dark:text-[#E5C365] dark:border-[#4D3F1E]'
                           }
                         >
-                          {flagsmithCtx.is_trusted ? 'TRUSTED' : 'UNTRUSTED'}
+                          {flagsmithCtx.provenance === 'FLAGSMITH_LIVE'
+                            ? 'LIVE INTEGRATION'
+                            : 'SYNTHETIC FIXTURE'}
                         </Badge>
-                        <span className="text-2xs text-[#626C7A] dark:text-[#A0A8B5]">
+                        <span className="text-2xs text-[#626C7A] dark:text-[#A1A5B5]">
                           {flagsmithCtx.completeness || 'COMPLETE'}
                         </span>
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946] col-span-2">
-                      <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
+                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241] col-span-2">
+                      <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block uppercase">
                         Snapshot Fingerprint (SHA-256)
                       </span>
-                      <span className="font-mono text-3xs text-[#202630] dark:text-[#F1F3F6] block truncate mt-1">
+                      <span className="font-mono text-3xs text-[#202630] dark:text-[#ECECF4] block truncate mt-1">
                         {flagsmithCtx.fingerprint || '—'}
                       </span>
-                      <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block mt-1">
+                      <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block mt-1">
                         Retrieved at:{' '}
                         {flagsmithCtx.retrieved_at
                           ? new Date(flagsmithCtx.retrieved_at).toLocaleString()
@@ -1670,6 +1586,18 @@ export const RolloutDetailPage: React.FC = () => {
                       </span>
                     </div>
                   </div>
+
+                  {flagsmithCtx.provenance !== 'FLAGSMITH_LIVE' && (
+                    <div className="p-3 rounded-lg bg-[#FCF7ED] dark:bg-[#2C2417] border border-[#F2D79E] dark:border-[#4D3E25] text-2xs text-[#7D5715] dark:text-[#E6C078] flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-[#B45309] dark:text-[#FBBF24]" />
+                      <div>
+                        <span className="font-semibold block">Synthetic Fixture Warning</span>
+                        <span>
+                          This rollout references an offline synthetic test fixture. It has not been verified against live Flagsmith and cannot be represented as genuine production evidence.
+                        </span>
+                      </div>
+                    </div>
+                  )}
 
                   {flagsmithCtx.issues && flagsmithCtx.issues.length > 0 && (
                     <div className="p-3 rounded-lg bg-[#FCF7ED] dark:bg-[#2C2417] border border-[#F2D79E] dark:border-[#4D3E25] text-2xs text-[#7D5715] dark:text-[#E6C078] space-y-1">
@@ -1685,7 +1613,7 @@ export const RolloutDetailPage: React.FC = () => {
               </Card>
 
               {/* Feature & Target Specification Card */}
-              <Card className="border-[#E1E5EB] dark:border-[#303946]">
+              <Card className="border-[#E1E5EB] dark:border-[#2B3241]">
                 <CardHeader>
                   <CardTitle className="text-sm">Feature & Target Specification</CardTitle>
                   <CardDescription>
@@ -1694,20 +1622,20 @@ export const RolloutDetailPage: React.FC = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-3 font-mono text-xs">
-                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946]">
-                      <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
+                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241]">
+                      <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block uppercase">
                         Feature Name & Type
                       </span>
-                      <span className="font-semibold text-[#202630] dark:text-[#F1F3F6]">
+                      <span className="font-semibold text-[#202630] dark:text-[#ECECF4]">
                         {flagsmithCtx.feature?.name || rollout.feature_name}
                       </span>
-                      <span className="text-3xs text-[#626C7A] dark:text-[#A0A8B5] block mt-1">
+                      <span className="text-3xs text-[#626C7A] dark:text-[#A1A5B5] block mt-1">
                         Type: {flagsmithCtx.feature?.type || 'FLAG'}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946]">
-                      <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
+                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241]">
+                      <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block uppercase">
                         Environment Flag State
                       </span>
                       <div className="flex items-center gap-2 mt-1">
@@ -1717,28 +1645,28 @@ export const RolloutDetailPage: React.FC = () => {
                           className={
                             flagsmithCtx.feature_state?.enabled
                               ? 'bg-[#EBF7F2] text-[#246347] dark:bg-[#182921] dark:text-[#86D1AB]'
-                              : 'bg-[#F4F5F7] text-[#626C7A] dark:bg-[#252D38] dark:text-[#A0A8B5]'
+                              : 'bg-[#F4F5F7] text-[#626C7A] dark:bg-[#202635] dark:text-[#A1A5B5]'
                           }
                         >
                           {flagsmithCtx.feature_state?.enabled ? 'ENABLED' : 'DISABLED'}
                         </Badge>
                       </div>
-                      <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block mt-1">
+                      <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block mt-1">
                         Default: {flagsmithCtx.feature?.default_enabled ? 'Enabled' : 'Disabled'}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946] col-span-2">
-                      <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block uppercase">
+                    <div className="p-3 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241] col-span-2">
+                      <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block uppercase">
                         Configured Value & Version
                       </span>
-                      <span className="font-mono text-xs text-[#202630] dark:text-[#F1F3F6] block mt-1">
+                      <span className="font-mono text-xs text-[#202630] dark:text-[#ECECF4] block mt-1">
                         Value:{' '}
                         {flagsmithCtx.feature_state?.value !== null && flagsmithCtx.feature_state?.value !== undefined
                           ? String(flagsmithCtx.feature_state.value)
                           : 'null'}
                       </span>
-                      <span className="text-3xs text-[#8992A0] dark:text-[#737E8D] block mt-1">
+                      <span className="text-3xs text-[#8992A0] dark:text-[#777F90] block mt-1">
                         Version: {flagsmithCtx.feature_state?.version ? `v${flagsmithCtx.feature_state.version}` : '1.0.0'} · UUID:{' '}
                         {flagsmithCtx.feature_state?.version_uuid ? flagsmithCtx.feature_state.version_uuid.slice(0, 8) + '...' : 'none'}
                       </span>
@@ -1746,11 +1674,11 @@ export const RolloutDetailPage: React.FC = () => {
                   </div>
 
                   {/* Configured Allocation vs Observed Traffic Distribution */}
-                  <div className="p-3.5 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946] space-y-2">
-                    <span className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6] block">
+                  <div className="p-3.5 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241] space-y-2">
+                    <span className="text-xs font-semibold text-[#202630] dark:text-[#ECECF4] block">
                       Target Weights vs. Observed Distribution
                     </span>
-                    <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5]">
+                    <p className="text-2xs text-[#626C7A] dark:text-[#A1A5B5]">
                       Distinguishing configured target weights in Flagsmith from actual observed traffic distribution in production.
                     </p>
 
@@ -1759,11 +1687,11 @@ export const RolloutDetailPage: React.FC = () => {
                         flagsmithCtx.configured_allocations.map((ca, idx) => {
                           const observedSamples = flagsmithCtx.observed_distribution?.[ca.variant];
                           return (
-                            <div key={idx} className="flex items-center justify-between border-b border-[#E1E5EB]/50 dark:border-[#303946]/50 pb-1">
-                              <span className="text-[#202630] dark:text-[#F1F3F6] font-semibold">{ca.variant}</span>
+                            <div key={idx} className="flex items-center justify-between border-b border-[#E1E5EB]/50 dark:border-[#2B3241]/50 pb-1">
+                              <span className="text-[#202630] dark:text-[#ECECF4] font-semibold">{ca.variant}</span>
                               <div className="flex items-center gap-3 text-right">
-                                <span className="text-[#626C7A] dark:text-[#A0A8B5]">Target: {ca.percentage}%</span>
-                                <span className="text-[#477BC4] dark:text-[#83A9E8]">
+                                <span className="text-[#626C7A] dark:text-[#A1A5B5]">Target: {ca.percentage}%</span>
+                                <span className="text-[#1F1F1F] dark:text-[#ECECF4]">
                                   Observed: {observedSamples !== undefined ? `${observedSamples} req` : 'Pending telemetry'}
                                 </span>
                               </div>
@@ -1771,7 +1699,7 @@ export const RolloutDetailPage: React.FC = () => {
                           );
                         })
                       ) : (
-                        <div className="text-2xs text-[#8992A0] dark:text-[#737E8D] italic">
+                        <div className="text-2xs text-[#8992A0] dark:text-[#777F90] italic">
                           Boolean flag (binary 100% active state). No multivariate percentage splits configured.
                         </div>
                       )}
@@ -1779,23 +1707,23 @@ export const RolloutDetailPage: React.FC = () => {
                   </div>
 
                   {/* Segments & Overrides */}
-                  <div className="p-3.5 rounded-lg bg-[#F9FAFB] dark:bg-[#111318]/50 border border-[#E1E5EB] dark:border-[#303946] space-y-1.5">
-                    <span className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6] block">
+                  <div className="p-3.5 rounded-lg bg-[#F9FAFB] dark:bg-[#12151D]/50 border border-[#E1E5EB] dark:border-[#2B3241] space-y-1.5">
+                    <span className="text-xs font-semibold text-[#202630] dark:text-[#ECECF4] block">
                       Segments & Overrides
                     </span>
                     {flagsmithCtx.segments && flagsmithCtx.segments.length > 0 ? (
                       <div className="space-y-2">
                         {flagsmithCtx.segments.map((s) => (
-                          <div key={s.id} className="p-2 rounded bg-white dark:bg-[#202630] border border-[#E1E5EB] dark:border-[#303946] text-2xs">
-                            <span className="font-semibold text-[#202630] dark:text-[#F1F3F6]">{s.name}</span>
+                          <div key={s.id} className="p-2 rounded bg-white dark:bg-[#191E29] border border-[#E1E5EB] dark:border-[#2B3241] text-2xs">
+                            <span className="font-semibold text-[#202630] dark:text-[#ECECF4]">{s.name}</span>
                             {s.description && (
-                              <p className="text-[#626C7A] dark:text-[#A0A8B5] mt-0.5">{s.description}</p>
+                              <p className="text-[#626C7A] dark:text-[#A1A5B5] mt-0.5">{s.description}</p>
                             )}
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-2xs text-[#626C7A] dark:text-[#A0A8B5] italic">
+                      <p className="text-2xs text-[#626C7A] dark:text-[#A1A5B5] italic">
                         No segment overrides configured; using default environment flag state.
                       </p>
                     )}
@@ -1804,10 +1732,10 @@ export const RolloutDetailPage: React.FC = () => {
               </Card>
             </div>
           ) : (
-            <Card className="border-[#E1E5EB] dark:border-[#303946]">
+            <Card className="border-[#E1E5EB] dark:border-[#2B3241]">
               <CardContent className="py-12">
                 <EmptyState
-                  icon={<Cpu className="h-8 w-8 text-[#8992A0] dark:text-[#737E8D]" />}
+                  icon={<Cpu className="h-8 w-8 text-[#8992A0] dark:text-[#777F90]" />}
                   title="No Flagsmith Snapshot Linked"
                   description="This rollout was created without an associated Flagsmith configuration snapshot, or the snapshot has not been retrieved yet. Connect your Flagsmith integration in Settings to sync snapshots."
                   action={

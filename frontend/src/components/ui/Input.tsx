@@ -34,14 +34,14 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-xs font-semibold text-[#626C7A] dark:text-[#A0A8B5] uppercase tracking-wider"
+            className="block text-xs font-semibold text-[#777777] dark:text-[#A1A5B5] uppercase tracking-wider"
           >
             {label}
           </label>
         )}
         <div className="relative rounded-md shadow-2xs">
           {leftIcon && (
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#8992A0] dark:text-[#737E8D]">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#999999] dark:text-[#777F90]">
               {leftIcon}
             </div>
           )}
@@ -52,12 +52,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className={twMerge(
               clsx(
                 'block w-full rounded-md border text-sm transition-colors',
-                'bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] placeholder:text-[#8992A0] dark:placeholder:text-[#737E8D]',
-                'focus:outline-none focus:ring-2 focus:ring-[#477BC4] focus:border-[#477BC4] dark:focus:ring-[#83A9E8] dark:focus:border-[#83A9E8]',
-                'disabled:cursor-not-allowed disabled:bg-[#F9FAFB] dark:disabled:bg-[#191D25] disabled:text-[#8992A0] dark:disabled:text-[#737E8D]',
+                'bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] placeholder:text-[#999999] dark:placeholder:text-[#777F90]',
+                'focus:outline-none focus:ring-2 focus:ring-[#1F1F1F] focus:border-[#1F1F1F] dark:focus:ring-white dark:focus:border-white',
+                'disabled:cursor-not-allowed disabled:bg-[#F4F4F4] dark:disabled:bg-[#12151D] disabled:text-[#999999] dark:disabled:text-[#777F90]',
                 error
-                  ? 'border-[#E36B72] focus:ring-[#E36B72] focus:border-[#E36B72]'
-                  : 'border-[#E1E5EB] dark:border-[#303946]',
+                  ? 'border-[#EF727C] focus:ring-[#EF727C] focus:border-[#EF727C]'
+                  : 'border-[#E5E5E5] dark:border-[#2B3241]',
                 leftIcon ? 'pl-9' : 'pl-3',
                 rightAction ? 'pr-10' : rightIcon ? 'pr-9' : error ? 'pr-10' : 'pr-3',
                 'py-2',
@@ -67,7 +67,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {rightIcon && !rightAction && (
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#8992A0] dark:text-[#737E8D]">
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#999999] dark:text-[#777F90]">
               {rightIcon}
             </div>
           )}
@@ -78,10 +78,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error && (
-          <p className="text-xs text-[#E36B72] font-medium">{error}</p>
+          <p className="text-xs text-[#EF727C] font-medium">{error}</p>
         )}
         {helperText && !error && (
-          <p className="text-xs text-[#626C7A] dark:text-[#A0A8B5]">{helperText}</p>
+          <p className="text-xs text-[#777777] dark:text-[#A1A5B5]">{helperText}</p>
         )}
       </div>
     );

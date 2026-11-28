@@ -6,8 +6,12 @@ import os
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from alembic import command as alembic_command
+from alembic.config import Config as AlembicConfig
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select, text
+from sqlalchemy.engine.url import make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
@@ -19,12 +23,34 @@ from app.main import create_app
 
 PG_URL = os.getenv(
     "TEST_DATABASE_URL",
-    "postgresql://rampart:rampart_secret@localhost:5432/rampart",
+    "postgresql://rampart:rampart_secret@localhost:5432/rampart_test",
+)
+
+_FORBIDDEN_DB_NAMES = frozenset(
+    {"rampart", "postgres", "template0", "template1", "production", "prod", "staging"}
 )
 
 
+def _validate_safe_test_db(url: str) -> str:
+    """Ensure PostgreSQL integration tests target an isolated test database, never 'rampart'."""
+    parsed = make_url(url)
+    db_name = (parsed.database or "").strip()
+    lower_name = db_name.lower()
+    if not db_name or lower_name in _FORBIDDEN_DB_NAMES:
+        raise RuntimeError(
+            f"Refusing to run destructive PostgreSQL integration tests against protected database '{db_name}'."
+        )
+    if db_name != "rampart_test" and "test" not in lower_name:
+        raise RuntimeError(
+            f"Refusing to run PostgreSQL integration tests against non-test database '{db_name}'. "
+            "Use 'rampart_test' or a database name containing 'test'."
+        )
+    return db_name
+
+
 def is_postgres_available() -> bool:
-    """Check whether local PostgreSQL container is reachable."""
+    """Check whether isolated PostgreSQL test database is reachable."""
+    _validate_safe_test_db(PG_URL)
     try:
         engine = create_engine(PG_URL, connect_args={"connect_timeout": 2})
         with engine.connect() as conn:
@@ -37,24 +63,65 @@ def is_postgres_available() -> bool:
 
 pytestmark = pytest.mark.skipif(
     not is_postgres_available(),
-    reason="PostgreSQL not reachable on localhost:5432",
+    reason="Isolated PostgreSQL test database (rampart_test) not reachable on localhost:5432",
 )
 
 
+@pytest.fixture(scope="session")
+def pg_migrated_db() -> str:
+    """Run Alembic upgrade head once per session against the isolated PostgreSQL test database."""
+    expected_db = _validate_safe_test_db(PG_URL)
+    alembic_cfg = AlembicConfig("alembic.ini")
+    alembic_cfg.set_main_option("sqlalchemy.url", PG_URL)
+    expected_head = ScriptDirectory.from_config(alembic_cfg).get_current_head()
+
+    alembic_command.upgrade(alembic_cfg, "head")
+
+    engine = create_engine(PG_URL)
+    try:
+        with engine.connect() as conn:
+            current_db = conn.execute(text("SELECT current_database()")).scalar()
+            assert current_db == expected_db, (
+                f"Expected isolated test DB '{expected_db}', connected to '{current_db}'."
+            )
+            current_rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
+            assert current_rev == expected_head, (
+                f"Expected Alembic head '{expected_head}', got '{current_rev}'."
+            )
+            cols = {
+                row[0]
+                for row in conn.execute(
+                    text(
+                        "SELECT column_name FROM information_schema.columns "
+                        "WHERE table_name = 'admin_users'"
+                    )
+                ).fetchall()
+            }
+            assert "email" in cols, "Expected 'admin_users.email' column after Alembic upgrade."
+    finally:
+        engine.dispose()
+
+    return expected_db
+
+
 @pytest.fixture
-def pg_session_factory():
-    """Create sessionmaker for live PostgreSQL and truncate tables before each test."""
+def pg_session_factory(pg_migrated_db: str):
+    """Create sessionmaker for isolated PostgreSQL test DB and truncate tables before each test."""
     engine = create_engine(PG_URL)
     TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
-    # Clean tables before test run
+    # Double-check target DB name immediately before any TRUNCATE
     with engine.begin() as conn:
+        current_db = conn.execute(text("SELECT current_database()")).scalar()
+        assert current_db == pg_migrated_db and current_db != "rampart"
         conn.execute(text("TRUNCATE TABLE admin_sessions, admin_users, chronicle_events CASCADE;"))
 
     yield TestingSession
 
     # Clean tables after test run
     with engine.begin() as conn:
+        current_db = conn.execute(text("SELECT current_database()")).scalar()
+        assert current_db == pg_migrated_db and current_db != "rampart"
         conn.execute(text("TRUNCATE TABLE admin_sessions, admin_users, chronicle_events CASCADE;"))
 
     engine.dispose()

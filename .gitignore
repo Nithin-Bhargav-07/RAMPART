@@ -33,6 +33,10 @@ nosetests.xml
 *.sqlite3
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
+*.db.backup-*
+rampart_demo_state.json
 postgres_data/
 
 # IDE, Editor, and OS temporary files
@@ -69,3 +73,10 @@ node_modules/
 logs/
 tmp/
 temp/
+
+# Local assistant/tooling artifacts
+.cloud-attachments/
+.freebuff/
+
+# Local research & reference materials (preserved locally, excluded from commits)
+research/

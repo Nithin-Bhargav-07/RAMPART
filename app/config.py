@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import List
+from typing import List, Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     VERSION: str = "0.1.0"
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = Field(default="development", description="development, staging, production, test")
+    OPERATING_MODE: str = Field(
+        default="OPERATIONAL",
+        description="Operational, Demo, or Test mode: OPERATIONAL, DEMO, TEST",
+    )
     LOG_LEVEL: str = "INFO"
 
     # Database
@@ -31,10 +35,24 @@ class Settings(BaseSettings):
         default="postgresql://rampart:rampart_secret@localhost:5432/rampart",
         description="SQLAlchemy database connection string",
     )
-    DB_POOL_SIZE: int = 10
-    DB_MAX_OVERFLOW: int = 20
+    DEMO_DATABASE_URL: str = Field(
+        default="sqlite:///./rampart_demo.db",
+        description="Isolated SQLAlchemy database connection string for Demo Mode",
+    )
+    DEMO_STATE_FILE: str = Field(
+        default="rampart_demo_state.json",
+        description="State file tracking active Demo Mode scenario",
+    )
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 10
     DB_POOL_TIMEOUT: int = 30
     DB_POOL_PRE_PING: bool = True
+
+    # Registration Policy
+    ALLOW_PUBLIC_REGISTRATION: Optional[bool] = Field(
+        default=None,
+        description="Explicitly allow/disallow public self-registration. Defaults to False in production, True otherwise.",
+    )
 
     # Security & Sessions
     SECRET_KEY: str = Field(
@@ -54,12 +72,38 @@ class Settings(BaseSettings):
         default=False,
         description="Permit private/localhost IPs for Flagsmith endpoints in controlled development",
     )
+    PROMETHEUS_ALLOW_INSECURE_HTTP: bool = Field(
+        default=False,
+        description="Permit plain http:// Prometheus endpoints for local testing/development",
+    )
+    PROMETHEUS_ALLOW_PRIVATE_IPS: bool = Field(
+        default=False,
+        description="Permit private/localhost IPs for Prometheus endpoints in controlled development",
+    )
     SESSION_COOKIE_NAME: str = "rampart_session"
     SESSION_MAX_AGE_SECONDS: int = 86400  # 24 hours
     COOKIE_SECURE: bool = False  # Set to True in production with HTTPS
     COOKIE_SAMESITE: str = "lax"
     COOKIE_HTTPONLY: bool = True
     CSRF_HEADER_NAME: str = "X-CSRF-Token"
+
+    # Background monitoring worker
+    MONITORING_WORKER_ENABLED: bool = Field(
+        default=False,
+        description="Enable the background Guard evaluation worker for active rollouts",
+    )
+    MONITORING_WORKER_POLL_INTERVAL_SECONDS: float = Field(
+        default=30.0,
+        ge=5.0,
+        le=3600.0,
+        description="Polling interval for the background monitoring worker",
+    )
+    MONITORING_WORKER_WINDOW_MINUTES: int = Field(
+        default=5,
+        ge=1,
+        le=1440,
+        description="Guard observation window used by the background monitoring worker",
+    )
 
     # CORS
     CORS_ORIGINS: List[str] = [
@@ -77,6 +121,22 @@ class Settings(BaseSettings):
         if cleaned not in valid_envs:
             raise ValueError(f"ENVIRONMENT must be one of {valid_envs} (got {v!r})")
         return cleaned
+
+    @field_validator("OPERATING_MODE")
+    @classmethod
+    def validate_operating_mode(cls, v: str) -> str:
+        valid_modes = {"OPERATIONAL", "DEMO", "TEST"}
+        cleaned = (v or "").upper().strip()
+        if cleaned not in valid_modes:
+            raise ValueError(f"OPERATING_MODE must be one of {valid_modes} (got {v!r})")
+        return cleaned
+
+    @property
+    def is_public_registration_enabled(self) -> bool:
+        """Public registration defaults to disabled in production unless explicitly enabled."""
+        if self.ALLOW_PUBLIC_REGISTRATION is not None:
+            return self.ALLOW_PUBLIC_REGISTRATION
+        return self.ENVIRONMENT != "production"
 
 
 @lru_cache

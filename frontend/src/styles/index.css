@@ -18,47 +18,55 @@
 
 @layer base {
   :root {
-    /* Light Theme: Clean neutral interface with dark sidebar */
-    --rampart-main-bg: #F4F5F7;
-    --rampart-sidebar-bg: #171B22;
+    /* Light Theme: Minimal Monochrome (Charcoal + Warm Ivory + Soft Grey + White) */
+    --rampart-main-bg: #F4F4F4;
+    --rampart-sidebar-bg: #12151D;
     --rampart-nav-bg: #FFFFFF;
     --rampart-card-bg: #FFFFFF;
-    --rampart-elevated-bg: #F9FAFB;
-    --rampart-border: #E1E5EB;
-    --rampart-text-primary: #202630;
-    --rampart-text-secondary: #626C7A;
-    --rampart-text-muted: #8992A0;
-    --rampart-accent: #477BC4;
-    --rampart-accent-hover: #356BAF;
-    --rampart-accent-active: #EAF1FA;
+    --rampart-elevated-bg: #F6F7ED;
+    --rampart-border: #E5E5E5;
+    --rampart-text-primary: #1F1F1F;
+    --rampart-text-secondary: #777777;
+    --rampart-text-muted: #999999;
+    --rampart-accent: #1F1F1F;
+    --rampart-accent-hover: #333333;
+    --rampart-accent-active: #F6F7ED;
+    --rampart-btn-primary: #1F1F1F;
+    --rampart-btn-primary-hover: #333333;
+    --rampart-btn-primary-text: #FFFFFF;
+    --rampart-cyan: #0E7490;
 
-    --brand-teal: #477BC4;
-    --brand-blue: #477BC4;
-    --brand-ivory: #F4F5F7;
-    --brand-slate: #111318;
-    --brand-slate-shell: #111318;
+    --brand-ivory: #F6F7ED;
+    --brand-soft-grey: #F4F4F4;
+    --brand-charcoal: #1F1F1F;
+    --brand-slate: #12151D;
+    --brand-slate-shell: #F4F4F4;
   }
 
   .dark {
-    /* Dark Theme: Layered graphite and midnight palette */
-    --rampart-main-bg: #111318;
-    --rampart-sidebar-bg: #191D25;
-    --rampart-nav-bg: #11151C;
-    --rampart-card-bg: #202630;
-    --rampart-elevated-bg: #252D38;
-    --rampart-border: #303946;
-    --rampart-text-primary: #F1F3F6;
-    --rampart-text-secondary: #A0A8B5;
-    --rampart-text-muted: #737E8D;
-    --rampart-accent: #83A9E8;
-    --rampart-accent-hover: #9AB9ED;
-    --rampart-accent-active: #26364B;
+    /* Dark Theme: Sophisticated Monochrome Dark */
+    --rampart-main-bg: #0D0F14;
+    --rampart-sidebar-bg: #12151D;
+    --rampart-nav-bg: #10131A;
+    --rampart-card-bg: #191E29;
+    --rampart-elevated-bg: #202635;
+    --rampart-border: #2B3241;
+    --rampart-text-primary: #ECECF4;
+    --rampart-text-secondary: #A1A5B5;
+    --rampart-text-muted: #777F90;
+    --rampart-accent: #FFFFFF;
+    --rampart-accent-hover: #E5E5E5;
+    --rampart-accent-active: #202635;
+    --rampart-btn-primary: #FFFFFF;
+    --rampart-btn-primary-hover: #E5E5E5;
+    --rampart-btn-primary-text: #1F1F1F;
+    --rampart-cyan: #55C6D8;
 
-    --brand-teal: #83A9E8;
-    --brand-blue: #83A9E8;
-    --brand-ivory: #111318;
-    --brand-slate: #111318;
-    --brand-slate-shell: #111318;
+    --brand-ivory: #F6F7ED;
+    --brand-soft-grey: #202635;
+    --brand-charcoal: #FFFFFF;
+    --brand-slate: #0D0F14;
+    --brand-slate-shell: #0D0F14;
   }
 
   body {
@@ -82,10 +90,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(115, 126, 141, 0.35);
+  background: rgba(119, 127, 144, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(115, 126, 141, 0.55);
+  background: rgba(119, 127, 144, 0.55);
 }

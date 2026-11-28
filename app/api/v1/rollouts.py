@@ -20,9 +20,12 @@ from app.auth.dependencies import (
 from app.auth.models import AdminSession, AdminUser
 from app.config import Settings, get_settings
 from app.database import get_db
+from app.demo.guards import require_non_demo_mode
 from app.integrations.flagsmith.db_models import FlagsmithIntegration, FlagsmithSnapshotRecord
 from app.integrations.flagsmith.gate import GatePreparationError, GatePreparationService, UntrustedSnapshotError
-from app.integrations.flagsmith.models import FlagsmithConfigurationSnapshot
+from app.integrations.flagsmith.models import FlagsmithConfigurationSnapshot, SnapshotProvenance
+from app.rollouts.safety import validate_snapshot_eligibility_for_environment
+from app.rollouts.provenance import classify_rollout_provenance
 from app.investigations.schemas import CreateInvestigationRequest, InvestigationResponse
 from app.investigations.service import InvestigationService
 from app.rollouts.db_models import GuardStateRecord, RolloutRecord
@@ -37,6 +40,12 @@ from app.rollouts.schemas import (
     GateEvaluateRequest,
     GuardEvaluateRequest,
     RolloutResponse,
+)
+from app.services.errors import (
+    ChronicleWriteError,
+    InvalidObservationWindowError,
+    PrometheusNotConfiguredError,
+    RolloutNotFoundError,
 )
 from app.services.gate_orchestrator import GateOrchestrator
 from app.services.guard_orchestrator import DuplicateWindowError, GuardOrchestrator
@@ -76,11 +85,21 @@ def _serialize_rollout(r: RolloutRecord, db: Session) -> RolloutResponse:
     if not last_evaluated_at and guard_state:
         last_evaluated_at = guard_state.last_evaluated_at
 
+    prov_info = classify_rollout_provenance(r, db)
+
     resp = RolloutResponse.model_validate(r)
     resp.project_name = project_name
     resp.evidence_quality = evidence_quality
     resp.last_evaluated_at = last_evaluated_at
     resp.consecutive_breaches = consecutive_breaches
+    resp.snapshot_provenance = prov_info.snapshot_provenance
+    resp.provenance_classification = prov_info.provenance_classification
+    resp.is_live_provenance = prov_info.is_live_provenance
+    resp.is_synthetic = prov_info.is_synthetic
+    resp.is_historical_test = prov_info.is_historical_test
+    resp.gate_evidence_kind = prov_info.gate_evidence_kind
+    resp.guard_evidence_kind = prov_info.guard_evidence_kind
+    resp.operating_mode = prov_info.operating_mode
     return resp
 
 
@@ -93,6 +112,8 @@ def list_rollouts(
     feature_name: Optional[str] = Query(None),
     environment: Optional[str] = Query(None),
     status_filter: Optional[str] = Query(None, alias="status"),
+    provenance: Optional[str] = Query(None),
+    operating_mode: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     session: AdminSession = Depends(get_current_session),
 ) -> List[RolloutResponse]:
@@ -106,7 +127,14 @@ def list_rollouts(
 
     stmt = stmt.order_by(RolloutRecord.created_at.desc())
     records = db.execute(stmt).scalars().all()
-    return [_serialize_rollout(r, db) for r in records]
+    serialized = [_serialize_rollout(r, db) for r in records]
+    if provenance:
+        norm_prov = provenance.strip().upper()
+        serialized = [s for s in serialized if s.provenance_classification == norm_prov]
+    if operating_mode:
+        norm_mode = operating_mode.strip().upper()
+        serialized = [s for s in serialized if s.operating_mode == norm_mode]
+    return serialized
 
 
 @router.post(
@@ -134,10 +162,24 @@ def create_rollout(
             detail=f"Configuration snapshot '{req.snapshot_id}' not found.",
         )
 
-    if not snap_record.is_trusted:
+    if not snap_record.is_trusted or snap_record.completeness != "COMPLETE":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Snapshot '{req.snapshot_id}' is not trusted for rollout creation.",
+            detail=f"Snapshot '{req.snapshot_id}' is incomplete or contains unresolved configuration issues.",
+        )
+
+    # Validate snapshot provenance against environment policy
+    snap_provenance = getattr(snap_record, "provenance", SnapshotProvenance.SYNTHETIC_FIXTURE.value)
+    is_eligible, failure_reason = validate_snapshot_eligibility_for_environment(
+        snapshot_provenance=snap_provenance,
+        is_complete=snap_record.is_trusted,
+        environment_name=snap_record.environment_name,
+        snapshot_id=req.snapshot_id,
+    )
+    if not is_eligible:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=failure_reason,
         )
 
     # 2. Reconstitute snapshot model
@@ -145,10 +187,21 @@ def create_rollout(
         snapshot = FlagsmithConfigurationSnapshot.model_validate(
             snap_record.normalized_snapshot
         )
-    except Exception as exc:
+    except Exception:
+        logger.error(
+            "Stored snapshot '%s' could not be parsed.",
+            req.snapshot_id,
+            exc_info=True,
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to parse stored snapshot: {exc}",
+            detail="Stored configuration snapshot could not be parsed.",
+        )
+
+    if not snapshot.is_complete:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Snapshot '{req.snapshot_id}' is incomplete or contains unresolved configuration issues.",
         )
 
     # 3. Prepare rollout configuration via GatePreparationService
@@ -195,10 +248,10 @@ def create_rollout(
         updated_at=now,
     )
     db.add(record)
-    db.commit()
-    db.refresh(record)
 
-    # 5. Record ROLLOUT_CREATED in Chronicle
+    # 5. Record ROLLOUT_CREATED in Chronicle before committing the rollout.
+    # A rollout must never be created successfully without its audit record.
+    is_live_prov = snap_provenance == SnapshotProvenance.FLAGSMITH_LIVE.value
     chronicle_repo = _get_chronicle_repo(db)
     try:
         chronicle_repo.append_event(
@@ -206,10 +259,12 @@ def create_rollout(
             environment=rc.environment,
             feature_name=rc.feature_name,
             source_component="rollouts_api",
-            evidence_kind=EvidenceKind.PRODUCTION,
+            evidence_kind=EvidenceKind.PRODUCTION if is_live_prov else EvidenceKind.SIMULATED,
             payload={
                 "rollout_id": rollout_id,
                 "snapshot_id": req.snapshot_id,
+                "snapshot_provenance": snap_provenance,
+                "is_synthetic_evidence": not is_live_prov,
                 "is_experiment": prepared.is_experiment,
                 "rollout_type": prepared.rollout_type,
                 "control_variant": rc.control_variant,
@@ -221,7 +276,18 @@ def create_rollout(
             event_timestamp=now,
         )
     except Exception as exc:
-        logger.error("Failed to append ROLLOUT_CREATED event to Chronicle: %s", exc)
+        db.rollback()
+        logger.error(
+            "Rollout creation could not be written to Chronicle.",
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Rollout audit evidence could not be written; the rollout was not created.",
+        ) from exc
+
+    db.commit()
+    db.refresh(record)
 
     return _serialize_rollout(record, db)
 
@@ -271,11 +337,26 @@ def evaluate_gate(
             strict_readiness=req.strict_readiness,
         )
         return assessment.model_dump(mode="json")
-    except ValueError as exc:
+    except RolloutNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except Exception as exc:
-        logger.error("Gate validation error for rollout '%s': %s", rollout_id, exc, exc_info=True)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+    except ChronicleWriteError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Gate evidence could not be written to the Chronicle journal; "
+                "the assessment was not saved."
+            ),
+        )
+    except Exception:
+        logger.error(
+            "Gate validation error for rollout '%s'.",
+            rollout_id,
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Gate evaluation failed. Diagnostic details were suppressed.",
+        )
 
 
 @router.get(
@@ -311,7 +392,7 @@ def get_latest_gate_assessment(
     "/{rollout_id}/guard/evaluate",
     response_model=Dict[str, Any],
     summary="Execute operational Guard risk assessment over a telemetry window",
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(require_non_demo_mode)],
 )
 def evaluate_guard(
     rollout_id: str,
@@ -341,11 +422,39 @@ def evaluate_guard(
         }
     except DuplicateWindowError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
-    except ValueError as exc:
+    except RolloutNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except Exception as exc:
-        logger.error("Guard evaluation error for rollout '%s': %s", rollout_id, exc, exc_info=True)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+    except InvalidObservationWindowError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        )
+    except PrometheusNotConfiguredError:
+        raise HTTPException(
+            status_code=status.HTTP_424_FAILED_DEPENDENCY,
+            detail=(
+                "Prometheus integration is not configured or not connected. "
+                "Connect Prometheus before running a Guard evaluation."
+            ),
+        )
+    except ChronicleWriteError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Guard evidence could not be written to the Chronicle journal; "
+                "the evaluation was not committed."
+            ),
+        )
+    except Exception:
+        logger.error(
+            "Guard evaluation error for rollout '%s'.",
+            rollout_id,
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Guard evaluation failed. Diagnostic details were suppressed.",
+        )
 
 
 @router.get(
@@ -527,6 +636,7 @@ def get_rollout_flagsmith_context(
         )
 
     # Base response
+    prov_info = classify_rollout_provenance(record, db)
     result: Dict[str, Any] = {
         "rollout_id": rollout_id,
         "feature_name": record.feature_name,
@@ -537,6 +647,16 @@ def get_rollout_flagsmith_context(
         "snapshot_id": record.snapshot_id,
         "has_snapshot": False,
         "is_trusted": False,
+        "is_complete": False,
+        "provenance": prov_info.snapshot_provenance,
+        "provenance_classification": prov_info.provenance_classification,
+        "is_live_provenance": prov_info.is_live_provenance,
+        "is_synthetic": prov_info.is_synthetic,
+        "is_historical_test": prov_info.is_historical_test,
+        "gate_evidence_kind": prov_info.gate_evidence_kind,
+        "guard_evidence_kind": prov_info.guard_evidence_kind,
+        "operating_mode": prov_info.operating_mode,
+        "integration_id": None,
         "completeness": None,
         "fingerprint": record.config_fingerprint,
         "retrieved_at": None,
@@ -587,6 +707,16 @@ def get_rollout_flagsmith_context(
     result["fingerprint"] = snap_rec.fingerprint
     result["completeness"] = snap_rec.completeness
     result["is_trusted"] = snap_rec.is_trusted
+    result["is_complete"] = snap_rec.is_trusted
+    result["provenance"] = getattr(snap_rec, "provenance", "SYNTHETIC_FIXTURE")
+    result["provenance_classification"] = prov_info.provenance_classification
+    result["is_live_provenance"] = prov_info.is_live_provenance
+    result["is_synthetic"] = prov_info.is_synthetic
+    result["is_historical_test"] = prov_info.is_historical_test
+    result["gate_evidence_kind"] = prov_info.gate_evidence_kind
+    result["guard_evidence_kind"] = prov_info.guard_evidence_kind
+    result["operating_mode"] = prov_info.operating_mode
+    result["integration_id"] = getattr(snap_rec, "integration_id", None)
     result["issues"] = snap_rec.issues or []
     result["retrieved_at"] = (
         snap_rec.retrieved_at.isoformat() if snap_rec.retrieved_at else None

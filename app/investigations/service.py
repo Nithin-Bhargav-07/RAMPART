@@ -20,6 +20,7 @@ from app.investigations.schemas import (
     UpdateInvestigationRequest,
 )
 from app.rollouts.db_models import RolloutRecord
+from app.services.errors import ChronicleWriteError
 from rampart.chronicle.models import EventType, EvidenceKind
 from rampart.chronicle.repository import ChronicleRepository
 from rampart.guard.models import GuardAssessment, GuardStatus, NormalizedObservation
@@ -57,6 +58,24 @@ VALID_INVESTIGATION_TRANSITIONS: dict[str, Set[str]] = {
 
 class InvestigationService:
     """Service handling investigation lifecycle, deduplication, notes, and Chronicle auditing."""
+
+    @staticmethod
+    def _append_evidence(chronicle_repo: ChronicleRepository, **kwargs: Any) -> None:
+        """Write required audit evidence or fail the operation.
+
+        Investigation state must never change without its Chronicle record.
+        Callers are responsible for rolling back the database session.
+        """
+        try:
+            chronicle_repo.append_event(**kwargs)
+        except Exception as exc:  # noqa: BLE001
+            logger.error(
+                "Investigation evidence could not be written to Chronicle.",
+                exc_info=True,
+            )
+            raise ChronicleWriteError(
+                "Investigation evidence could not be written to the Chronicle journal."
+            ) from exc
 
     @classmethod
     def record_guard_finding(
@@ -127,10 +146,9 @@ class InvestigationService:
             updated_at=now,
         )
         db.add(record)
-        db.commit()
-        db.refresh(record)
 
-        # 3. Emit Chronicle event
+        # 3. Emit Chronicle event before committing the investigation so a
+        # successful investigation cannot exist without its audit record.
         try:
             chronicle_repo.append_event(
                 event_type=EventType.INVESTIGATION_CREATED,
@@ -152,8 +170,17 @@ class InvestigationService:
                 event_timestamp=now,
             )
         except Exception as exc:
-            logger.error("Failed to append INVESTIGATION_CREATED event to Chronicle: %s", exc)
+            db.rollback()
+            logger.error(
+                "Investigation creation could not be written to Chronicle.",
+                exc_info=True,
+            )
+            raise ChronicleWriteError(
+                "Investigation evidence could not be written to the Chronicle journal."
+            ) from exc
 
+        db.commit()
+        db.refresh(record)
         return record
 
     @classmethod
@@ -298,12 +325,11 @@ class InvestigationService:
             updated_at=now,
         )
         db.add(record)
-        db.commit()
-        db.refresh(record)
 
-        # Chronicle events
+        # Chronicle evidence must be durable before the investigation is committed.
         try:
-            chronicle_repo.append_event(
+            cls._append_evidence(
+                chronicle_repo,
                 event_type=EventType.INVESTIGATION_CREATED,
                 environment=rollout.environment,
                 feature_name=rollout.feature_name,
@@ -324,7 +350,8 @@ class InvestigationService:
             )
 
             if assignee_id is not None:
-                chronicle_repo.append_event(
+                cls._append_evidence(
+                    chronicle_repo,
                     event_type=EventType.INVESTIGATION_ASSIGNED,
                     environment=rollout.environment,
                     feature_name=rollout.feature_name,
@@ -340,9 +367,12 @@ class InvestigationService:
                     rollout_id=rollout_id,
                     event_timestamp=now,
                 )
-        except Exception as exc:
-            logger.error("Failed to append manual investigation event to Chronicle: %s", exc)
+        except ChronicleWriteError:
+            db.rollback()
+            raise
 
+        db.commit()
+        db.refresh(record)
         return record
 
     @classmethod
@@ -391,25 +421,23 @@ class InvestigationService:
                     if reason and reason.strip()
                     else f"Resolved by {actor.username}"
                 )
-                try:
-                    chronicle_repo.append_event(
-                        event_type=EventType.INVESTIGATION_RESOLVED,
-                        environment=env,
-                        feature_name=feat,
-                        source_component="investigation_api",
-                        evidence_kind=EvidenceKind.OPERATOR_RECORDED,
-                        payload={
-                            "investigation_id": record.investigation_id,
-                            "rollout_id": record.rollout_id,
-                            "resolved_by": actor.username,
-                            "reason": record.resolution_reason,
-                        },
-                        experiment_id=exp_id,
-                        rollout_id=record.rollout_id,
-                        event_timestamp=now,
-                    )
-                except Exception as exc:
-                    logger.error("Failed to append INVESTIGATION_RESOLVED event to Chronicle: %s", exc)
+                cls._append_evidence(
+                    chronicle_repo,
+                    event_type=EventType.INVESTIGATION_RESOLVED,
+                    environment=env,
+                    feature_name=feat,
+                    source_component="investigation_api",
+                    evidence_kind=EvidenceKind.OPERATOR_RECORDED,
+                    payload={
+                        "investigation_id": record.investigation_id,
+                        "rollout_id": record.rollout_id,
+                        "resolved_by": actor.username,
+                        "reason": record.resolution_reason,
+                    },
+                    experiment_id=exp_id,
+                    rollout_id=record.rollout_id,
+                    event_timestamp=now,
+                )
 
             elif target_status == InvestigationStatus.DISMISSED.value:
                 record.dismissed_at = now
@@ -419,66 +447,60 @@ class InvestigationService:
                     if reason and reason.strip()
                     else f"Dismissed by {actor.username}"
                 )
-                try:
-                    chronicle_repo.append_event(
-                        event_type=EventType.INVESTIGATION_DISMISSED,
-                        environment=env,
-                        feature_name=feat,
-                        source_component="investigation_api",
-                        evidence_kind=EvidenceKind.OPERATOR_RECORDED,
-                        payload={
-                            "investigation_id": record.investigation_id,
-                            "rollout_id": record.rollout_id,
-                            "dismissed_by": actor.username,
-                            "reason": record.dismissal_reason,
-                        },
-                        experiment_id=exp_id,
-                        rollout_id=record.rollout_id,
-                        event_timestamp=now,
-                    )
-                except Exception as exc:
-                    logger.error("Failed to append INVESTIGATION_DISMISSED event to Chronicle: %s", exc)
+                cls._append_evidence(
+                    chronicle_repo,
+                    event_type=EventType.INVESTIGATION_DISMISSED,
+                    environment=env,
+                    feature_name=feat,
+                    source_component="investigation_api",
+                    evidence_kind=EvidenceKind.OPERATOR_RECORDED,
+                    payload={
+                        "investigation_id": record.investigation_id,
+                        "rollout_id": record.rollout_id,
+                        "dismissed_by": actor.username,
+                        "reason": record.dismissal_reason,
+                    },
+                    experiment_id=exp_id,
+                    rollout_id=record.rollout_id,
+                    event_timestamp=now,
+                )
 
             elif target_status == InvestigationStatus.ACKNOWLEDGED.value:
-                try:
-                    chronicle_repo.append_event(
-                        event_type=EventType.INVESTIGATION_ACKNOWLEDGED,
-                        environment=env,
-                        feature_name=feat,
-                        source_component="investigation_api",
-                        evidence_kind=EvidenceKind.OPERATOR_RECORDED,
-                        payload={
-                            "investigation_id": record.investigation_id,
-                            "rollout_id": record.rollout_id,
-                            "acknowledged_by": actor.username,
-                        },
-                        experiment_id=exp_id,
-                        rollout_id=record.rollout_id,
-                        event_timestamp=now,
-                    )
-                except Exception as exc:
-                    logger.error("Failed to append INVESTIGATION_ACKNOWLEDGED event to Chronicle: %s", exc)
+                cls._append_evidence(
+                    chronicle_repo,
+                    event_type=EventType.INVESTIGATION_ACKNOWLEDGED,
+                    environment=env,
+                    feature_name=feat,
+                    source_component="investigation_api",
+                    evidence_kind=EvidenceKind.OPERATOR_RECORDED,
+                    payload={
+                        "investigation_id": record.investigation_id,
+                        "rollout_id": record.rollout_id,
+                        "acknowledged_by": actor.username,
+                    },
+                    experiment_id=exp_id,
+                    rollout_id=record.rollout_id,
+                    event_timestamp=now,
+                )
             else:
-                try:
-                    chronicle_repo.append_event(
-                        event_type=EventType.INVESTIGATION_STATUS_CHANGED,
-                        environment=env,
-                        feature_name=feat,
-                        source_component="investigation_api",
-                        evidence_kind=EvidenceKind.OPERATOR_RECORDED,
-                        payload={
-                            "investigation_id": record.investigation_id,
-                            "rollout_id": record.rollout_id,
-                            "from_status": current_status,
-                            "to_status": target_status,
-                            "actor_username": actor.username,
-                        },
-                        experiment_id=exp_id,
-                        rollout_id=record.rollout_id,
-                        event_timestamp=now,
-                    )
-                except Exception as exc:
-                    logger.error("Failed to append INVESTIGATION_STATUS_CHANGED event to Chronicle: %s", exc)
+                cls._append_evidence(
+                    chronicle_repo,
+                    event_type=EventType.INVESTIGATION_STATUS_CHANGED,
+                    environment=env,
+                    feature_name=feat,
+                    source_component="investigation_api",
+                    evidence_kind=EvidenceKind.OPERATOR_RECORDED,
+                    payload={
+                        "investigation_id": record.investigation_id,
+                        "rollout_id": record.rollout_id,
+                        "from_status": current_status,
+                        "to_status": target_status,
+                        "actor_username": actor.username,
+                    },
+                    experiment_id=exp_id,
+                    rollout_id=record.rollout_id,
+                    event_timestamp=now,
+                )
 
         # 2. Assignment & Reassignment
         if "assignee_id" in payload.model_fields_set:
@@ -487,26 +509,24 @@ class InvestigationService:
                 prev_id = record.assignee_id
                 record.assignee_id = None
                 if prev_id is not None:
-                    try:
-                        chronicle_repo.append_event(
-                            event_type=EventType.INVESTIGATION_ASSIGNED,
-                            environment=env,
-                            feature_name=feat,
-                            source_component="investigation_api",
-                            evidence_kind=EvidenceKind.OPERATOR_RECORDED,
-                            payload={
-                                "investigation_id": record.investigation_id,
-                                "rollout_id": record.rollout_id,
-                                "action": "UNASSIGNED",
-                                "actor_username": actor.username,
-                                "previous_assignee_id": prev_id,
-                            },
-                            experiment_id=exp_id,
-                            rollout_id=record.rollout_id,
-                            event_timestamp=now,
-                        )
-                    except Exception as exc:
-                        logger.error("Failed to append INVESTIGATION_ASSIGNED (unassigned) event: %s", exc)
+                    cls._append_evidence(
+                        chronicle_repo,
+                        event_type=EventType.INVESTIGATION_ASSIGNED,
+                        environment=env,
+                        feature_name=feat,
+                        source_component="investigation_api",
+                        evidence_kind=EvidenceKind.OPERATOR_RECORDED,
+                        payload={
+                            "investigation_id": record.investigation_id,
+                            "rollout_id": record.rollout_id,
+                            "action": "UNASSIGNED",
+                            "actor_username": actor.username,
+                            "previous_assignee_id": prev_id,
+                        },
+                        experiment_id=exp_id,
+                        rollout_id=record.rollout_id,
+                        event_timestamp=now,
+                    )
             else:
                 target_user = db.execute(
                     select(AdminUser).where(AdminUser.id == payload.assignee_id)
@@ -530,26 +550,24 @@ class InvestigationService:
                 prev_id = record.assignee_id
                 record.assignee_id = target_user.id
 
-                try:
-                    chronicle_repo.append_event(
-                        event_type=EventType.INVESTIGATION_ASSIGNED,
-                        environment=env,
-                        feature_name=feat,
-                        source_component="investigation_api",
-                        evidence_kind=EvidenceKind.OPERATOR_RECORDED,
-                        payload={
-                            "investigation_id": record.investigation_id,
-                            "rollout_id": record.rollout_id,
-                            "assigned_by": actor.username,
-                            "new_assignee_id": target_user.id,
-                            "previous_assignee_id": prev_id,
-                        },
-                        experiment_id=exp_id,
-                        rollout_id=record.rollout_id,
-                        event_timestamp=now,
-                    )
-                except Exception as exc:
-                    logger.error("Failed to append INVESTIGATION_ASSIGNED event: %s", exc)
+                cls._append_evidence(
+                    chronicle_repo,
+                    event_type=EventType.INVESTIGATION_ASSIGNED,
+                    environment=env,
+                    feature_name=feat,
+                    source_component="investigation_api",
+                    evidence_kind=EvidenceKind.OPERATOR_RECORDED,
+                    payload={
+                        "investigation_id": record.investigation_id,
+                        "rollout_id": record.rollout_id,
+                        "assigned_by": actor.username,
+                        "new_assignee_id": target_user.id,
+                        "previous_assignee_id": prev_id,
+                    },
+                    experiment_id=exp_id,
+                    rollout_id=record.rollout_id,
+                    event_timestamp=now,
+                )
 
         # 3. Update descriptive fields
         if payload.title is not None:
@@ -597,8 +615,6 @@ class InvestigationService:
         )
         db.add(note)
         record.updated_at = now
-        db.commit()
-        db.refresh(note)
 
         # Fetch rollout for Chronicle metadata
         rollout = db.execute(
@@ -609,7 +625,8 @@ class InvestigationService:
         exp_id = rollout.experiment_id if rollout else None
 
         try:
-            chronicle_repo.append_event(
+            cls._append_evidence(
+                chronicle_repo,
                 event_type=EventType.INVESTIGATION_NOTE_ADDED,
                 environment=env,
                 feature_name=feat,
@@ -627,9 +644,12 @@ class InvestigationService:
                 rollout_id=record.rollout_id,
                 event_timestamp=now,
             )
-        except Exception as exc:
-            logger.error("Failed to append INVESTIGATION_NOTE_ADDED event to Chronicle: %s", exc)
+        except ChronicleWriteError:
+            db.rollback()
+            raise
 
+        db.commit()
+        db.refresh(note)
         return note
 
     @classmethod

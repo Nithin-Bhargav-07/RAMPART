@@ -112,20 +112,20 @@ export const SetupPage: React.FC = () => {
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center space-y-2">
           <Link to="/" className="inline-flex items-center gap-2.5 group">
-            <div className="h-11 w-11 rounded-xl bg-[#477BC4] dark:bg-[#83A9E8] flex items-center justify-center text-white dark:text-[#111318] shadow-2xs group-hover:bg-[#356BAF] dark:group-hover:bg-[#9AB9ED] transition-colors">
-              <RampartMark className="h-6 w-6 text-white dark:text-[#111318]" />
+            <div className="h-11 w-11 rounded-xl bg-[#1F1F1F] dark:bg-white flex items-center justify-center text-white dark:text-[#1F1F1F] shadow-2xs group-hover:bg-[#333333] dark:group-hover:bg-[#E5E5E5] transition-colors">
+              <RampartMark className="h-6 w-6 text-white dark:text-[#1F1F1F]" />
             </div>
             <span className="font-mono font-bold tracking-[0.18em] text-2xl text-stone-900 dark:text-stone-100">
               RAMPART
             </span>
           </Link>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold uppercase bg-[#EAF1FA] text-[#477BC4] dark:bg-[#26364B] dark:text-[#83A9E8] border border-[#477BC4]/30 dark:border-[#83A9E8]/35">
-            <CheckCircle2 className="h-3 w-3 text-[#55A985]" /> Initial System Setup
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-2xs font-mono font-semibold uppercase bg-[#F6F7ED] text-[#1F1F1F] dark:bg-[#202635] dark:text-[#ECECF4] border border-[#E5E5E5] dark:border-[#2B3241]">
+            <CheckCircle2 className="h-3 w-3 text-[#59B99A]" /> Initial System Setup
           </div>
         </div>
 
         {/* Setup Card */}
-        <Card className="shadow-lg border-stone-200/90 dark:border-brand-slate-border">
+        <Card className="shadow-lg border-[#E5E5E5] dark:border-[#2B3241]">
           <CardHeader>
             <CardTitle className="text-lg">Create Primary Administrator</CardTitle>
             <CardDescription>
@@ -175,7 +175,7 @@ export const SetupPage: React.FC = () => {
                       aria-label={showPassword ? 'Hide admin password' : 'Show admin password'}
                       title={showPassword ? 'Hide admin password' : 'Show admin password'}
                       disabled={isSubmitting}
-                      className="p-1 rounded text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] transition-colors disabled:opacity-50"
+                      className="p-1 rounded text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1F1F1F] dark:focus-visible:ring-white transition-colors disabled:opacity-50"
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -205,7 +205,7 @@ export const SetupPage: React.FC = () => {
                     aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                     title={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                     disabled={isSubmitting}
-                    className="p-1 rounded text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] transition-colors disabled:opacity-50"
+                    className="p-1 rounded text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1F1F1F] dark:focus-visible:ring-white transition-colors disabled:opacity-50"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -235,7 +235,7 @@ export const SetupPage: React.FC = () => {
         <div className="text-center text-2xs text-stone-500 dark:text-stone-400 font-mono space-y-1">
           <p>Single-Administrator Boundary • Passwords hashed with Argon2id</p>
           <p>
-            <Link to="/" className="text-[#477BC4] dark:text-[#83A9E8] hover:underline">
+            <Link to="/" className="text-[#777777] dark:text-[#A1A5B5] hover:text-[#1F1F1F] dark:hover:text-white hover:underline">
               ← Return to landing page
             </Link>
           </p>

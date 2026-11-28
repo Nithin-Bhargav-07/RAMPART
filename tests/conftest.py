@@ -14,6 +14,12 @@ import os
 os.environ["ENVIRONMENT"] = "test"
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 
+# Tests use in-process httpx mock transports against local/plain-HTTP Prometheus
+# URLs. Enable the permissive transport policy for tests only; production
+# defaults remain deny-by-default.
+os.environ.setdefault("PROMETHEUS_ALLOW_INSECURE_HTTP", "true")
+os.environ.setdefault("PROMETHEUS_ALLOW_PRIVATE_IPS", "true")
+
 import pytest
 
 from rampart.wrapper import clear_evaluations

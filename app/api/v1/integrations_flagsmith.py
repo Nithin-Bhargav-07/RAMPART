@@ -20,7 +20,7 @@ import threading
 from typing import List, Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,7 @@ from app.auth.dependencies import get_current_session, require_admin, require_de
 from app.auth.models import AdminSession, AdminUser
 from app.config import Settings, get_settings
 from app.database import get_db
+from app.demo.guards import require_non_demo_mode
 from app.integrations.flagsmith.adapter import FlagsmithAdapter
 from app.integrations.flagsmith.chronicle import (
     record_connection_event,
@@ -56,6 +57,7 @@ from app.integrations.flagsmith.exceptions import (
     FlagsmithSSRFError,
     FlagsmithTimeoutError,
 )
+from app.integrations.flagsmith.models import SnapshotProvenance
 from app.integrations.flagsmith.schemas import (
     EnvironmentSummaryResponse,
     FlagsmithConnectionTestResponse,
@@ -223,6 +225,12 @@ def get_integration_status(
         last_successful_connection_at=integration.last_successful_connection_at,
         last_snapshot_retrieval_at=integration.last_snapshot_retrieval_at,
         has_trusted_snapshot=bool(latest_snap and latest_snap.is_trusted),
+        has_live_snapshot=bool(
+            latest_snap
+            and getattr(latest_snap, "provenance", None) == SnapshotProvenance.FLAGSMITH_LIVE.value
+            and latest_snap.is_trusted
+        ),
+        latest_snapshot_provenance=getattr(latest_snap, "provenance", None) if latest_snap else None,
         latest_snapshot_fingerprint=latest_snap.fingerprint if latest_snap else None,
         latest_snapshot_completeness=latest_snap.completeness if latest_snap else None,
         snapshot_freshness_seconds=freshness,
@@ -234,7 +242,7 @@ def get_integration_status(
     "/connect",
     response_model=FlagsmithIntegrationStatusResponse,
     summary="Connect and persist Flagsmith credentials",
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(require_non_demo_mode)],
 )
 def connect_flagsmith(
     req: FlagsmithConnectRequest,
@@ -320,16 +328,22 @@ def connect_flagsmith(
         integration.last_successful_connection_at = now
         integration.updated_at = now
 
-    db.commit()
+    # 4. Commit the business state and its audit event atomically. If the
+    # Chronicle write fails, roll back the integration change so the API never
+    # reports a persisted connection without matching audit evidence.
+    try:
+        record_connection_event(
+            action="CONNECT",
+            api_url=integration.api_url,
+            success=True,
+            details=test_result.details,
+            session=db,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(integration)
-
-    # 4. Record successful connection in Chronicle
-    record_connection_event(
-        action="CONNECT",
-        api_url=integration.api_url,
-        success=True,
-        details=test_result.details,
-    )
 
     return get_integration_status(db=db)
 
@@ -338,7 +352,7 @@ def connect_flagsmith(
     "/test",
     response_model=FlagsmithConnectionTestResponse,
     summary="Test currently configured Flagsmith connection",
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(require_non_demo_mode)],
 )
 def test_flagsmith_connection(
     db: Session = Depends(get_db),
@@ -378,16 +392,22 @@ def test_flagsmith_connection(
             integration.status = "CONNECTION_FAILED"
         else:
             integration.status = "FAILED"
-        db.commit()
 
-        record_connection_event(
-            action="TEST",
-            api_url=integration.api_url,
-            success=False,
-            project_id=integration.selected_project_id,
-            project_name=integration.selected_project_name,
-            error_message=str(exc),
-        )
+        # Health-state update and failure audit event are one transaction.
+        try:
+            record_connection_event(
+                action="TEST",
+                api_url=integration.api_url,
+                success=False,
+                project_id=integration.selected_project_id,
+                project_name=integration.selected_project_name,
+                error_message=str(exc),
+                session=db,
+            )
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
         raise _handle_adapter_errors(exc)
 
     integration.last_connection_test_at = now
@@ -403,17 +423,23 @@ def test_flagsmith_connection(
             integration.status = "CONNECTION_FAILED"
         else:
             integration.status = "FAILED"
-    db.commit()
 
-    record_connection_event(
-        action="TEST",
-        api_url=integration.api_url,
-        success=test_result.success,
-        project_id=integration.selected_project_id,
-        project_name=integration.selected_project_name,
-        error_message=test_result.message if not test_result.success else None,
-        details=test_result.details,
-    )
+    # Health-state update and audit event are one transaction.
+    try:
+        record_connection_event(
+            action="TEST",
+            api_url=integration.api_url,
+            success=test_result.success,
+            project_id=integration.selected_project_id,
+            project_name=integration.selected_project_name,
+            error_message=test_result.message if not test_result.success else None,
+            details=test_result.details,
+            session=db,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     return FlagsmithConnectionTestResponse(
         success=test_result.success,
@@ -506,7 +532,7 @@ def list_project_environments(
     "/selection",
     response_model=FlagsmithIntegrationStatusResponse,
     summary="Save selected project and environment",
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(require_non_demo_mode)],
 )
 def save_project_environment_selection(
     req: FlagsmithSelectionRequest,
@@ -561,26 +587,67 @@ def save_project_environment_selection(
     integration.selected_environment_name = target_env["name"]
     integration.selected_environment_api_key = encrypt_credential(env_api_key)
     integration.updated_at = datetime.now(timezone.utc)
-    db.commit()
+
+    # 4. Commit the selection change and its audit event atomically.
+    try:
+        record_selection_event(
+            project_id=integration.selected_project_id,
+            project_name=integration.selected_project_name,
+            environment_id=integration.selected_environment_id,
+            environment_name=integration.selected_environment_name,
+            api_url=integration.api_url,
+            session=db,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(integration)
 
-    # 4. Record selection change in Chronicle
-    record_selection_event(
-        project_id=integration.selected_project_id,
-        project_name=integration.selected_project_name,
-        environment_id=integration.selected_environment_id,
-        environment_name=integration.selected_environment_name,
-        api_url=integration.api_url,
-    )
-
     return get_integration_status(db=db)
+
+
+def _build_snapshot_summary_response(record: FlagsmithSnapshotRecord) -> FlagsmithSnapshotSummaryResponse:
+    """Helper to convert a FlagsmithSnapshotRecord into a FlagsmithSnapshotSummaryResponse including feature names."""
+    feature_names: List[str] = []
+    if record.normalized_snapshot and isinstance(record.normalized_snapshot, dict):
+        raw_features = record.normalized_snapshot.get("features") or []
+        for f in raw_features:
+            if isinstance(f, dict) and "name" in f and isinstance(f["name"], str):
+                feature_names.append(f["name"])
+
+    return FlagsmithSnapshotSummaryResponse(
+        snapshot_id=record.snapshot_id,
+        project_id=record.project_id,
+        project_name=record.project_name,
+        environment_id=record.environment_id,
+        environment_name=record.environment_name,
+        fingerprint=record.fingerprint,
+        completeness=record.completeness,
+        is_trusted=record.is_trusted,
+        is_complete=record.is_trusted,
+        provenance=getattr(record, "provenance", "SYNTHETIC_FIXTURE"),
+        is_live_provenance=(
+            getattr(record, "provenance", "")
+            == SnapshotProvenance.FLAGSMITH_LIVE.value
+        ),
+        integration_id=getattr(record, "integration_id", None),
+        features_count=record.features_count,
+        feature_states_count=record.feature_states_count,
+        segments_count=record.segments_count,
+        feature_segments_count=record.feature_segments_count,
+        issues=record.issues,
+        feature_names=sorted(feature_names),
+        retrieved_at=record.retrieved_at,
+        created_at=record.created_at,
+    )
 
 
 @router.post(
     "/snapshot",
     response_model=FlagsmithSnapshotSummaryResponse,
     summary="Retrieve fresh normalized configuration snapshot",
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(require_non_demo_mode)],
 )
 def retrieve_configuration_snapshot(
     db: Session = Depends(get_db),
@@ -640,6 +707,8 @@ def retrieve_configuration_snapshot(
         fingerprint=snapshot.fingerprint,
         completeness=snapshot.completeness.value,
         is_trusted=snapshot.is_trusted,
+        provenance=SnapshotProvenance.FLAGSMITH_LIVE.value,
+        integration_id=integration.id,
         features_count=len(snapshot.features),
         feature_states_count=len(snapshot.feature_states),
         segments_count=len(snapshot.segments),
@@ -654,45 +723,39 @@ def retrieve_configuration_snapshot(
     # Update integration timestamp
     integration.last_snapshot_retrieval_at = snapshot.retrieved_at
     integration.updated_at = now
-    db.commit()
+
+    # Commit the snapshot record, integration timestamp, and audit event in one
+    # transaction. The upstream Flagsmith read is side-effect free; if the
+    # audit write fails, the local snapshot is rolled back and no evidence is
+    # claimed.
+    try:
+        record_snapshot_retrieval_event(
+            snapshot_id=record.snapshot_id,
+            project_id=record.project_id,
+            project_name=record.project_name,
+            environment_id=record.environment_id,
+            environment_name=record.environment_name,
+            fingerprint=record.fingerprint,
+            completeness=record.completeness,
+            is_trusted=record.is_trusted,
+            provenance=record.provenance,
+            integration_id=record.integration_id,
+            features_count=record.features_count,
+            feature_states_count=record.feature_states_count,
+            segments_count=record.segments_count,
+            feature_segments_count=record.feature_segments_count,
+            issues_count=len(record.issues),
+            source_origin=snapshot.source_origin,
+            retrieved_at=record.retrieved_at,
+            session=db,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(record)
 
-    # Record snapshot retrieval in Chronicle
-    record_snapshot_retrieval_event(
-        snapshot_id=record.snapshot_id,
-        project_id=record.project_id,
-        project_name=record.project_name,
-        environment_id=record.environment_id,
-        environment_name=record.environment_name,
-        fingerprint=record.fingerprint,
-        completeness=record.completeness,
-        is_trusted=record.is_trusted,
-        features_count=record.features_count,
-        feature_states_count=record.feature_states_count,
-        segments_count=record.segments_count,
-        feature_segments_count=record.feature_segments_count,
-        issues_count=len(record.issues),
-        source_origin=snapshot.source_origin,
-        retrieved_at=record.retrieved_at,
-    )
-
-    return FlagsmithSnapshotSummaryResponse(
-        snapshot_id=record.snapshot_id,
-        project_id=record.project_id,
-        project_name=record.project_name,
-        environment_id=record.environment_id,
-        environment_name=record.environment_name,
-        fingerprint=record.fingerprint,
-        completeness=record.completeness,
-        is_trusted=record.is_trusted,
-        features_count=record.features_count,
-        feature_states_count=record.feature_states_count,
-        segments_count=record.segments_count,
-        feature_segments_count=record.feature_segments_count,
-        issues=record.issues,
-        retrieved_at=record.retrieved_at,
-        created_at=record.created_at,
-    )
+    return _build_snapshot_summary_response(record)
 
 
 @router.get(
@@ -717,30 +780,37 @@ def get_latest_snapshot(
             detail="No configuration snapshots have been retrieved yet.",
         )
 
-    return FlagsmithSnapshotSummaryResponse(
-        snapshot_id=record.snapshot_id,
-        project_id=record.project_id,
-        project_name=record.project_name,
-        environment_id=record.environment_id,
-        environment_name=record.environment_name,
-        fingerprint=record.fingerprint,
-        completeness=record.completeness,
-        is_trusted=record.is_trusted,
-        features_count=record.features_count,
-        feature_states_count=record.feature_states_count,
-        segments_count=record.segments_count,
-        feature_segments_count=record.feature_segments_count,
-        issues=record.issues,
-        retrieved_at=record.retrieved_at,
-        created_at=record.created_at,
-    )
+    return _build_snapshot_summary_response(record)
+
+
+@router.get(
+    "/snapshots",
+    response_model=List[FlagsmithSnapshotSummaryResponse],
+    summary="List stored configuration snapshots",
+)
+def list_snapshots(
+    environment_id: Optional[int] = Query(None, description="Filter by environment ID"),
+    trusted_only: bool = Query(False, description="Filter only trusted snapshots"),
+    limit: int = Query(20, ge=1, le=100, description="Max snapshots to return"),
+    db: Session = Depends(get_db),
+    _user: AdminUser = Depends(require_developer),
+) -> List[FlagsmithSnapshotSummaryResponse]:
+    """Return stored configuration snapshots ordered by creation date descending."""
+    stmt = select(FlagsmithSnapshotRecord)
+    if environment_id is not None:
+        stmt = stmt.where(FlagsmithSnapshotRecord.environment_id == environment_id)
+    if trusted_only:
+        stmt = stmt.where(FlagsmithSnapshotRecord.is_trusted.is_(True))
+    stmt = stmt.order_by(FlagsmithSnapshotRecord.created_at.desc()).limit(limit)
+    records = db.execute(stmt).scalars().all()
+    return [_build_snapshot_summary_response(r) for r in records]
 
 
 @router.delete(
     "/",
     response_model=FlagsmithDisconnectResponse,
     summary="Disconnect Flagsmith integration while retaining historical evidence",
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(require_non_demo_mode)],
 )
 def disconnect_flagsmith(
     req: Optional[FlagsmithDisconnectRequest] = None,
@@ -773,14 +843,19 @@ def disconnect_flagsmith(
     integration.master_api_key_last_four = ""
     integration.status = "DISCONNECTED"
     integration.updated_at = datetime.now(timezone.utc)
-    db.commit()
 
-    # Record disconnection in Chronicle
-    record_disconnect_event(
-        api_url=api_url,
-        project_id=project_id,
-        environment_name=env_name,
-    )
+    # Commit the disconnect and its audit event atomically.
+    try:
+        record_disconnect_event(
+            api_url=api_url,
+            project_id=project_id,
+            environment_name=env_name,
+            session=db,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     return FlagsmithDisconnectResponse(
         success=True,

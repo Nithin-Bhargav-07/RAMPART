@@ -1,0 +1,14 @@
+{
+  "type": "ALL",
+  "rules": [
+    {
+      "type": "ANY",
+      "conditions": [
+        {
+          "operator": "PERCENTAGE_SPLIT",
+          "value": "5"
+        }
+      ]
+    }
+  ]
+}

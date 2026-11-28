@@ -56,7 +56,15 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
     prometheus_health,
   } = summary;
 
-  const isAttentionRequired = needs_attention_count > 0;
+  const isDemoMode = summary.operating_mode === 'DEMO';
+  const displayedActiveCount = isDemoMode
+    ? summary.demo_rollouts_count || 0
+    : active_rollouts_count;
+  const displayedAttentionCount = isDemoMode
+    ? summary.demo_attention_count || 0
+    : needs_attention_count;
+
+  const isAttentionRequired = displayedAttentionCount > 0;
   const criticalCount = needs_attention_breakdown?.CRITICAL || 0;
   const warningCount = needs_attention_breakdown?.WARNING || 0;
 
@@ -79,24 +87,34 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
       <Card
         hoverable
         onClick={onFilterActiveRollouts}
-        className="cursor-pointer border-[#E1E5EB] dark:border-[#303946] hover:border-[#477BC4]/50 dark:hover:border-[#83A9E8]/50 transition-all"
+        className="cursor-pointer border-[#E5E5E5] dark:border-[#2B3241] hover:border-[#1F1F1F]/40 dark:hover:border-white/40 transition-all"
       >
         <CardContent className="p-5">
-          <div className="flex items-center justify-between text-[#626C7A] dark:text-[#A0A8B5] mb-2">
+          <div className="flex items-center justify-between text-[#777777] dark:text-[#A1A5B5] mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Active Rollouts</span>
-            <div className="h-7 w-7 rounded-md bg-[#F4F5F7] dark:bg-[#252D38] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center border border-[#E1E5EB] dark:border-[#303946]">
+            <div className="h-7 w-7 rounded-md bg-[#F4F4F4] dark:bg-[#202635] text-[#1F1F1F] dark:text-[#ECECF4] flex items-center justify-center border border-[#E5E5E5] dark:border-[#2B3241]">
               <GitBranch className="h-4 w-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-[#202630] dark:text-[#F1F3F6]">
-              {active_rollouts_count}
+            <span className="text-2xl font-bold font-mono text-[#1F1F1F] dark:text-[#ECECF4]">
+              {displayedActiveCount}
             </span>
-            <span className="text-xs text-[#8992A0] dark:text-[#737E8D]">in progression</span>
+            <span className="text-xs text-[#999999] dark:text-[#777F90]">
+              {isDemoMode ? 'simulated demo' : 'live operational'}
+            </span>
           </div>
-          <div className="mt-3 flex items-center justify-between text-2xs text-[#8992A0] dark:text-[#737E8D]">
-            <span>{active_rollouts_count > 0 ? 'Evaluating telemetry' : 'No active rollouts'}</span>
-            <span className="text-[#477BC4] dark:text-[#83A9E8] font-medium inline-flex items-center gap-0.5">
+          <div className="mt-3 flex items-center justify-between text-2xs text-[#999999] dark:text-[#777F90]">
+            <span>
+              {isDemoMode
+                ? 'Isolated synthetic scenario rollouts'
+                : active_rollouts_count > 0
+                ? 'Evaluating live telemetry'
+                : (summary.demo_rollouts_count || 0) + (summary.historical_test_rollouts_count || 0) > 0
+                ? `${summary.demo_rollouts_count || 0} demo · ${summary.historical_test_rollouts_count || 0} test isolated`
+                : 'No active live rollouts'}
+            </span>
+            <span className="text-[#1F1F1F] dark:text-[#ECECF4] font-medium inline-flex items-center gap-0.5">
               View rollouts <ArrowUpRight className="h-3 w-3" />
             </span>
           </div>
@@ -109,24 +127,24 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
         onClick={onFilterAttention}
         className={`cursor-pointer transition-all ${
           isAttentionRequired
-            ? 'border-[#E36B72]/40 dark:border-[#E36B72]/50 bg-[#FDF1F2]/40 dark:bg-[#2D1B1E]/30 hover:border-[#E36B72]'
-            : 'border-[#E1E5EB] dark:border-[#303946] hover:border-[#477BC4]/50 dark:hover:border-[#83A9E8]/50'
+            ? 'border-[#E36B72]/40 dark:border-[#E36B72]/50 bg-[#FDF1F2]/40 dark:bg-[#2B171A]/30 hover:border-[#E36B72]'
+            : 'border-[#E5E5E5] dark:border-[#2B3241] hover:border-[#1F1F1F]/40 dark:hover:border-white/40'
         }`}
       >
         <CardContent className="p-5">
-          <div className="flex items-center justify-between text-[#626C7A] dark:text-[#A0A8B5] mb-2">
+          <div className="flex items-center justify-between text-[#777777] dark:text-[#A1A5B5] mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Needs Attention</span>
             <div
               className={`h-7 w-7 rounded-md flex items-center justify-center border ${
                 isAttentionRequired
-                  ? 'bg-[#FDF1F2] dark:bg-[#2D1B1E] text-[#E36B72] border-[#F4B6BA] dark:border-[#4F2B30]'
-                  : 'bg-[#F4F5F7] dark:bg-[#252D38] text-[#55A985] border-[#E1E5EB] dark:border-[#303946]'
+                  ? 'bg-[#FDF1F2] dark:bg-[#2D1B1E] text-[#EF727C] border-[#F4B6BA] dark:border-[#4E2228]'
+                  : 'bg-[#F4F4F4] dark:bg-[#202635] text-[#59B99A] border-[#E5E5E5] dark:border-[#2B3241]'
               }`}
             >
               {isAttentionRequired ? (
                 <AlertOctagon className="h-4 w-4" />
               ) : (
-                <CheckCircle2 className="h-4 w-4 text-[#55A985]" />
+                <CheckCircle2 className="h-4 w-4 text-[#59B99A]" />
               )}
             </div>
           </div>
@@ -134,39 +152,41 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
             <span
               className={`text-2xl font-bold font-mono ${
                 isAttentionRequired
-                  ? 'text-[#E36B72]'
-                  : 'text-[#202630] dark:text-[#F1F3F6]'
+                  ? 'text-[#EF727C]'
+                  : 'text-[#1F1F1F] dark:text-[#ECECF4]'
               }`}
             >
-              {needs_attention_count}
+              {displayedAttentionCount}
             </span>
-            <span className="text-xs text-[#8992A0] dark:text-[#737E8D]">
-              {needs_attention_count === 1 ? 'finding' : 'findings'}
+            <span className="text-xs text-[#999999] dark:text-[#777F90]">
+              {isDemoMode ? 'simulated findings' : 'live operational findings'}
             </span>
           </div>
           <div className="mt-3 flex items-center justify-between text-2xs">
             {isAttentionRequired ? (
               <div className="flex items-center gap-1.5 font-mono">
                 {criticalCount > 0 && (
-                  <span className="text-[#E36B72] font-semibold">
+                  <span className="text-[#EF727C] font-semibold">
                     {criticalCount} Crit
                   </span>
                 )}
                 {criticalCount > 0 && warningCount > 0 && (
-                  <span className="text-[#8992A0] dark:text-[#737E8D]">·</span>
+                  <span className="text-[#999999] dark:text-[#777F90]">·</span>
                 )}
                 {warningCount > 0 && (
-                  <span className="text-[#D6A34D] font-semibold">
+                  <span className="text-[#E6B45C] font-semibold">
                     {warningCount} Warn
                   </span>
                 )}
               </div>
             ) : (
-              <span className="text-[#8992A0] dark:text-[#737E8D] font-mono">
-                All nominal
+              <span className="text-[#999999] dark:text-[#777F90] font-mono">
+                {(summary.demo_attention_count || 0) > 0
+                  ? `${summary.demo_attention_count} simulated demo finding(s)`
+                  : 'All operational nominal'}
               </span>
             )}
-            <span className="text-[#477BC4] dark:text-[#83A9E8] font-medium inline-flex items-center gap-0.5">
+            <span className="text-[#1F1F1F] dark:text-[#ECECF4] font-medium inline-flex items-center gap-0.5">
               Inspect queue <ArrowUpRight className="h-3 w-3" />
             </span>
           </div>
@@ -177,36 +197,36 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
       <Card
         hoverable
         onClick={() => navigate('/app/gate')}
-        className="cursor-pointer border-[#E1E5EB] dark:border-[#303946] hover:border-[#477BC4]/50 dark:hover:border-[#83A9E8]/50 transition-all"
+        className="cursor-pointer border-[#E5E5E5] dark:border-[#2B3241] hover:border-[#1F1F1F]/40 dark:hover:border-white/40 transition-all"
       >
         <CardContent className="p-5">
-          <div className="flex items-center justify-between text-[#626C7A] dark:text-[#A0A8B5] mb-2">
+          <div className="flex items-center justify-between text-[#777777] dark:text-[#A1A5B5] mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Gate Assessments</span>
-            <div className="h-7 w-7 rounded-md bg-[#F4F5F7] dark:bg-[#252D38] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center border border-[#E1E5EB] dark:border-[#303946]">
+            <div className="h-7 w-7 rounded-md bg-[#F4F4F4] dark:bg-[#202635] text-[#1F1F1F] dark:text-[#ECECF4] flex items-center justify-center border border-[#E5E5E5] dark:border-[#2B3241]">
               <ShieldCheck className="h-4 w-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-[#202630] dark:text-[#F1F3F6]">
+            <span className="text-2xl font-bold font-mono text-[#1F1F1F] dark:text-[#ECECF4]">
               {gate_assessments_24h_count}
             </span>
-            <span className="text-xs text-[#8992A0] dark:text-[#737E8D]">last 24h</span>
+            <span className="text-xs text-[#999999] dark:text-[#777F90]">last 24h</span>
           </div>
           <div className="mt-3 flex items-center justify-between text-2xs font-mono">
             {gate_assessments_24h_count > 0 ? (
               <div className="flex items-center gap-1.5">
-                <span className="text-[#55A985]">{readyCount} Rdy</span>
-                <span className="text-[#8992A0] dark:text-[#737E8D]">·</span>
-                <span className="text-[#D6A34D]">{gateWarnCount} Wrn</span>
-                <span className="text-[#8992A0] dark:text-[#737E8D]">·</span>
-                <span className="text-[#E36B72]">{blockedCount} Blk</span>
+                <span className="text-[#59B99A]">{readyCount} Rdy</span>
+                <span className="text-[#999999] dark:text-[#777F90]">·</span>
+                <span className="text-[#E6B45C]">{gateWarnCount} Wrn</span>
+                <span className="text-[#999999] dark:text-[#777F90]">·</span>
+                <span className="text-[#EF727C]">{blockedCount} Blk</span>
               </div>
             ) : (
-              <span className="text-[#8992A0] dark:text-[#737E8D]">
+              <span className="text-[#999999] dark:text-[#777F90]">
                 0 evaluations executed
               </span>
             )}
-            <span className="text-[#477BC4] dark:text-[#83A9E8] font-medium inline-flex items-center gap-0.5 font-sans">
+            <span className="text-[#1F1F1F] dark:text-[#ECECF4] font-medium inline-flex items-center gap-0.5 font-sans">
               Gate engine <ArrowUpRight className="h-3 w-3" />
             </span>
           </div>
@@ -217,74 +237,74 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
       <Card
         hoverable
         onClick={() => navigate('/app/settings')}
-        className="cursor-pointer border-[#E1E5EB] dark:border-[#303946] hover:border-[#477BC4]/50 dark:hover:border-[#83A9E8]/50 transition-all"
+        className="cursor-pointer border-[#E5E5E5] dark:border-[#2B3241] hover:border-[#1F1F1F]/40 dark:hover:border-white/40 transition-all"
       >
         <CardContent className="p-5">
-          <div className="flex items-center justify-between text-[#626C7A] dark:text-[#A0A8B5] mb-2">
+          <div className="flex items-center justify-between text-[#777777] dark:text-[#A1A5B5] mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Monitoring Health</span>
-            <div className="h-7 w-7 rounded-md bg-[#F4F5F7] dark:bg-[#252D38] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center border border-[#E1E5EB] dark:border-[#303946]">
+            <div className="h-7 w-7 rounded-md bg-[#F4F4F4] dark:bg-[#202635] text-[#0891B2] dark:text-[#55C6D8] flex items-center justify-center border border-[#E5E5E5] dark:border-[#2B3241]">
               <Activity className="h-4 w-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
             {monitoring_status === 'BOTH_CONNECTED_HEALTHY' && (
-              <span className="text-sm font-semibold text-[#55A985] flex items-center gap-1.5">
+              <span className="text-sm font-semibold text-[#59B99A] flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4" /> Telemetry Active
               </span>
             )}
             {monitoring_status === 'PARTIALLY_CONFIGURED' && (
-              <span className="text-sm font-semibold text-[#D6A34D] flex items-center gap-1.5">
+              <span className="text-sm font-semibold text-[#E6B45C] flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4" /> Setup Incomplete
               </span>
             )}
             {isUnconfigured && (
-              <span className="text-sm font-semibold text-[#626C7A] dark:text-[#A0A8B5] flex items-center gap-1.5">
-                <Circle className="h-3 w-3 text-[#8992A0] dark:text-[#737E8D]" /> Not Configured
+              <span className="text-sm font-semibold text-[#777777] dark:text-[#A1A5B5] flex items-center gap-1.5">
+                <Circle className="h-3 w-3 text-[#999999] dark:text-[#777F90]" /> Not Configured
               </span>
             )}
             {!isUnconfigured && monitoring_status === 'ONE_UNAVAILABLE' && (
-              <span className="text-sm font-semibold text-[#D6A34D] flex items-center gap-1.5">
+              <span className="text-sm font-semibold text-[#E6B45C] flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4" /> Degraded
               </span>
             )}
             {!isUnconfigured && monitoring_status === 'BOTH_UNAVAILABLE' && (
-              <span className="text-sm font-semibold text-[#E36B72] flex items-center gap-1.5">
+              <span className="text-sm font-semibold text-[#EF727C] flex items-center gap-1.5">
                 <AlertOctagon className="h-4 w-4" /> {monitoring_label || 'Disconnected'}
               </span>
             )}
             {!isUnconfigured && monitoring_status === 'DEGRADED' && (
-              <span className="text-sm font-semibold text-[#D6A34D] flex items-center gap-1.5">
+              <span className="text-sm font-semibold text-[#E6B45C] flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4" /> Degraded
               </span>
             )}
           </div>
-          <div className="mt-3 flex items-center justify-between text-2xs text-[#8992A0] dark:text-[#737E8D] font-mono">
+          <div className="mt-3 flex items-center justify-between text-2xs text-[#999999] dark:text-[#777F90] font-mono">
             <div className="flex items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1 ${
                   isFsConnected
-                    ? 'text-[#55A985]'
+                    ? 'text-[#59B99A]'
                     : isFsConfigured
-                    ? 'text-[#E36B72]'
-                    : 'text-[#8992A0] dark:text-[#737E8D]'
+                    ? 'text-[#EF727C]'
+                    : 'text-[#999999] dark:text-[#777F90]'
                 }`}
               >
                 Flagsmith: {isFsConnected ? 'OK' : isFsConfigured ? 'ERR' : 'Not set'}
               </span>
-              <span className="text-[#8992A0] dark:text-[#737E8D]">·</span>
+              <span className="text-[#999999] dark:text-[#777F90]">·</span>
               <span
                 className={`inline-flex items-center gap-1 ${
                   isPromConnected
-                    ? 'text-[#55A985]'
+                    ? 'text-[#59B99A]'
                     : isPromConfigured
-                    ? 'text-[#E36B72]'
-                    : 'text-[#8992A0] dark:text-[#737E8D]'
+                    ? 'text-[#EF727C]'
+                    : 'text-[#999999] dark:text-[#777F90]'
                 }`}
               >
                 Prom: {isPromConnected ? 'OK' : isPromConfigured ? 'ERR' : 'Not set'}
               </span>
             </div>
-            <span className="text-[#477BC4] dark:text-[#83A9E8] font-medium inline-flex items-center gap-0.5 font-sans">
+            <span className="text-[#1F1F1F] dark:text-[#ECECF4] font-medium inline-flex items-center gap-0.5 font-sans">
               Settings <ArrowUpRight className="h-3 w-3" />
             </span>
           </div>

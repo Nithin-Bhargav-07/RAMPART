@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: 'accent' | 'blue' | 'teal' | 'neutral' | 'outline';
+  variant?: 'accent' | 'blue' | 'teal' | 'cyan' | 'neutral' | 'outline';
   size?: 'sm' | 'md';
 }
 
@@ -15,16 +15,20 @@ export const Badge: React.FC<BadgeProps> = ({
   ...props
 }) => {
   const accentStyles =
-    'bg-[#EAF1FA] text-[#477BC4] border-[#477BC4]/25 dark:bg-[#26364B] dark:text-[#83A9E8] dark:border-[#83A9E8]/35 font-medium';
+    'bg-[#F6F7ED] text-[#1F1F1F] border border-[#E5E5E5] dark:bg-[#202635] dark:text-[#ECECF4] dark:border-[#2B3241] font-medium';
+
+  const cyanStyles =
+    'bg-[#E6F8FA] text-[#0E7490] border-[#55C6D8]/30 dark:bg-[#132832] dark:text-[#55C6D8] dark:border-[#55C6D8]/35 font-medium';
 
   const variants = {
     accent: accentStyles,
     blue: accentStyles,
-    teal: accentStyles, // alias to accent blue, eliminates teal
+    teal: accentStyles,
+    cyan: cyanStyles,
     neutral:
-      'bg-[#F4F5F7] text-[#626C7A] border-[#E1E5EB] dark:bg-[#252D38] dark:text-[#A0A8B5] dark:border-[#303946]',
+      'bg-[#F4F4F4] text-[#777777] border border-[#E5E5E5] dark:bg-[#202635] dark:text-[#A1A5B5] dark:border-[#2B3241]',
     outline:
-      'border border-[#E1E5EB] dark:border-[#303946] text-[#626C7A] dark:text-[#A0A8B5] bg-transparent',
+      'border border-[#E5E5E5] dark:border-[#2B3241] text-[#777777] dark:text-[#A1A5B5] bg-transparent',
   };
 
   const sizes = {

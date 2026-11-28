@@ -20,7 +20,10 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 from urllib.parse import urlparse
 
+from sqlalchemy.orm import Session
+
 from app.database import SessionLocal
+from app.services.errors import ChronicleWriteError
 from rampart.chronicle.models import ChronicleEvent, EventType, EvidenceKind
 from rampart.chronicle.repository import ChronicleRepository
 
@@ -55,8 +58,13 @@ def record_connection_event(
     error_message: Optional[str] = None,
     details: Optional[dict[str, Any]] = None,
     correlation_id: Optional[str] = None,
+    session: Optional[Session] = None,
 ) -> Optional[ChronicleEvent]:
-    """Record a connection setup or testing event in Chronicle."""
+    """Record a connection setup or testing event in Chronicle.
+
+    When ``session`` is provided the event is flushed into the caller's
+    transaction without committing; the caller must commit or roll back.
+    """
     repo = get_chronicle_repository()
     now = datetime.now(timezone.utc)
     safe_host = _sanitize_url_for_chronicle(api_url)
@@ -107,10 +115,13 @@ def record_connection_event(
             stream_key=f"flagsmith:{environment_name or 'system'}",
             correlation_id=correlation_id,
             event_timestamp=now,
+            session=session,
         )
     except Exception as exc:
-        logger.error("Failed to record connection event in Chronicle: %s", exc)
-        return None
+        logger.error("Failed to record connection event in Chronicle.", exc_info=True)
+        raise ChronicleWriteError(
+            "Flagsmith connection audit evidence could not be written to the Chronicle journal."
+        ) from exc
 
 
 def record_selection_event(
@@ -121,8 +132,13 @@ def record_selection_event(
     environment_name: str,
     api_url: str,
     correlation_id: Optional[str] = None,
+    session: Optional[Session] = None,
 ) -> Optional[ChronicleEvent]:
-    """Record project and environment targeting selection change in Chronicle."""
+    """Record project and environment targeting selection change in Chronicle.
+
+    When ``session`` is provided the event is flushed into the caller's
+    transaction without committing; the caller must commit or roll back.
+    """
     repo = get_chronicle_repository()
     now = datetime.now(timezone.utc)
     safe_host = _sanitize_url_for_chronicle(api_url)
@@ -149,10 +165,13 @@ def record_selection_event(
             stream_key=f"flagsmith:{environment_name}",
             correlation_id=correlation_id,
             event_timestamp=now,
+            session=session,
         )
     except Exception as exc:
-        logger.error("Failed to record selection event in Chronicle: %s", exc)
-        return None
+        logger.error("Failed to record selection event in Chronicle.", exc_info=True)
+        raise ChronicleWriteError(
+            "Flagsmith selection-change audit evidence could not be written to the Chronicle journal."
+        ) from exc
 
 
 def record_snapshot_retrieval_event(
@@ -172,9 +191,16 @@ def record_snapshot_retrieval_event(
     issues_count: int,
     source_origin: str,
     retrieved_at: datetime,
+    provenance: str = "SYNTHETIC_FIXTURE",
+    integration_id: Optional[int] = None,
     correlation_id: Optional[str] = None,
+    session: Optional[Session] = None,
 ) -> Optional[ChronicleEvent]:
-    """Record configuration snapshot retrieval and fingerprint in Chronicle."""
+    """Record configuration snapshot retrieval and fingerprint in Chronicle.
+
+    When ``session`` is provided the event is flushed into the caller's
+    transaction without committing; the caller must commit or roll back.
+    """
     repo = get_chronicle_repository()
     safe_host = _sanitize_url_for_chronicle(source_origin)
 
@@ -188,6 +214,8 @@ def record_snapshot_retrieval_event(
         "fingerprint": fingerprint,
         "completeness": completeness,
         "is_trusted": is_trusted,
+        "provenance": provenance,
+        "integration_id": integration_id,
         "features_count": features_count,
         "feature_states_count": feature_states_count,
         "segments_count": segments_count,
@@ -197,21 +225,30 @@ def record_snapshot_retrieval_event(
         "retrieved_at": retrieved_at.isoformat(),
     }
 
+    evidence_kind = (
+        EvidenceKind.SYSTEM_GENERATED
+        if provenance == "FLAGSMITH_LIVE"
+        else EvidenceKind.SIMULATED
+    )
+
     try:
         return repo.append_event(
             event_type=EventType.ROLLOUT_CONFIG_VALIDATED,
             environment=environment_name,
             feature_name="flagsmith_snapshot",
             source_component=SOURCE_COMPONENT,
-            evidence_kind=EvidenceKind.SYSTEM_GENERATED,
+            evidence_kind=evidence_kind,
             payload=payload,
             stream_key=f"flagsmith:{environment_name}",
             correlation_id=correlation_id,
             event_timestamp=retrieved_at,
+            session=session,
         )
     except Exception as exc:
-        logger.error("Failed to record snapshot retrieval event in Chronicle: %s", exc)
-        return None
+        logger.error("Failed to record snapshot retrieval event in Chronicle.", exc_info=True)
+        raise ChronicleWriteError(
+            "Flagsmith snapshot audit evidence could not be written to the Chronicle journal."
+        ) from exc
 
 
 def record_disconnect_event(
@@ -220,8 +257,13 @@ def record_disconnect_event(
     project_id: Optional[int] = None,
     environment_name: Optional[str] = None,
     correlation_id: Optional[str] = None,
+    session: Optional[Session] = None,
 ) -> Optional[ChronicleEvent]:
-    """Record integration disconnection in Chronicle, noting historical evidence preservation."""
+    """Record integration disconnection in Chronicle, noting historical evidence preservation.
+
+    When ``session`` is provided the event is flushed into the caller's
+    transaction without committing; the caller must commit or roll back.
+    """
     repo = get_chronicle_repository()
     now = datetime.now(timezone.utc)
     safe_host = _sanitize_url_for_chronicle(api_url)
@@ -248,7 +290,10 @@ def record_disconnect_event(
             stream_key=f"flagsmith:{env}",
             correlation_id=correlation_id,
             event_timestamp=now,
+            session=session,
         )
     except Exception as exc:
-        logger.error("Failed to record disconnect event in Chronicle: %s", exc)
-        return None
+        logger.error("Failed to record disconnect event in Chronicle.", exc_info=True)
+        raise ChronicleWriteError(
+            "Flagsmith disconnect audit evidence could not be written to the Chronicle journal."
+        ) from exc

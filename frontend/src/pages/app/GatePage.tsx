@@ -1,195 +1,284 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Play, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
-  ShieldCheck,
-  CheckCircle2,
-  Play,
-  FileCheck,
-  Scale,
-  Activity,
-  Layers,
-} from 'lucide-react';
-import {
-  PageHeader,
+  Badge,
+  Button,
   Card,
+  CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
-  Button,
-  StatusBadge,
-  Badge,
-  Input,
+  EmptyState,
+  ErrorBanner,
+  LoadingState,
+  PageHeader,
+  Select,
 } from '../../components/ui';
+import { GateAssessmentCard } from '../../components/safety';
+import { useAuth } from '../../context/AuthContext';
+import * as rolloutApi from '../../api/rollouts';
+import type { RolloutSummary } from '../../types/domain';
+import type { GateAssessment } from '../../types/safety';
+import {
+  canEvaluateSafety,
+  classifyApiError,
+  type ClassifiedApiError,
+} from '../../utils/safetyUtils';
 
-interface GateCheck {
-  id: string;
-  name: string;
-  description: string;
-  icon: React.ElementType;
-  criticality: 'CRITICAL' | 'REQUIRED';
+function errorTitle(kind: ClassifiedApiError['kind']): string {
+  switch (kind) {
+    case 'forbidden':
+      return 'Operator role required';
+    case 'unauthorized':
+      return 'Session expired';
+    case 'unavailable':
+      return 'Safety service unavailable';
+    case 'network':
+      return 'Backend unreachable';
+    default:
+      return 'Gate request failed';
+  }
 }
 
-const GATE_SCENARIO_CHECKS: GateCheck[] = [
-  {
-    id: 'alloc_sum',
-    name: 'Allocation Integrity',
-    description: 'Verifies all variant rollout percentages sum to exactly 100.0% with zero negative allocations.',
-    icon: Scale,
-    criticality: 'CRITICAL',
-  },
-  {
-    id: 'traffic_sufficiency',
-    name: 'Traffic Volume Sufficiency',
-    description: 'Ensures configured target environment traffic meets statistical minimum thresholds for risk detection.',
-    icon: Activity,
-    criticality: 'REQUIRED',
-  },
-  {
-    id: 'metric_coverage',
-    name: 'Metric Coverage & Sensitivity',
-    description: 'Verifies required operational and business metrics are registered in Prometheus with valid PromQL queries.',
-    icon: FileCheck,
-    criticality: 'REQUIRED',
-  },
-  {
-    id: 'variant_balance',
-    name: 'Variant Distribution Balance',
-    description: 'Checks that distinct control and treatment variants are non-empty and unambiguously defined.',
-    icon: Layers,
-    criticality: 'CRITICAL',
-  },
-  {
-    id: 'fallback_readiness',
-    name: 'Fallback Safety Readiness',
-    description: 'Ensures safe fallback behavior is defined if network evaluation fails or segmentation cannot be resolved.',
-    icon: ShieldCheck,
-    criticality: 'CRITICAL',
-  },
-  {
-    id: 'baseline_stability',
-    name: 'Baseline Stability Check',
-    description: 'Confirms that baseline error rates and latencies are within nominal limits prior to new variant enablement.',
-    icon: CheckCircle2,
-    criticality: 'REQUIRED',
-  },
-];
-
 export const GatePage: React.FC = () => {
-  const [snapshotInput, setSnapshotInput] = useState('');
-  const [isEvaluating, setIsEvaluating] = useState(false);
-  const [evaluationResult, setEvaluationResult] = useState<string | null>(null);
+  const { user } = useAuth();
+  const canEvaluate = canEvaluateSafety(user?.role);
+  // Deep links from Command Center recommendations: /app/gate?rollout=<rollout_id>
+  const [searchParams] = useSearchParams();
+  const requestedRolloutId = searchParams.get('rollout') || '';
 
-  const handleRunEvaluation = () => {
-    setIsEvaluating(true);
-    setTimeout(() => {
-      setIsEvaluating(false);
-      setEvaluationResult('PASSED');
-    }, 800);
+  const [rollouts, setRollouts] = useState<RolloutSummary[]>([]);
+  const [rolloutsLoading, setRolloutsLoading] = useState(true);
+  const [rolloutsError, setRolloutsError] = useState<ClassifiedApiError | null>(null);
+  const [selectedRolloutId, setSelectedRolloutId] = useState('');
+
+  const [assessment, setAssessment] = useState<GateAssessment | null>(null);
+  const [assessmentLoading, setAssessmentLoading] = useState(false);
+  const [assessmentError, setAssessmentError] = useState<ClassifiedApiError | null>(null);
+  const [evaluating, setEvaluating] = useState(false);
+  const [evaluationError, setEvaluationError] = useState<ClassifiedApiError | null>(null);
+  const [strictReadiness, setStrictReadiness] = useState(false);
+
+  const loadRollouts = useCallback(async () => {
+    setRolloutsLoading(true);
+    setRolloutsError(null);
+    try {
+      const data = await rolloutApi.listRollouts();
+      setRollouts(data);
+      setSelectedRolloutId((current) => {
+        if (current && data.some((rollout) => rollout.rollout_id === current)) {
+          return current;
+        }
+        if (requestedRolloutId && data.some((rollout) => rollout.rollout_id === requestedRolloutId)) {
+          return requestedRolloutId;
+        }
+        return data[0]?.rollout_id || '';
+      });
+    } catch (err) {
+      setRollouts([]);
+      setRolloutsError(classifyApiError(err));
+    } finally {
+      setRolloutsLoading(false);
+    }
+  }, [requestedRolloutId]);
+
+  useEffect(() => {
+    loadRollouts();
+  }, [loadRollouts]);
+
+  const loadAssessment = useCallback(async (rolloutId: string) => {
+    if (!rolloutId) {
+      setAssessment(null);
+      setAssessmentError(null);
+      return;
+    }
+    setAssessmentLoading(true);
+    setAssessmentError(null);
+    try {
+      const data = await rolloutApi.getLatestGateAssessment(rolloutId);
+      setAssessment(data);
+    } catch (err) {
+      const classified = classifyApiError(err);
+      setAssessment(null);
+      // 404 is the documented "no assessment yet" empty state.
+      setAssessmentError(classified.kind === 'not_found' ? null : classified);
+    } finally {
+      setAssessmentLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAssessment(selectedRolloutId);
+  }, [selectedRolloutId, loadAssessment]);
+
+  const selectedRollout = useMemo(
+    () => rollouts.find((rollout) => rollout.rollout_id === selectedRolloutId) || null,
+    [rollouts, selectedRolloutId]
+  );
+
+  const handleEvaluate = async () => {
+    if (!selectedRolloutId || !canEvaluate) return;
+    setEvaluating(true);
+    setEvaluationError(null);
+    try {
+      const result = await rolloutApi.evaluateGate(selectedRolloutId, strictReadiness);
+      setAssessment(result);
+      setAssessmentError(null);
+    } catch (err) {
+      setEvaluationError(classifyApiError(err));
+    } finally {
+      setEvaluating(false);
+    }
   };
+
+  const evaluateButton = (
+    <Button
+      variant="primary"
+      size="sm"
+      leftIcon={<Play className="h-4 w-4" />}
+      onClick={handleEvaluate}
+      isLoading={evaluating}
+      disabled={!canEvaluate || !selectedRolloutId}
+      title={
+        canEvaluate
+          ? undefined
+          : 'Operator or administrator role is required to run Gate evaluations.'
+      }
+    >
+      Run Gate verification
+    </Button>
+  );
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Gate Pre-Rollout Validation"
-        description="Deterministic pre-flight verification engine. Enforces 6 structural safety invariants before feature flags are promoted."
+        description="Deterministic pre-flight validation against a stored rollout configuration. Gate checks configuration validity, monitoring readiness, and simulated failure scenarios."
         breadcrumbs={[{ label: 'Console', href: '/app' }, { label: 'Gate' }]}
         badge={<Badge variant="accent">DETERMINISTIC</Badge>}
         actions={
           <Button
-            variant="primary"
+            variant="outline"
             size="sm"
-            leftIcon={<Play className="h-4 w-4" />}
-            onClick={handleRunEvaluation}
-            isLoading={isEvaluating}
+            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+            onClick={() => {
+              loadRollouts();
+              if (selectedRolloutId) loadAssessment(selectedRolloutId);
+            }}
+            isLoading={rolloutsLoading || assessmentLoading}
           >
-            Run Gate Verification
+            Refresh
           </Button>
         }
       />
 
-      {/* Validation Input Card */}
+      {!canEvaluate && (
+        <div className="rounded-lg border border-[#E1E5EB] dark:border-[#2B3241] bg-[#F9FAFB] dark:bg-[#12151D]/50 p-3 text-xs text-[#626C7A] dark:text-[#A1A5B5]">
+          You are signed in as a{' '}
+          <span className="font-mono font-semibold">{user?.role || 'UNKNOWN'}</span>.
+          Gate evaluation is restricted to ADMIN and OPERATOR roles. The backend enforces
+          this restriction; the disabled button is only a convenience.
+        </div>
+      )}
+
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Target Snapshot Validation</CardTitle>
+          <CardTitle className="text-base flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[#1F1F1F] dark:text-[#ECECF4]" />
+            Target rollout
+          </CardTitle>
           <CardDescription>
-            Select a Flagsmith configuration snapshot to evaluate all 6 safety checks against.
+            Gate evaluates a rollout that already exists in RAMPART. Select one to view its
+            latest assessment.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row gap-3 items-end">
-            <div className="flex-1">
-              <Input
-                label="Snapshot Fingerprint or ID"
-                placeholder="snap-0000-0000-0000 or latest"
-                value={snapshotInput}
-                onChange={(e) => setSnapshotInput(e.target.value)}
-                helperText="Enter snapshot identifier or leave empty for latest verified snapshot"
-              />
-            </div>
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={handleRunEvaluation}
-              isLoading={isEvaluating}
-              leftIcon={<Play className="h-4 w-4" />}
-            >
-              Evaluate Snapshot
-            </Button>
-          </div>
+        <CardContent className="space-y-4">
+          {rolloutsLoading ? (
+            <LoadingState message="Loading rollouts..." />
+          ) : rolloutsError ? (
+            <ErrorBanner
+              title={errorTitle(rolloutsError.kind)}
+              message={rolloutsError.message}
+            />
+          ) : rollouts.length === 0 ? (
+            <EmptyState
+              icon={<ShieldCheck className="h-6 w-6 text-[#1F1F1F] dark:text-[#ECECF4]" />}
+              title="No rollouts available"
+              description="Gate needs an existing rollout with a trusted configuration snapshot. Create a rollout first, then return here to validate it."
+              action={
+                <Link to="/app/rollouts">
+                  <Button variant="primary" size="sm">
+                    Go to Rollouts
+                  </Button>
+                </Link>
+              }
+            />
+          ) : (
+            <>
+              <Select
+                label="Rollout"
+                value={selectedRolloutId}
+                onChange={(event) => setSelectedRolloutId(event.target.value)}
+                helperText={
+                  selectedRollout
+                    ? `${selectedRollout.feature_name} · ${selectedRollout.environment} · ${selectedRollout.rollout_id}`
+                    : undefined
+                }
+              >
+                {rollouts.map((rollout) => (
+                  <option key={rollout.rollout_id} value={rollout.rollout_id}>
+                    {rollout.feature_name} · {rollout.environment} ({rollout.rollout_id})
+                  </option>
+                ))}
+              </Select>
 
-          {evaluationResult && (
-            <div className="mt-4 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-                  Gate Pre-Validation Complete: All 6 Scenarios Passed
-                </span>
-              </div>
-              <StatusBadge status="READY" size="sm" />
-            </div>
+              {canEvaluate && (
+                <label className="flex items-center gap-2 text-xs text-[#626C7A] dark:text-[#A1A5B5]">
+                  <input
+                    type="checkbox"
+                    checked={strictReadiness}
+                    onChange={(event) => setStrictReadiness(event.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-[#E5E5E5] text-[#1F1F1F] focus:ring-[#1F1F1F] dark:border-[#2B3241] dark:bg-[#191E29]"
+                  />
+                  Strict readiness: block when telemetry readiness is UNVERIFIED
+                </label>
+              )}
+            </>
           )}
         </CardContent>
       </Card>
 
-      {/* 6 Deterministic Scenarios Grid */}
-      <div>
-        <div className="mb-4">
-          <h2 className="text-base font-bold text-stone-900 dark:text-stone-100">
-            Automated Scenario Checks
-          </h2>
-          <p className="text-xs text-stone-500 dark:text-stone-400">
-            Every candidate rollout must satisfy all critical invariants before traffic allocation can proceed.
-          </p>
-        </div>
+      {evaluationError && (
+        <ErrorBanner
+          title={errorTitle(evaluationError.kind)}
+          message={evaluationError.message}
+          onDismiss={() => setEvaluationError(null)}
+        />
+      )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {GATE_SCENARIO_CHECKS.map((check, index) => {
-            const Icon = check.icon;
-            return (
-              <Card key={check.id}>
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between">
-                    <div className="h-8 w-8 rounded-lg bg-[#EAF1FA] dark:bg-[#26364B] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center border border-[#477BC4]/20 dark:border-[#83A9E8]/30">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <Badge variant={check.criticality === 'CRITICAL' ? 'accent' : 'neutral'} size="sm">
-                      {check.criticality}
-                    </Badge>
-                  </div>
-                  <CardTitle className="text-sm mt-2">
-                    {index + 1}. {check.name}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-                    {check.description}
-                  </p>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
+      {selectedRolloutId && (
+        <>
+          {assessmentLoading ? (
+            <Card>
+              <CardContent>
+                <LoadingState message="Loading latest Gate assessment..." />
+              </CardContent>
+            </Card>
+          ) : assessmentError ? (
+            <ErrorBanner
+              title={errorTitle(assessmentError.kind)}
+              message={assessmentError.message}
+            />
+          ) : (
+            <GateAssessmentCard
+              assessment={assessment}
+              actions={evaluateButton}
+              emptyDescription="No Gate assessment has been recorded for this rollout. Run Gate verification to evaluate the stored configuration."
+            />
+          )}
+        </>
+      )}
     </div>
   );
 };

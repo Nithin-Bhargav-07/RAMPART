@@ -659,6 +659,43 @@ class TestSnapshotRetrievalAndPersistence:
             integrations_flagsmith._custom_adapter_client = mock_httpx
             unsupported_client.close()
 
+    def test_list_snapshots_and_feature_names(
+        self, app_client: TestClient, mock_httpx: None
+    ) -> None:
+        """Verify GET /snapshots returns stored snapshots with feature_names and respects trusted_only."""
+        app_client.post(
+            "/api/v1/integrations/flagsmith/connect",
+            json={
+                "api_url": "https://api.flagsmith.com/api/v1",
+                "master_api_key": "test_master_api_key_12345",
+            },
+        )
+        app_client.put(
+            "/api/v1/integrations/flagsmith/selection",
+            json={"project_id": 101, "environment_id": 201},
+        )
+
+        # Retrieve snapshot
+        snap_resp = app_client.post("/api/v1/integrations/flagsmith/snapshot")
+        assert snap_resp.status_code == 200
+        snap_data = snap_resp.json()
+        assert "feature_names" in snap_data
+        assert isinstance(snap_data["feature_names"], list)
+        assert len(snap_data["feature_names"]) > 0
+
+        # Query GET /snapshots
+        list_resp = app_client.get("/api/v1/integrations/flagsmith/snapshots")
+        assert list_resp.status_code == 200
+        snaps = list_resp.json()
+        assert len(snaps) >= 1
+        assert snaps[0]["snapshot_id"] == snap_data["snapshot_id"]
+        assert snaps[0]["feature_names"] == snap_data["feature_names"]
+
+        # Test trusted_only query
+        trusted_resp = app_client.get("/api/v1/integrations/flagsmith/snapshots?trusted_only=true")
+        assert trusted_resp.status_code == 200
+        assert all(s["is_trusted"] for s in trusted_resp.json())
+
     def test_failed_snapshot_retrieval_does_not_corrupt_existing_snapshot(
         self, app_client: TestClient, mock_httpx: None
     ) -> None:
@@ -824,13 +861,21 @@ class TestGatePreparationService:
 
     def test_gate_preparation_unknown_feature_raises_error(self) -> None:
         now = datetime.now(timezone.utc)
+        known_feature = FlagsmithFeature(id=7, name="known_flag", type="FLAG", project=10)
+        known_state = FlagsmithFeatureState(
+            id=700,
+            feature_id=7,
+            feature_name="known_flag",
+            enabled=True,
+            environment_id=20,
+        )
         snap = FlagsmithConfigurationSnapshot(
             project_id=10,
             project_name="Billing",
             environment_id=20,
             environment_name="production",
-            features=[],
-            feature_states=[],
+            features=[known_feature],
+            feature_states=[known_state],
             fingerprint="abc",
             completeness=FlagsmithSnapshotCompleteness.COMPLETE,
             issues=[],

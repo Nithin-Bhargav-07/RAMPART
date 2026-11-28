@@ -28,6 +28,7 @@ from app.integrations.flagsmith.fingerprint import compute_configuration_fingerp
 from app.integrations.flagsmith.models import (
     ConnectionTestResult,
     FlagsmithConfigurationSnapshot,
+    SnapshotProvenance,
     FlagsmithFeature,
     FlagsmithMultivariateOption,
     FlagsmithSegment,
@@ -329,5 +330,6 @@ class FlagsmithAdapter:
             completeness=completeness,
             issues=normalizer.issues,
             fingerprint=fingerprint,
+            provenance=SnapshotProvenance.FLAGSMITH_LIVE,
         )
 

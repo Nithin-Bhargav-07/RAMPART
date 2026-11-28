@@ -56,6 +56,7 @@ class ChronicleService:
         incident_id: str | None = None,
         correlation_id: str | None = None,
         event_timestamp: datetime | None = None,
+        evidence_kind: EvidenceKind = EvidenceKind.PRODUCTION,
     ) -> ChronicleEvent:
         """Preserve an immutable Guard assessment and its evaluation evidence.
 
@@ -113,7 +114,7 @@ class ChronicleService:
             incident_id=incident_id,
             correlation_id=corr_id,
             source_component="guard",
-            evidence_kind=EvidenceKind.PRODUCTION,
+            evidence_kind=evidence_kind,
             payload=snapshot.model_dump(mode="json"),
             stream_key=stream_key,
             event_timestamp=ev_time,

@@ -32,6 +32,11 @@ test('formatAllocation: accurately distinguishes Boolean, Canary, and Multivaria
   assert.equal(boolAlloc.label, 'Boolean Flag');
   assert.match(boolAlloc.sub || '', /Enabled \/ Disabled/);
 
+  // The backend persists this type as BOOLEAN_TOGGLE.
+  const boolToggleAlloc = formatAllocation('BOOLEAN_TOGGLE', 'control', []);
+  assert.equal(boolToggleAlloc.label, 'Boolean Flag');
+  assert.match(boolToggleAlloc.sub || '', /Enabled \/ Disabled/);
+
   const canaryAlloc = formatAllocation('CANARY', 'v1', ['v2']);
   assert.equal(canaryAlloc.label, 'Canary (1 treatment)');
   assert.equal(canaryAlloc.sub, 'Control: v1');

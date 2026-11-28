@@ -27,13 +27,13 @@ from app.auth.security import (
     verify_password,
 )
 from app.config import Settings, get_settings
-from app.database import get_db
+from app.database import get_operational_db
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.get("/setup-status", response_model=SetupStatusResponse)
-def get_setup_status(db: Session = Depends(get_db)) -> SetupStatusResponse:
+def get_setup_status(db: Session = Depends(get_operational_db)) -> SetupStatusResponse:
     """Check whether initial one-time administrator account creation is required."""
     existing_admin = db.execute(
         select(AdminUser.id).where(AdminUser.role == UserRole.ADMIN.value)
@@ -49,7 +49,7 @@ def get_setup_status(db: Session = Depends(get_db)) -> SetupStatusResponse:
 def initial_admin_setup(
     payload: AdminSetupRequest,
     response: Response,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_operational_db),
     settings: Settings = Depends(get_settings),
 ) -> AuthStatusResponse:
     """Create the primary administrator account (one-time setup only)."""
@@ -125,16 +125,15 @@ def initial_admin_setup(
 def register(
     payload: UserRegisterRequest,
     response: Response,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_operational_db),
     settings: Settings = Depends(get_settings),
 ) -> AuthStatusResponse:
-    """Register a new user account with default DEVELOPER role.
-
-    - Validates uniqueness of username and email (case-insensitive).
-    - Hashes password using Argon2id.
-    - Explicitly assigns the DEVELOPER role (preventing privilege escalation).
-    - Establishes a server-side session with an HttpOnly cookie.
-    """
+    """Register a new user account with default DEVELOPER role."""
+    if not settings.is_public_registration_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Public registration is disabled. Contact an administrator.",
+        )
     clean_username = payload.username.strip()
     clean_email = payload.email.strip().lower()
     clean_full_name = payload.full_name.strip()
@@ -207,7 +206,7 @@ def register(
 def login(
     payload: AdminLoginRequest,
     response: Response,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_operational_db),
     settings: Settings = Depends(get_settings),
 ) -> AuthStatusResponse:
     """Authenticate credentials (by username or email) and establish a server-side session."""
@@ -257,7 +256,7 @@ def login(
 @router.post("/logout", response_model=MessageResponse)
 def logout(
     response: Response,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_operational_db),
     session: AdminSession = Depends(get_current_session),
     _csrf: None = Depends(verify_csrf),
     settings: Settings = Depends(get_settings),
@@ -283,7 +282,7 @@ def get_current_user(
 @router.post("/password", response_model=MessageResponse)
 def change_password(
     payload: PasswordChangeRequest,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_operational_db),
     session: AdminSession = Depends(get_current_session),
     _csrf: None = Depends(verify_csrf),
 ) -> MessageResponse:

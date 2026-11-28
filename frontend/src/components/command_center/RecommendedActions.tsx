@@ -50,15 +50,15 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
 
   const getActionIcon = (url: string) => {
     if (url.includes('/gate')) {
-      return <ShieldCheck className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />;
+      return <ShieldCheck className="h-4 w-4 text-[#1F1F1F] dark:text-[#ECECF4]" />;
     }
     if (url.includes('/settings')) {
-      return <Sliders className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />;
+      return <Sliders className="h-4 w-4 text-[#1F1F1F] dark:text-[#ECECF4]" />;
     }
     if (url.includes('/guard')) {
-      return <Activity className="h-4 w-4 text-[#626C7A] dark:text-[#A0A8B5]" />;
+      return <Activity className="h-4 w-4 text-[#777777] dark:text-[#A1A5B5]" />;
     }
-    return <Eye className="h-4 w-4 text-[#626C7A] dark:text-[#A0A8B5]" />;
+    return <Eye className="h-4 w-4 text-[#777777] dark:text-[#A1A5B5]" />;
   };
 
   const getSeverityBadge = (severity: string) => {
@@ -77,8 +77,8 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
         );
       default:
         return (
-          <span className="px-2 py-0.5 text-2xs font-semibold rounded font-mono bg-[#F4F5F7] text-[#626C7A] dark:bg-[#252D38] dark:text-[#A0A8B5] border border-[#E1E5EB] dark:border-[#303946] inline-flex items-center gap-1">
-            <Info className="h-3 w-3 text-[#8992A0] dark:text-[#737E8D]" /> INFO
+          <span className="px-2 py-0.5 text-2xs font-semibold rounded font-mono bg-[#F4F4F4] text-[#777777] dark:bg-[#202635] dark:text-[#A1A5B5] border border-[#E5E5E5] dark:border-[#2B3241] inline-flex items-center gap-1">
+            <Info className="h-3 w-3 text-[#999999] dark:text-[#777F90]" /> INFO
           </span>
         );
     }
@@ -91,12 +91,12 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
   };
 
   return (
-    <Card className="border-[#E1E5EB] dark:border-[#303946]">
-      <CardHeader className="border-b border-[#E1E5EB] dark:border-[#303946]">
+    <Card className="border-[#E5E5E5] dark:border-[#2B3241]">
+      <CardHeader className="border-b border-[#E5E5E5] dark:border-[#2B3241]">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-base flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />
+              <Sparkles className="h-4 w-4 text-[#1F1F1F] dark:text-[#ECECF4]" />
               Recommended Operator Actions
             </CardTitle>
             <CardDescription className="mt-0.5">
@@ -113,12 +113,12 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
 
       <CardContent className="p-0">
         {isLoading ? (
-          <div className="p-8 text-center text-xs text-stone-500 animate-pulse">
+          <div className="p-8 text-center text-xs text-[#777777] animate-pulse">
             Evaluating evidence recommendations...
           </div>
         ) : permittedActions.length === 0 ? (
           <EmptyState
-            icon={<CheckCircle2 className="h-8 w-8 text-stone-400 dark:text-slate-500" />}
+            icon={<CheckCircle2 className="h-8 w-8 text-[#999999] dark:text-slate-500" />}
             title="No Interventions Required"
             description="System telemetry, gate pre-validations, and active rollouts have no pending actions."
             className="py-8"
@@ -128,32 +128,32 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
             {permittedActions.map((action) => (
               <div
                 key={action.id}
-                className="p-4 hover:bg-stone-50/40 dark:hover:bg-brand-slate-shell/30 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-4 hover:bg-[#F4F4F4] dark:hover:bg-brand-slate-shell/30 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-start gap-3">
-                  <div className="mt-0.5 h-8 w-8 rounded-lg bg-stone-100 dark:bg-slate-800 flex items-center justify-center border border-stone-200 dark:border-slate-700 flex-shrink-0">
+                  <div className="mt-0.5 h-8 w-8 rounded-lg bg-[#F4F4F4] dark:bg-slate-800 flex items-center justify-center border border-[#E5E5E5] dark:border-slate-700 flex-shrink-0">
                     {getActionIcon(action.action_url)}
                   </div>
 
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-xs text-stone-900 dark:text-stone-100">
+                      <span className="font-semibold text-xs text-[#1F1F1F] dark:text-stone-100">
                         {action.title}
                       </span>
                       {getSeverityBadge(action.severity)}
                       {action.target && (
-                        <span className="text-2xs font-mono px-1.5 py-0.2 rounded bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-stone-300">
+                        <span className="text-2xs font-mono px-1.5 py-0.2 rounded bg-[#F4F4F4] dark:bg-slate-800 text-[#777777] dark:text-stone-300">
                           {action.target}
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-stone-600 dark:text-stone-400">
+                    <p className="text-xs text-[#777777] dark:text-[#999999]">
                       {action.reason}
                     </p>
 
                     {action.evidence && (
-                      <p className="text-2xs font-mono text-stone-500 dark:text-stone-400 italic">
+                      <p className="text-2xs font-mono text-[#777777] dark:text-[#999999] italic">
                         Evidence: {action.evidence}
                       </p>
                     )}
@@ -166,7 +166,7 @@ export const RecommendedActions: React.FC<RecommendedActionsProps> = ({
                     size="sm"
                     onClick={() => handleActionClick(action)}
                     rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                    className="text-xs hover:border-[#477BC4] dark:hover:border-[#83A9E8] hover:text-[#477BC4] dark:hover:text-[#83A9E8]"
+                    className="text-xs hover:border-[#1F1F1F] dark:hover:border-white hover:text-[#1F1F1F] dark:hover:text-white"
                   >
                     {action.action_label || 'Act Now'}
                   </Button>

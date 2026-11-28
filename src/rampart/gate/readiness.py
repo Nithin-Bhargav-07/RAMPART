@@ -47,6 +47,16 @@ def validate_monitoring_readiness(
     missing_metrics: list[str] = []
     warnings: list[str] = []
 
+    if not config.required_metrics:
+        return MonitoringReadinessResult(
+            overall_status=ReadinessStatus.MISSING,
+            metrics=[],
+            missing_metrics=[],
+            warnings=[
+                "No required metrics are configured; monitoring readiness cannot be verified."
+            ],
+        )
+
     for metric_name in config.required_metrics:
         readiness: MetricReadiness | None = None
 
@@ -101,8 +111,12 @@ def validate_monitoring_readiness(
 
         assert readiness is not None  # Guaranteed by branches above
 
-        # Check variant attribution
-        if not readiness.distinguishes_variants and readiness.status != ReadinessStatus.MISSING:
+        # Check variant attribution. UNVERIFIED means attribution has not been
+        # checked, so it must not be reported as a confirmed attribution failure.
+        if (
+            not readiness.distinguishes_variants
+            and readiness.status in (ReadinessStatus.AVAILABLE, ReadinessStatus.STALE)
+        ):
             warnings.append(
                 f"Metric '{metric_name}' does not distinguish control vs treatment variants "
                 "(missing variant label attribution)."
@@ -119,8 +133,15 @@ def validate_monitoring_readiness(
 
         metric_readiness_list.append(readiness)
 
-    # Determine overall status
-    if missing_metrics or any(not m.distinguishes_variants for m in metric_readiness_list):
+    # Determine overall status. Only metrics that were actually checked can be
+    # declared as lacking variant attribution.
+    unattributed_metrics = [
+        m
+        for m in metric_readiness_list
+        if m.status in (ReadinessStatus.AVAILABLE, ReadinessStatus.STALE)
+        and not m.distinguishes_variants
+    ]
+    if missing_metrics or unattributed_metrics:
         overall_status = ReadinessStatus.MISSING
     elif any(m.status == ReadinessStatus.STALE for m in metric_readiness_list):
         overall_status = ReadinessStatus.STALE

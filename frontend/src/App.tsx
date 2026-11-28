@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { DemoProvider } from './context/DemoContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AppShell, ProtectedRoute } from './components/layout';
 import {
@@ -15,13 +16,15 @@ import {
   GuardPage,
   ChroniclePage,
   SettingsPage,
+  DocsPage,
 } from './pages';
 
 export const App: React.FC = () => {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
+        <DemoProvider>
+          <BrowserRouter>
           <Routes>
             {/* Public Landing Experience */}
             <Route path="/" element={<LandingPage />} />
@@ -42,6 +45,7 @@ export const App: React.FC = () => {
                 <Route path="guard" element={<GuardPage />} />
                 <Route path="chronicle" element={<ChroniclePage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                <Route path="docs" element={<DocsPage />} />
               </Route>
             </Route>
 
@@ -49,6 +53,7 @@ export const App: React.FC = () => {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
+        </DemoProvider>
       </AuthProvider>
     </ThemeProvider>
   );

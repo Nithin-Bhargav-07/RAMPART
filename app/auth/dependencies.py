@@ -11,12 +11,12 @@ from sqlalchemy.orm import Session
 from app.auth.models import AdminSession, AdminUser, UserRole
 from app.auth.security import get_active_session
 from app.config import Settings, get_settings
-from app.database import get_db
+from app.database import get_operational_db
 
 
 def get_current_session(
     request: Request,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_operational_db),
     settings: Settings = Depends(get_settings),
 ) -> AdminSession:
     """Extract and validate the active server-side session from cookie.

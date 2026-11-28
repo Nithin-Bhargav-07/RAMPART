@@ -51,24 +51,27 @@ class GatePreparationService:
     """Application-level service transforming Flagsmith snapshots into Gate RolloutConfigs."""
 
     @staticmethod
-    def validate_snapshot_trust(
+    def validate_snapshot_completeness(
         snapshot: FlagsmithConfigurationSnapshot,
         snapshot_id: Optional[str] = None,
     ) -> None:
-        """Verify that a snapshot is complete and trusted before Gate ingestion.
+        """Verify that a snapshot is structurally complete and issue-free before Gate ingestion.
 
         Raises
         ------
         UntrustedSnapshotError
             If completeness is not COMPLETE or if unresolved issues are present.
         """
-        if not snapshot.is_trusted or snapshot.completeness != FlagsmithSnapshotCompleteness.COMPLETE:
+        if not snapshot.is_complete or snapshot.completeness != FlagsmithSnapshotCompleteness.COMPLETE:
             issues_str = "; ".join(snapshot.issues) if snapshot.issues else "no specific issues logged"
             sid = f" '{snapshot_id}'" if snapshot_id else ""
             raise UntrustedSnapshotError(
                 f"Configuration snapshot{sid} cannot be used for Gate pre-rollout validation. "
                 f"Snapshot status is {snapshot.completeness.value} and is not trusted ({issues_str})."
             )
+
+    # Backward-compatible alias
+    validate_snapshot_trust = validate_snapshot_completeness
 
     @classmethod
     def prepare_rollout_config(

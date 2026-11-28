@@ -19,7 +19,7 @@ export const AccountMenu: React.FC = () => {
       id: 'user-info',
       label: `Role: Administrator`,
       disabled: true,
-      icon: <ShieldAlert className="h-3.5 w-3.5 text-[#477BC4] dark:text-[#83A9E8]" />,
+      icon: <ShieldAlert className="h-3.5 w-3.5 text-[#1F1F1F] dark:text-[#ECECF4]" />,
     },
     'divider',
     {
@@ -35,15 +35,15 @@ export const AccountMenu: React.FC = () => {
     <Dropdown
       align="right"
       trigger={
-        <div className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-[#F4F5F7] dark:hover:bg-[#252D38] transition-colors border border-transparent hover:border-[#E1E5EB] dark:hover:border-[#303946]">
-          <div className="h-7 w-7 rounded-full bg-[#477BC4] dark:bg-[#83A9E8] text-white dark:text-[#111318] flex items-center justify-center font-bold text-xs shadow-2xs">
+        <div className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-[#F4F4F4] dark:hover:bg-[#202635] transition-colors border border-transparent hover:border-[#E5E5E5] dark:hover:border-[#2B3241]">
+          <div className="h-7 w-7 rounded-full bg-[#1F1F1F] dark:bg-white text-white dark:text-[#1F1F1F] flex items-center justify-center font-bold text-xs shadow-2xs">
             {user?.username ? user.username.charAt(0).toUpperCase() : <User className="h-3.5 w-3.5" />}
           </div>
           <div className="hidden sm:flex flex-col text-left leading-tight">
-            <span className="text-xs font-semibold text-[#202630] dark:text-[#F1F3F6] font-mono">
+            <span className="text-xs font-semibold text-[#1F1F1F] dark:text-[#ECECF4] font-mono">
               {user?.username || 'admin'}
             </span>
-            <span className="text-3xs text-[#626C7A] dark:text-[#A0A8B5] font-mono">
+            <span className="text-3xs text-[#777777] dark:text-[#A1A5B5] font-mono">
               Operator
             </span>
           </div>

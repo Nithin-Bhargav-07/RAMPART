@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.investigations.schemas import InvestigationResponse
+from app.utils.datetimes import UtcDateTime
 
 
 class MonitoringIntegrationHealth(BaseModel):
@@ -18,9 +18,10 @@ class MonitoringIntegrationHealth(BaseModel):
     is_connected: bool
     status: str
     target_info: Optional[str] = None
-    last_activity_at: Optional[datetime] = None
+    last_activity_at: Optional[UtcDateTime] = None
     freshness_seconds: Optional[float] = None
     has_trusted_evidence: bool = False
+    latest_snapshot_provenance: Optional[str] = None
     last_error: Optional[str] = None
 
 
@@ -42,7 +43,12 @@ class CommandCenterSummaryResponse(BaseModel):
     monitoring_label: str
     flagsmith_health: MonitoringIntegrationHealth
     prometheus_health: MonitoringIntegrationHealth
-    last_refreshed_at: datetime
+    last_refreshed_at: UtcDateTime
+    operating_mode: str = "OPERATIONAL"
+    demo_rollouts_count: int = 0
+    historical_test_rollouts_count: int = 0
+    total_rollouts_count: int = 0
+    demo_attention_count: int = 0
 
 
 class AttentionQueueMetricDetails(BaseModel):
@@ -58,8 +64,8 @@ class AttentionQueueMetricDetails(BaseModel):
     relative_difference: Optional[float] = None
     sample_count_control: Optional[int] = None
     sample_count_treatment: Optional[int] = None
-    window_start: Optional[datetime] = None
-    window_end: Optional[datetime] = None
+    window_start: Optional[UtcDateTime] = None
+    window_end: Optional[UtcDateTime] = None
     configured_threshold: Optional[float] = None
     evidence_freshness_seconds: Optional[float] = None
     evidence_quality: str = "INSUFFICIENT"
@@ -84,8 +90,12 @@ class AttentionQueueItem(BaseModel):
     observed_value_formatted: str = "Unavailable"
     evidence_quality: str
     duration_sustained_breach: Optional[str] = None
-    last_evaluated_at: Optional[datetime] = None
+    last_evaluated_at: Optional[UtcDateTime] = None
     assigned_operator: Optional[str] = None
+    provenance_classification: str = "UNVERIFIED"
+    is_synthetic: bool = False
+    is_historical_test: bool = False
+    evidence_kind: str = "MISSING"
     investigations: List[InvestigationResponse] = Field(default_factory=list)
     metric_details: Optional[AttentionQueueMetricDetails] = None
 
@@ -101,7 +111,7 @@ class CommandCenterActivityItem(BaseModel):
     feature_name: Optional[str] = None
     rollout_id: Optional[str] = None
     actor_username: Optional[str] = None
-    timestamp: datetime
+    timestamp: UtcDateTime
     evidence_kind: str
 
 

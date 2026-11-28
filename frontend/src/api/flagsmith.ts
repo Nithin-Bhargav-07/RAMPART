@@ -85,6 +85,19 @@ export async function getLatestFlagsmithSnapshot(): Promise<FlagsmithSnapshotSum
 }
 
 /**
+ * List stored configuration snapshots with optional filtering.
+ */
+export async function listFlagsmithSnapshots(params?: {
+  environment_id?: number;
+  trusted_only?: boolean;
+  limit?: number;
+}): Promise<FlagsmithSnapshotSummary[]> {
+  return apiClient<FlagsmithSnapshotSummary[]>('/api/v1/integrations/flagsmith/snapshots', {
+    params: params as Record<string, string | number | boolean | undefined>,
+  });
+}
+
+/**
  * Disconnect Flagsmith integration while retaining historical evidence and snapshots.
  */
 export async function disconnectFlagsmith(

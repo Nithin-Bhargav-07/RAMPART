@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.utils.datetimes import UtcDateTime
 
 
 class FlagsmithConnectRequest(BaseModel):
@@ -40,12 +41,14 @@ class FlagsmithIntegrationStatusResponse(BaseModel):
     selected_project_name: Optional[str] = None
     selected_environment_id: Optional[int] = None
     selected_environment_name: Optional[str] = None
-    last_connection_test_at: Optional[datetime] = None
+    last_connection_test_at: Optional[UtcDateTime] = None
     last_connection_test_success: Optional[bool] = None
     last_connection_test_error: Optional[str] = None
-    last_successful_connection_at: Optional[datetime] = None
-    last_snapshot_retrieval_at: Optional[datetime] = None
+    last_successful_connection_at: Optional[UtcDateTime] = None
+    last_snapshot_retrieval_at: Optional[UtcDateTime] = None
     has_trusted_snapshot: bool = False
+    has_live_snapshot: bool = False
+    latest_snapshot_provenance: Optional[str] = None
     latest_snapshot_fingerprint: Optional[str] = None
     latest_snapshot_completeness: Optional[str] = None
     snapshot_freshness_seconds: Optional[float] = None
@@ -59,7 +62,7 @@ class FlagsmithConnectionTestResponse(BaseModel):
     stage: str
     error_type: Optional[str] = None
     error_message: Optional[str] = None
-    tested_at: datetime
+    tested_at: UtcDateTime
     details: Dict[str, Any] = Field(default_factory=dict)
 
 
@@ -105,13 +108,18 @@ class FlagsmithSnapshotSummaryResponse(BaseModel):
     fingerprint: str
     completeness: str
     is_trusted: bool
+    is_complete: bool = True
+    provenance: str = "SYNTHETIC_FIXTURE"
+    is_live_provenance: bool = False
+    integration_id: Optional[int] = None
     features_count: int
     feature_states_count: int
     segments_count: int
     feature_segments_count: int
     issues: List[str] = Field(default_factory=list)
-    retrieved_at: datetime
-    created_at: datetime
+    feature_names: List[str] = Field(default_factory=list)
+    retrieved_at: UtcDateTime
+    created_at: UtcDateTime
 
 
 class FlagsmithDisconnectRequest(BaseModel):

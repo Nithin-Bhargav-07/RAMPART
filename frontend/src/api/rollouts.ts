@@ -1,21 +1,36 @@
-import { apiClient } from './client';
+import { apiClient, ApiClientError } from './client';
 import type {
   ChronicleTimelineEvent,
+  CreateRolloutRequest,
   RolloutFlagsmithContext,
   RolloutLifecycleTransition,
   RolloutLifecycleTransitionRequest,
   RolloutSummary,
 } from '../types/domain';
+import type {
+  GateAssessment,
+  GuardAssessment,
+  GuardEvaluateResponse,
+} from '../types/safety';
 
 export interface ListRolloutsParams {
   feature_name?: string;
   environment?: string;
   status?: string;
+  provenance?: string;
+  operating_mode?: string;
 }
 
 export async function listRollouts(params?: ListRolloutsParams): Promise<RolloutSummary[]> {
   return apiClient<RolloutSummary[]>('/api/v1/rollouts/', {
     params: params as Record<string, string | number | boolean | undefined>,
+  });
+}
+
+export async function createRollout(payload: CreateRolloutRequest): Promise<RolloutSummary> {
+  return apiClient<RolloutSummary>('/api/v1/rollouts/', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
 }
 
@@ -54,25 +69,33 @@ export async function getRolloutChronicle(
 
 export async function getLatestGateAssessment(
   rolloutId: string
-): Promise<Record<string, unknown> | null> {
+): Promise<GateAssessment | null> {
   try {
-    return await apiClient<Record<string, unknown>>(
+    return await apiClient<GateAssessment>(
       `/api/v1/rollouts/${encodeURIComponent(rolloutId)}/gate/latest`
     );
-  } catch {
-    return null;
+  } catch (err) {
+    // A 404 means "never evaluated", which is a valid empty state. Every other
+    // failure (auth, storage, server) must surface to the caller.
+    if (err instanceof ApiClientError && err.status === 404) {
+      return null;
+    }
+    throw err;
   }
 }
 
 export async function getLatestGuardAssessment(
   rolloutId: string
-): Promise<Record<string, unknown> | null> {
+): Promise<GuardAssessment | null> {
   try {
-    return await apiClient<Record<string, unknown>>(
+    return await apiClient<GuardAssessment>(
       `/api/v1/rollouts/${encodeURIComponent(rolloutId)}/guard/latest`
     );
-  } catch {
-    return null;
+  } catch (err) {
+    if (err instanceof ApiClientError && err.status === 404) {
+      return null;
+    }
+    throw err;
   }
 }
 
@@ -87,8 +110,8 @@ export async function getRolloutFlagsmithContext(
 export async function evaluateGate(
   rolloutId: string,
   strictReadiness: boolean = false
-): Promise<Record<string, unknown>> {
-  return apiClient<Record<string, unknown>>(
+): Promise<GateAssessment> {
+  return apiClient<GateAssessment>(
     `/api/v1/rollouts/${encodeURIComponent(rolloutId)}/gate/evaluate`,
     {
       method: 'POST',
@@ -100,8 +123,8 @@ export async function evaluateGate(
 export async function evaluateGuard(
   rolloutId: string,
   windowMinutes: number = 5
-): Promise<Record<string, unknown>> {
-  return apiClient<Record<string, unknown>>(
+): Promise<GuardEvaluateResponse> {
+  return apiClient<GuardEvaluateResponse>(
     `/api/v1/rollouts/${encodeURIComponent(rolloutId)}/guard/evaluate`,
     {
       method: 'POST',

@@ -1,37 +1,132 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ShieldCheck,
   Activity,
   ArrowRight,
   ArrowUpRight,
-  CheckCircle2,
-  Clock,
-  Database,
-  Cpu,
-  Terminal,
-  Lock,
-  Scale,
-  ExternalLink,
-  ChevronRight,
-  Menu,
-  X,
-  Sun,
-  Moon,
-  Server,
-  Hash,
   Check,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Cpu,
+  Database,
+  ExternalLink,
+  Eye,
+  Gauge,
+  GitBranch,
+  Hash,
+  Layers,
+  Lock,
+  Menu,
+  Radio,
+  Scale,
+  Server,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  X,
+  Zap,
 } from 'lucide-react';
-import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
 import { RampartLogo } from '../../components/ui/RampartLogo';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
 import { getHealth, getReadiness } from '../../api/health';
+
+const NAV_LINKS = [
+  { id: 'workflow', label: 'Workflow' },
+  { id: 'visibility', label: 'Visibility' },
+  { id: 'capabilities', label: 'Capabilities' },
+  { id: 'architecture', label: 'Architecture' },
+];
+
+const PIPELINE = [
+  { label: 'Flagsmith', sub: 'Read-only snapshot', dot: 'bg-[#1F1F1F]', text: 'text-[#1F1F1F]' },
+  { label: 'Gate', sub: 'Simulate failure', dot: 'bg-[#8B5CF6]', text: 'text-[#6D28D9]' },
+  { label: 'Guard', sub: 'Observe telemetry', dot: 'bg-[#22D3EE]', text: 'text-[#0E7490]' },
+  { label: 'Chronicle', sub: 'Record evidence', dot: 'bg-[#F5B544]', text: 'text-[#A16207]' },
+  { label: 'Decision', sub: 'Advise operator', dot: 'bg-[#34D399]', text: 'text-[#047857]' },
+];
+
+const WORKFLOW_STEPS = [
+  {
+    step: '01',
+    title: 'Gate pre-validation',
+    tag: 'PRE-TRAFFIC',
+    desc: 'Simulate six failure scenarios before adjusting traffic in Flagsmith.',
+    accent: 'text-[#6D28D9]',
+    active: 'border-[#8B5CF6] bg-[#8B5CF6]/[0.08] ring-1 ring-[#8B5CF6]/40',
+    dot: 'bg-[#8B5CF6]',
+  },
+  {
+    step: '02',
+    title: 'Guard live telemetry',
+    tag: 'DURING CANARY',
+    desc: 'Evaluate live Prometheus metrics with stateful cooldown timers.',
+    accent: 'text-[#22D3EE]',
+    active: 'border-[#22D3EE] bg-[#22D3EE]/[0.08] ring-1 ring-[#22D3EE]/40',
+    dot: 'bg-[#22D3EE]',
+  },
+  {
+    step: '03',
+    title: 'Chronicle evidence',
+    tag: 'AFTER DECISION',
+    desc: 'Record snapshots, metrics, and decisions in a SHA-256 hash chain.',
+    accent: 'text-[#F5B544]',
+    active: 'border-[#F5B544] bg-[#F5B544]/[0.08] ring-1 ring-[#F5B544]/40',
+    dot: 'bg-[#F5B544]',
+  },
+];
+
+const CAPABILITIES = [
+  {
+    icon: Cpu,
+    title: 'Flagsmith management adapter',
+    body: 'Discovers projects, environments, and feature versioning (v1 & v2) through read-only endpoints. Computes deterministic configuration fingerprints with zero remote mutation risk.',
+    iconClass: 'bg-[#1F1F1F]/[0.06] text-[#1F1F1F] border-[#1F1F1F]/20',
+  },
+  {
+    icon: Gauge,
+    title: 'Prometheus observability engine',
+    body: 'Runs native PromQL for latency percentiles, error rates, and throughput. Parses histogram formats and validates every outbound request endpoint.',
+    iconClass: 'bg-[#22D3EE]/10 text-[#0E7490] border-[#22D3EE]/25',
+  },
+  {
+    icon: Scale,
+    title: 'Deterministic Gate scenarios',
+    body: 'Simulates six predefined failure scenarios through the real Guard engine — error spikes, latency regressions, traffic dips, stale metrics, and omitted monitoring.',
+    iconClass: 'bg-[#8B5CF6]/10 text-[#6D28D9] border-[#8B5CF6]/25',
+  },
+  {
+    icon: Clock,
+    title: 'Hysteresis & cooldown dampening',
+    body: 'Prevents alert flapping with dual threshold gates and minimum stabilization dwell times, requiring consecutive clean windows before recommending progress.',
+    iconClass: 'bg-[#F5B544]/10 text-[#A16207] border-[#F5B544]/25',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Evidence-backed recommendations',
+    body: 'Produces prescriptive guidance — CONTINUE, INVESTIGATE, PAUSE_ROLLOUT, ROLLBACK_RECOMMENDED — backed by observed values and threshold deltas.',
+    iconClass: 'bg-[#34D399]/10 text-[#047857] border-[#34D399]/25',
+  },
+  {
+    icon: Hash,
+    title: 'Tamper-evident event history',
+    body: 'Preserves snapshots, simulations, and Guard assessments in an append-only PostgreSQL ledger chained with SHA-256 hashes for post-incident review.',
+    iconClass: 'bg-[#FB7185]/10 text-[#BE123C] border-[#FB7185]/25',
+  },
+];
+
+const GUARANTEES = [
+  { label: 'Deployment', value: 'Self-hosted via Docker Compose', tag: 'SELF-HOSTED', tagClass: 'text-[#1F1F1F] bg-[#1F1F1F]/[0.06] border-[#1F1F1F]/20' },
+  { label: 'Persistence', value: 'PostgreSQL with Alembic migrations', tag: 'ACID', tagClass: 'text-[#047857] bg-[#34D399]/10 border-[#34D399]/25' },
+  { label: 'Remote mutation', value: 'None — read-only Flagsmith adapter', tag: 'READ-ONLY', tagClass: 'text-[#6D28D9] bg-[#8B5CF6]/10 border-[#8B5CF6]/25' },
+  { label: 'Evaluation', value: 'Explicit rules and hysteresis windows', tag: 'DETERMINISTIC', tagClass: 'text-[#A16207] bg-[#F5B544]/10 border-[#F5B544]/25' },
+  { label: 'Audit', value: 'Append-only SHA-256 hash chain', tag: 'VERIFIABLE', tagClass: 'text-[#0E7490] bg-[#22D3EE]/10 border-[#22D3EE]/25' },
+  { label: 'Outbound security', value: 'Private IP, link-local, metadata blocks', tag: 'FILTERED', tagClass: 'text-[#BE123C] bg-[#FB7185]/10 border-[#FB7185]/25' },
+  { label: 'Session security', value: 'Argon2id, HttpOnly cookies, CSRF', tag: 'HARDENED', tagClass: 'text-[#1F1F1F] bg-[#1F1F1F]/[0.06] border-[#1F1F1F]/20' },
+];
 
 export const LandingPage: React.FC = () => {
   const { isAuthenticated, setupRequired } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   // Navigation state
@@ -42,7 +137,9 @@ export const LandingPage: React.FC = () => {
   const [activeWorkflowStep, setActiveWorkflowStep] = useState<number>(0);
 
   // Interactive Operational Visibility facet
-  const [activeVisibilityFacet, setActiveVisibilityFacet] = useState<'rollout' | 'telemetry' | 'recommendation' | 'chronicle'>('rollout');
+  const [activeVisibilityFacet, setActiveVisibilityFacet] = useState<
+    'rollout' | 'telemetry' | 'recommendation' | 'chronicle'
+  >('rollout');
 
   useEffect(() => {
     let isMounted = true;
@@ -80,6 +177,12 @@ export const LandingPage: React.FC = () => {
     }
   };
 
+  const primaryCtaLabel = setupRequired
+    ? 'Configure root administrator'
+    : isAuthenticated
+      ? 'Open the console'
+      : 'Start free';
+
   // Keyboard navigation for workflow tabs
   const handleWorkflowKeyDown = (e: React.KeyboardEvent, index: number) => {
     if (e.key === 'ArrowRight') {
@@ -112,254 +215,173 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-brand-ivory text-stone-900 dark:bg-brand-slate-shell dark:text-stone-100 flex flex-col font-sans selection:bg-[#477BC4]/30 selection:text-[#202630] dark:selection:text-[#F1F3F6] transition-colors duration-200">
+    <div className="flex min-h-screen flex-col bg-[#F6F7ED] font-sans text-[#1F1F1F] selection:bg-[#1F1F1F]/15 selection:text-[#1F1F1F]">
       {/* =========================================================================
           SECTION A: NAVIGATION
-          Frosted-glass header with anchor links, theme toggle, and auth actions
+          Fixed warm-ivory header. The landing page no longer exposes a
+          light/dark toggle — the dashboard keeps its own theme control.
       ========================================================================= */}
-      <header className="sticky top-0 z-50 w-full border-b border-stone-200/90 bg-white/95 dark:border-brand-slate-border dark:bg-brand-slate-shell/95 backdrop-blur-md transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          {/* Logo & Product Identity */}
-          <div className="flex items-center">
-            <a
-              href="#"
-              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded-lg"
-              aria-label="RAMPART Home"
-            >
-              <RampartLogo iconSize="md" showWordmark={true} />
-            </a>
-          </div>
+      <header className="sticky top-0 z-50 border-b border-[#E5E5E5] bg-[#F6F7ED]/85 backdrop-blur-xl">
+        <div className="h-px w-full bg-gradient-to-r from-[#8B5CF6] via-[#22D3EE] to-[#F5B544]" />
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-6">
+          <button
+            type="button"
+            onClick={() => scrollToSection('top')}
+            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+            aria-label="RAMPART home"
+          >
+            <RampartLogo iconSize="md" showWordmark={true} className="[&>span]:text-[#1F1F1F]" />
+          </button>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-stone-600 dark:text-stone-300" aria-label="Main Navigation">
-            <button
-              type="button"
-              onClick={() => scrollToSection('workflow')}
-              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
-            >
-              Workflow
-              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#477BC4] dark:bg-[#83A9E8] rounded-full transition-all duration-200 group-hover:w-full" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('visibility')}
-              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
-            >
-              Visibility
-              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#477BC4] dark:bg-[#83A9E8] rounded-full transition-all duration-200 group-hover:w-full" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('capabilities')}
-              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
-            >
-              Capabilities
-              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#477BC4] dark:bg-[#83A9E8] rounded-full transition-all duration-200 group-hover:w-full" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('architecture')}
-              className="group relative py-1 text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-brand-slate-shell rounded"
-            >
-              Architecture & Trust
-              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#477BC4] dark:bg-[#83A9E8] rounded-full transition-all duration-200 group-hover:w-full" />
-            </button>
+          <nav className="hidden items-center gap-8 lg:flex" aria-label="Main navigation">
+            {NAV_LINKS.map((link) => (
+              <button
+                key={link.id}
+                type="button"
+                onClick={() => scrollToSection(link.id)}
+                className="group relative py-1 text-sm font-medium text-[#6B6B6B] transition-colors hover:text-[#1F1F1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F7ED] rounded"
+              >
+                {link.label}
+                <span className="absolute bottom-0 left-0 h-0.5 w-0 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#22D3EE] transition-all duration-200 group-hover:w-full" />
+              </button>
+            ))}
           </nav>
 
-          {/* Right Action Group */}
-          <div className="hidden md:flex items-center gap-3">
-            {/* Theme Toggle */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="p-2 rounded-lg border border-stone-300 dark:border-brand-slate-border text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8]"
-              aria-label="Toggle theme"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-stone-600" />}
-            </button>
-
-            {/* Authentication Entry Actions */}
+          <div className="hidden items-center gap-3 lg:flex">
             {setupRequired ? (
               <>
-                <Button
-                  variant="ghost"
-                  size="sm"
+                <button
+                  type="button"
                   onClick={() => navigate('/login')}
-                  className="text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white"
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-[#6B6B6B] transition-colors hover:text-[#1F1F1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
                 >
-                  Sign In
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
+                  Sign in
+                </button>
+                <button
+                  type="button"
                   onClick={() => navigate('/setup')}
-                  rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                  className="shadow-sm shadow-xs"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#1F1F1F] px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(31,31,31,0.22)] transition-colors hover:bg-[#333333] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F7ED]"
                 >
-                  Create Admin Account
-                </Button>
+                  Create admin
+                  <ArrowRight className="h-4 w-4" />
+                </button>
               </>
             ) : isAuthenticated ? (
-              <Button
-                variant="primary"
-                size="sm"
+              <button
+                type="button"
                 onClick={() => navigate('/app')}
-                rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#1F1F1F] px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(31,31,31,0.22)] transition-colors hover:bg-[#333333] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F7ED]"
               >
-                Go to Console
-              </Button>
+                Open console
+                <ArrowRight className="h-4 w-4" />
+              </button>
             ) : (
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
+              <>
+                <button
+                  type="button"
                   onClick={() => navigate('/login')}
-                  className="text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white"
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-[#6B6B6B] transition-colors hover:text-[#1F1F1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
                 >
-                  Sign In
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
+                  Sign in
+                </button>
+                <button
+                  type="button"
                   onClick={() => navigate('/register')}
-                  rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                  className="shadow-sm shadow-xs"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#1F1F1F] px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(31,31,31,0.22)] transition-colors hover:bg-[#333333] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F7ED]"
                 >
-                  Get Started
-                </Button>
-              </div>
+                  Get started
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </>
             )}
           </div>
 
-          {/* Mobile Menu Hamburger */}
-          <div className="flex md:hidden items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="p-2 rounded-lg border border-stone-300 dark:border-brand-slate-border text-stone-600 dark:text-stone-400"
-              aria-label="Toggle theme"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-stone-600" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="p-2 rounded-lg border border-stone-300 dark:border-brand-slate-border text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white"
-              aria-label="Toggle menu"
-              aria-expanded={mobileMenuOpen}
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="rounded-lg border border-[#E5E5E5] p-2 text-[#4B4B4B] transition-colors hover:text-[#1F1F1F] lg:hidden"
+            aria-label="Toggle menu"
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
 
-        {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-stone-200 bg-stone-50 dark:border-brand-slate-border dark:bg-brand-slate p-6 space-y-4 animate-in slide-in-from-top-4">
-            <nav className="flex flex-col space-y-2 text-sm font-medium text-stone-700 dark:text-stone-300">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  scrollToSection('workflow');
-                }}
-                className="text-left py-2 px-1 hover:text-[#477BC4] dark:hover:text-[#83A9E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded transition-colors"
-              >
-                Workflow
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  scrollToSection('visibility');
-                }}
-                className="text-left py-2 px-1 hover:text-[#477BC4] dark:hover:text-[#83A9E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded transition-colors"
-              >
-                Visibility
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  scrollToSection('capabilities');
-                }}
-                className="text-left py-2 px-1 hover:text-[#477BC4] dark:hover:text-[#83A9E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded transition-colors"
-              >
-                Capabilities
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  scrollToSection('architecture');
-                }}
-                className="text-left py-2 px-1 hover:text-[#477BC4] dark:hover:text-[#83A9E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded transition-colors"
-              >
-                Architecture & Trust
-              </button>
+          <div className="border-t border-[#E5E5E5] bg-white p-6 lg:hidden">
+            <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
+              {NAV_LINKS.map((link) => (
+                <button
+                  key={link.id}
+                  type="button"
+                  onClick={() => scrollToSection(link.id)}
+                  className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[#4B4B4B] transition-colors hover:bg-[#1F1F1F]/5 hover:text-[#1F1F1F]"
+                >
+                  {link.label}
+                </button>
+              ))}
             </nav>
-
-            <div className="pt-4 border-t border-stone-200 dark:border-brand-slate-border flex flex-col gap-2.5">
+            <div className="mt-4 flex flex-col gap-2 border-t border-[#E5E5E5] pt-4">
               {setupRequired ? (
                 <>
-                  <Button
-                    variant="primary"
-                    size="md"
+                  <button
+                    type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
                       navigate('/setup');
                     }}
-                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1F1F1F] px-4 py-2.5 text-sm font-semibold text-white"
                   >
-                    Create Admin Account
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="md"
+                    Create admin account
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
                       navigate('/login');
                     }}
+                    className="rounded-lg border border-[#D8D9CE] px-4 py-2.5 text-sm font-medium text-[#1F1F1F]"
                   >
-                    Sign In
-                  </Button>
+                    Sign in
+                  </button>
                 </>
               ) : isAuthenticated ? (
-                <Button
-                  variant="primary"
-                  size="md"
+                <button
+                  type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     navigate('/app');
                   }}
-                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1F1F1F] px-4 py-2.5 text-sm font-semibold text-white"
                 >
-                  Go to Console
-                </Button>
+                  Open console
+                  <ArrowRight className="h-4 w-4" />
+                </button>
               ) : (
-                <div className="flex flex-col gap-2">
-                  <Button
-                    variant="outline"
-                    size="md"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      navigate('/login');
-                    }}
-                  >
-                    Sign In
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="md"
+                <>
+                  <button
+                    type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
                       navigate('/register');
                     }}
-                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1F1F1F] px-4 py-2.5 text-sm font-semibold text-white"
                   >
-                    Get Started
-                  </Button>
-                </div>
+                    Get started
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/login');
+                    }}
+                    className="rounded-lg border border-[#D8D9CE] px-4 py-2.5 text-sm font-medium text-[#1F1F1F]"
+                  >
+                    Sign in
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -367,203 +389,282 @@ export const LandingPage: React.FC = () => {
       </header>
 
       {/* =========================================================================
-          SECTION B: HERO SECTION
-          Positioning: "Deploy with confidence. Know what happens next."
+          SECTION B: HERO
+          Warm-ivory editorial hero with a light rollout-topology console.
       ========================================================================= */}
-      <section className="relative w-full pt-14 pb-16 md:pt-20 md:pb-24 border-b border-stone-200/90 dark:border-brand-slate-border bg-brand-ivory dark:bg-brand-slate-shell overflow-hidden transition-colors duration-200">
-        {/* Restrained architectural grid */}
+      <section id="top" className="relative overflow-hidden bg-[#F6F7ED]">
         <div
-          className="absolute inset-0 pointer-events-none opacity-40 dark:opacity-20 text-stone-400 dark:text-slate-700"
+          className="pointer-events-none absolute inset-0 opacity-[0.5]"
           style={{
-            backgroundImage: `linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)`,
-            backgroundSize: '48px 48px',
-            maskImage: 'radial-gradient(ellipse 75% 65% at 50% 30%, #000 60%, transparent 100%)',
-            WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 30%, #000 60%, transparent 100%)',
+            backgroundImage:
+              'linear-gradient(to right, rgba(31,31,31,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(31,31,31,0.06) 1px, transparent 1px)',
+            backgroundSize: '64px 64px',
+            maskImage: 'radial-gradient(ellipse 85% 65% at 50% 0%, #000 45%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 85% 65% at 50% 0%, #000 45%, transparent 100%)',
           }}
         />
+        <div className="pointer-events-none absolute -top-40 left-1/4 h-[460px] w-[460px] rounded-full bg-[#D9DCC8]/70 blur-[130px]" />
+        <div className="pointer-events-none absolute -top-24 right-0 h-[380px] w-[380px] rounded-full bg-[#55C6D8]/20 blur-[130px]" />
+        <div className="pointer-events-none absolute bottom-0 left-1/2 h-[260px] w-[520px] -translate-x-1/2 rounded-full bg-[#F5B544]/10 blur-[120px]" />
 
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <div className="flex flex-col items-start text-left max-w-3xl">
-            {/* Eyebrow Pill */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded text-2xs font-mono font-medium tracking-wider uppercase bg-[#EAF1FA] text-[#477BC4] border border-[#477BC4]/25 dark:bg-[#26364B] dark:text-[#83A9E8] dark:border-[#83A9E8]/35 mb-6 transition-colors">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#477BC4] dark:bg-[#83A9E8] animate-pulse" />
-              <span>Deterministic Rollout Safety Infrastructure</span>
+        <div className="relative mx-auto max-w-[1200px] px-6 pb-16 pt-20 md:pb-24 md:pt-28">
+          <div className="grid items-end gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <div className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-[#E0E1D6] bg-white/70 px-3.5 py-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-[#0E7490]" />
+                <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B6B6B]">
+                  Deterministic rollout safety
+                </span>
+                <span className="ml-1 flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#8B5CF6]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#22D3EE]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#F5B544]" />
+                </span>
+              </div>
+
+              <h1 className="max-w-3xl text-[44px] font-semibold leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-[78px]">
+                Ship changes
+                <br />
+                without{' '}
+                <span className="bg-gradient-to-r from-[#1F1F1F] via-[#5B5B5B] to-[#1F1F1F] bg-clip-text text-transparent">
+                  flying blind.
+                </span>
+              </h1>
             </div>
 
-            {/* Restrained Headline */}
-            <h1 className="font-display tracking-tight text-3xl sm:text-5xl md:text-6xl font-medium sm:font-semibold text-stone-900 dark:text-brand-ivory leading-[1.08] max-w-2xl mb-5 transition-colors">
-              Deploy with confidence.{' '}
-              <span className="text-[#477BC4] dark:text-[#83A9E8]">Know what happens next.</span>
-            </h1>
+            <div className="lg:col-span-5 lg:pb-2">
+              <p className="max-w-md text-[15px] leading-relaxed text-[#5B5B5B]">
+                RAMPART is the safety and evidence layer for feature rollouts. Validate
+                configurations, watch production telemetry, and keep a tamper-evident record
+                of every decision — without ever mutating your live flags.
+              </p>
 
-            {/* Supporting Subtitle */}
-            <p className="text-base sm:text-lg text-stone-600 dark:text-stone-300 max-w-2xl leading-relaxed font-sans font-normal mb-8 transition-colors">
-              A safety and evidence layer for feature rollouts. Validate configurations,
-              monitor production behaviour and understand every operational decision.
-            </p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handlePrimaryCta}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#1F1F1F] px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_40px_-12px_rgba(31,31,31,0.22)] transition-colors hover:bg-[#333333] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F7ED]"
+                >
+                  {primaryCtaLabel}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('workflow')}
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#D8D9CE] bg-white/60 px-5 py-3 text-sm font-medium text-[#1F1F1F] transition-colors hover:border-[#C4C6B8] hover:bg-white hover:text-[#1F1F1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+                >
+                  Explore the lifecycle
+                  <ChevronRight className="h-4 w-4 text-[#8A8A8A]" />
+                </button>
+              </div>
 
-            {/* Call to Action Row */}
-            <div className="flex flex-wrap items-center gap-4">
-              <Button
-                size="lg"
-                onClick={handlePrimaryCta}
-                rightIcon={<ArrowRight className="h-4 w-4" />}
-                className="bg-[#477BC4] hover:bg-[#356BAF] dark:bg-[#83A9E8] dark:hover:bg-[#9AB9ED] text-white dark:text-[#111318] shadow-md text-sm font-semibold"
-              >
-                {setupRequired ? 'Configure Root Administrator' : isAuthenticated ? 'Launch Operator Console' : 'Sign In to Console'}
-              </Button>
-
-              <button
-                type="button"
-                onClick={() => scrollToSection('workflow')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-stone-300 dark:border-brand-slate-border text-sm font-medium text-stone-700 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-300 dark:hover:text-white dark:hover:bg-brand-slate-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8]"
-              >
-                Explore Safety Lifecycle
-                <ChevronRight className="h-4 w-4 text-stone-400 dark:text-stone-500" />
-              </button>
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#8A8A8A]">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#047857]" />
+                  Read-only adapter
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Server className="h-3.5 w-3.5 text-[#0E7490]" />
+                  Self-hosted
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Hash className="h-3.5 w-3.5 text-[#B45309]" />
+                  SHA-256 evidence
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Product Interface Preview: Real Rollout & Decision Terminal */}
-          <div className="mt-10 sm:mt-12 max-w-5xl mx-auto rounded-xl border border-stone-200/90 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-xl dark:shadow-2xl overflow-hidden transition-colors">
-            {/* Terminal Window Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-stone-200/90 dark:border-brand-slate-border bg-stone-100/90 dark:bg-brand-slate text-xs font-mono transition-colors">
+          {/* Product console preview */}
+          <div className="relative mt-14 overflow-hidden rounded-2xl border border-[#E1E2D6] bg-white shadow-[0_40px_100px_-50px_rgba(31,31,31,0.35)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDEEE4] bg-[#FAFBF5] px-4 py-3">
               <div className="flex items-center gap-2">
-                <div className="h-3 w-3 rounded-full bg-rose-500/80" />
-                <div className="h-3 w-3 rounded-full bg-amber-500/80" />
-                <div className="h-3 w-3 rounded-full bg-emerald-500/80" />
-                <span className="ml-2 text-stone-500 dark:text-stone-400 text-2xs truncate">
-                  rampart-console // production-us-east // rollout-8f4a
+                <span className="h-2.5 w-2.5 rounded-full bg-[#FB7185]/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#F5B544]/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#34D399]/80" />
+                <span className="ml-2 font-mono text-[11px] text-[#8A8A8A]">
+                  rampart-console // production-us-east
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 text-3xs font-semibold">
-                  GATE: READY (6/6 SCENARIOS PASS)
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34D399]/30 bg-[#34D399]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#047857]">
+                  <Radio className="h-3 w-3" />
+                  LIVE
                 </span>
-                <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 text-3xs font-semibold">
-                  GUARD: CONTINUE
+                <span className="rounded-full border border-[#E5E5E5] bg-white px-2.5 py-0.5 font-mono text-[10px] text-[#6B6B6B]">
+                  rollout-8f4a
                 </span>
               </div>
             </div>
 
-            {/* Terminal Body with Live Operational State Representation */}
-            <div className="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 font-mono text-xs">
-              {/* Left Column: Rollout Target & Variant Allocation (7 cols) */}
-              <div className="lg:col-span-7 space-y-4">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-3xs uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
-                      Target Feature Flag
-                    </span>
-                    <h3 className="text-sm font-bold text-stone-900 dark:text-white mt-0.5 flex items-center gap-2">
-                      checkout_v2_express_payment
-                      <Badge variant="accent" size="sm">CANARY (25%)</Badge>
-                    </h3>
+            <div className="grid gap-4 p-4 lg:grid-cols-12 lg:p-5">
+              {/* Topology panel */}
+              <div className="lg:col-span-7">
+                <div className="flex items-center justify-between px-1 pb-3">
+                  <div className="flex items-center gap-2">
+                    <GitBranch className="h-4 w-4 text-[#0E7490]" />
+                    <span className="text-xs font-semibold text-[#1F1F1F]">Rollout topology</span>
                   </div>
-                  <span className="text-3xs text-stone-500 dark:text-stone-400">
-                    Snap: <code className="text-[#477BC4] dark:text-[#83A9E8] font-bold">snap-9a4f21b7</code>
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#8A8A8A]">
+                    read-only snapshot
                   </span>
                 </div>
 
-                {/* Variant Allocation Visual Bar */}
-                <div className="space-y-1.5 pt-1">
-                  <div className="flex justify-between text-2xs text-stone-600 dark:text-stone-300">
-                    <span>Control (Baseline): 75.0%</span>
-                    <span>Treatment (Canary): 25.0%</span>
-                  </div>
-                  <div className="h-3 w-full rounded bg-stone-200 dark:bg-brand-slate overflow-hidden flex border border-stone-300 dark:border-brand-slate-border">
-                    <div style={{ width: '75%' }} className="bg-stone-400 dark:bg-stone-600" />
-                    <div style={{ width: '25%' }} className="bg-[#477BC4] dark:bg-[#83A9E8]" />
-                  </div>
+                <div className="overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FAFBF5]">
+                  <svg
+                    viewBox="0 0 640 250"
+                    className="h-auto w-full"
+                    role="img"
+                    aria-label="Rollout topology from Flagsmith through Gate, Guard, and Chronicle"
+                  >
+                    <defs>
+                      <pattern id="rampart-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+                        <circle cx="1.4" cy="1.4" r="1.1" fill="rgba(31,31,31,0.12)" />
+                      </pattern>
+                      <linearGradient id="rampart-line-a" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#1F1F1F" />
+                        <stop offset="100%" stopColor="#22D3EE" />
+                      </linearGradient>
+                      <linearGradient id="rampart-line-b" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#8B5CF6" />
+                        <stop offset="100%" stopColor="#F5B544" />
+                      </linearGradient>
+                    </defs>
+                    <rect width="640" height="250" fill="url(#rampart-dots)" />
+                    <path
+                      d="M78 128 C 150 128, 168 66, 246 66 S 344 178, 420 178 S 512 92, 574 92"
+                      fill="none"
+                      stroke="url(#rampart-line-a)"
+                      strokeWidth="1.6"
+                      strokeOpacity="0.85"
+                    />
+                    <path
+                      d="M78 128 C 150 128, 168 186, 246 186 S 344 72, 420 72 S 512 156, 574 156"
+                      fill="none"
+                      stroke="url(#rampart-line-b)"
+                      strokeWidth="1.3"
+                      strokeDasharray="4 6"
+                      strokeOpacity="0.7"
+                    />
+
+                    <g>
+                      <circle cx="78" cy="128" r="16" fill="#1F1F1F" opacity="0.16" />
+                      <circle cx="78" cy="128" r="7" fill="#1F1F1F" />
+                      <text x="78" y="158" textAnchor="middle" fill="rgba(31,31,31,0.62)" fontSize="9" fontFamily="monospace">FLAGSMITH</text>
+                    </g>
+                    <g>
+                      <circle cx="246" cy="66" r="16" fill="#8B5CF6" opacity="0.16" />
+                      <circle cx="246" cy="66" r="7" fill="#8B5CF6" />
+                      <text x="246" y="42" textAnchor="middle" fill="rgba(31,31,31,0.62)" fontSize="9" fontFamily="monospace">GATE</text>
+                    </g>
+                    <g>
+                      <circle cx="420" cy="178" r="16" fill="#22D3EE" opacity="0.16" />
+                      <circle cx="420" cy="178" r="7" fill="#22D3EE" />
+                      <text x="420" y="208" textAnchor="middle" fill="rgba(31,31,31,0.62)" fontSize="9" fontFamily="monospace">GUARD</text>
+                    </g>
+                    <g>
+                      <circle cx="574" cy="92" r="16" fill="#F5B544" opacity="0.16" />
+                      <circle cx="574" cy="92" r="7" fill="#F5B544" />
+                      <text x="574" y="68" textAnchor="middle" fill="rgba(31,31,31,0.62)" fontSize="9" fontFamily="monospace">CHRONICLE</text>
+                    </g>
+                    <g>
+                      <circle cx="246" cy="186" r="4" fill="#67E8F9" />
+                      <circle cx="344" cy="118" r="4" fill="#A78BFA" />
+                      <circle cx="512" cy="156" r="4" fill="#6EE7B7" />
+                    </g>
+                  </svg>
                 </div>
 
-                {/* Gate Pre-Validation Failure Scenarios */}
-                <div className="p-3.5 rounded-lg bg-stone-50 dark:bg-brand-slate/80 border border-stone-200 dark:border-brand-slate-border space-y-2 text-2xs transition-colors">
-                  <div className="flex items-center justify-between text-stone-800 dark:text-stone-300 font-semibold border-b border-stone-200 dark:border-brand-slate-border pb-1.5">
-                    <span className="flex items-center gap-1.5">
-                      <ShieldCheck className="h-3.5 w-3.5 text-[#477BC4] dark:text-[#83A9E8]" />
-                      Gate Pre-Rollout Failure Scenarios
+                <div className="mt-3 rounded-xl border border-[#E5E5E5] bg-[#FAFBF5] p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#8A8A8A]">
+                        Target feature flag
+                      </span>
+                      <div className="mt-0.5 flex items-center gap-2 font-mono text-xs font-semibold text-[#1F1F1F]">
+                        checkout_v2_express_payment
+                        <span className="rounded border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 px-1.5 py-0.5 text-[9px] font-semibold text-[#6D28D9]">
+                          CANARY 25%
+                        </span>
+                      </div>
+                    </div>
+                    <span className="font-mono text-[10px] text-[#8A8A8A]">
+                      snap-9a4f21b7
                     </span>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">ALL 6 PASS</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-stone-600 dark:text-stone-400">
-                    <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                      <span>Normal Conditions: HEALTHY</span>
+                  <div className="mt-3">
+                    <div className="flex justify-between font-mono text-[10px] text-[#5B5B5B]">
+                      <span>Control 75.0%</span>
+                      <span>Treatment 25.0%</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                      <span>Error Spike: AT_RISK Catch</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                      <span>Latency Spike: CRITICAL Catch</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                      <span>Low Traffic: Evidence Check</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                      <span>Stale Metrics: Lag Detected</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                      <span>Missing Telemetry: Gap Caught</span>
+                    <div className="mt-1.5 flex h-2.5 w-full overflow-hidden rounded-full border border-[#E5E5E5] bg-[#ECEDE4]">
+                      <div className="h-full bg-[#C9CBBF]" style={{ width: '75%' }} />
+                      <div className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#22D3EE]" style={{ width: '25%' }} />
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Right Column: Live Guard Telemetry & Prescriptive Action (5 cols) */}
-              <div className="lg:col-span-5 p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border flex flex-col justify-between transition-colors">
-                <div>
-                  <div className="flex items-center justify-between text-2xs mb-2">
-                    <span className="text-stone-500 dark:text-stone-400 font-semibold uppercase tracking-wider">
-                      Guard Telemetry Window
+              {/* Decision panels */}
+              <div className="space-y-3 lg:col-span-5">
+                <div className="rounded-xl border border-[#8B5CF6]/25 bg-[#8B5CF6]/[0.07] p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#6D28D9]">
+                      <ShieldCheck className="h-4 w-4" />
+                      Gate · pre-rollout
                     </span>
-                    <span className="text-stone-500 font-normal">5m sliding window</span>
+                    <span className="font-mono text-[10px] font-bold text-[#6D28D9]">6/6 PASS</span>
                   </div>
-
-                  {/* Telemetry Metric Comparison */}
-                  <div className="space-y-2 text-2xs mb-4">
-                    <div className="flex justify-between items-center p-2 rounded bg-white dark:bg-brand-slate-shell/80 border border-stone-200 dark:border-brand-slate-border">
-                      <span className="text-stone-600 dark:text-stone-300">P95 Latency</span>
-                      <span className="text-stone-900 dark:text-white font-bold">142ms <span className="text-stone-400 dark:text-stone-500 font-normal">(Threshold: 200ms)</span></span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 rounded bg-white dark:bg-brand-slate-shell/80 border border-stone-200 dark:border-brand-slate-border">
-                      <span className="text-stone-600 dark:text-stone-300">Error Rate</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">0.012% <span className="text-stone-400 dark:text-stone-500 font-normal">(Threshold: 0.050%)</span></span>
-                    </div>
-                  </div>
-
-                  {/* Prescriptive Recommendation Card */}
-                  <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-2xs space-y-1 transition-colors">
-                    <div className="font-bold flex items-center justify-between">
-                      <span className="flex items-center gap-1 text-emerald-800 dark:text-emerald-300">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                        RECOMMENDATION: CONTINUE
-                      </span>
-                      <span className="text-3xs text-emerald-700 dark:text-emerald-300 font-mono font-semibold">EVIDENCE: SUFFICIENT</span>
-                    </div>
-                    <p className="text-stone-600 dark:text-stone-300 text-3xs font-sans leading-tight">
-                      Metrics stable across 2 consecutive 5-minute sampling windows. Ready for operator promotion.
-                    </p>
+                  <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[10px] text-[#5B5B5B]">
+                    <span className="inline-flex items-center gap-1"><Check className="h-3 w-3 text-[#047857]" />Normal: healthy</span>
+                    <span className="inline-flex items-center gap-1"><Check className="h-3 w-3 text-[#047857]" />Errors: caught</span>
+                    <span className="inline-flex items-center gap-1"><Check className="h-3 w-3 text-[#047857]" />Latency: caught</span>
+                    <span className="inline-flex items-center gap-1"><Check className="h-3 w-3 text-[#047857]" />Traffic: checked</span>
                   </div>
                 </div>
 
-                {/* Chronicle SHA-256 Stamp */}
-                <div className="mt-3 pt-2 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-3xs text-stone-500 font-mono">
-                  <span>Hash Chain Verified (SHA-256)</span>
-                  <span className="text-[#477BC4] dark:text-[#83A9E8] font-semibold">8f4a10c...3d9e</span>
+                <div className="rounded-xl border border-[#22D3EE]/25 bg-[#22D3EE]/[0.06] p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#0E7490]">
+                      <Activity className="h-4 w-4" />
+                      Guard · live window
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-[#0E7490]">CONTINUE</span>
+                  </div>
+                  <div className="mt-2.5 space-y-1.5 font-mono text-[10px]">
+                    <div className="flex justify-between text-[#5B5B5B]">
+                      <span>P95 latency</span>
+                      <span className="font-semibold text-[#1F1F1F]">142ms / 200ms</span>
+                    </div>
+                    <div className="flex justify-between text-[#5B5B5B]">
+                      <span>Error rate</span>
+                      <span className="font-semibold text-[#047857]">0.012% / 0.050%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1F1F1F]/10">
+                      <div className="h-full w-[71%] bg-gradient-to-r from-[#22D3EE] to-[#34D399]" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[#F5B544]/25 bg-[#F5B544]/[0.06] p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#A16207]">
+                      <Hash className="h-4 w-4" />
+                      Chronicle · evidence
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-[#B45309]">VERIFIED</span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-[#5B5B5B]">
+                    <span>SHA-256 chain</span>
+                    <span className="text-[#B45309]">8f4a10c…3d9e</span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Interface Banner Caption */}
-            <div className="px-4 py-2 border-t border-stone-200/90 dark:border-brand-slate-border bg-stone-100/70 dark:bg-brand-slate-shell/60 text-center text-3xs font-mono text-stone-500 dark:text-stone-400">
-              <span className="px-2 py-0.5 rounded bg-stone-200/80 dark:bg-brand-slate-border/50 text-stone-700 dark:text-stone-300">
-                ILLUSTRATIVE PRODUCT PREVIEW • DEMONSTRATION DATA
+            <div className="border-t border-[#EDEEE4] bg-[#FAFBF5] px-4 py-2 text-center">
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A8A8A]">
+                Illustrative product preview · demonstration data
               </span>
             </div>
           </div>
@@ -571,383 +672,375 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          SECTION C: METRICS & INTEGRATION STRIP
-          Alternating contrast section
+          SECTION C: TRUST & STATS
+          White band with integration wordmarks and oversized editorial metrics.
       ========================================================================= */}
-      <section className="w-full py-16 bg-white dark:bg-brand-slate/60 text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8]">
-              Pre-Rollout & Operational Telemetry
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
-              Rigorous safety checks built into the engine.
+      <section className="bg-white text-[#1F1F1F]">
+        <div className="mx-auto max-w-[1200px] px-6 py-16 md:py-20">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8A8A8A]">
+              Running in production today
+            </p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] sm:text-[40px] sm:leading-[1.08]">
+              One safety layer across your entire rollout stack.
             </h2>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#5B5B5B]">
+              Built to sit beside the tools you already trust — not replace them.
+            </p>
           </div>
 
-          {/* Big Editorial Metric Numbers */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center pb-12 border-b border-stone-200 dark:border-brand-slate-border">
-            <div>
-              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
-                6
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-x-10 gap-y-5 border-y border-[#E5E5E5] py-6">
+            {[
+              { icon: Cpu, label: 'Flagsmith', color: 'text-[#1F1F1F]' },
+              { icon: Activity, label: 'Prometheus', color: 'text-[#E6522C]' },
+              { icon: Database, label: 'PostgreSQL', color: 'text-[#336791]' },
+              { icon: Server, label: 'FastAPI', color: 'text-[#059669]' },
+              { icon: Layers, label: 'React 18', color: 'text-[#0891B2]' },
+            ].map((item) => (
+              <div key={item.label} className="inline-flex items-center gap-2 text-[#4B4B4B]">
+                <item.icon className={`h-4 w-4 ${item.color}`} />
+                <span className="text-sm font-semibold tracking-tight">{item.label}</span>
               </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8] mt-1 font-mono">
-                Pre-Rollout Scenarios
-              </div>
-              <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
-                Deterministic failure simulations evaluated through Guard before an operator proceeds.
-              </p>
-            </div>
-
-            <div>
-              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
-                100%
-              </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8] mt-1 font-mono">
-                Read-Only Adapter
-              </div>
-              <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
-                Zero remote flag mutations. RAMPART never alters live Flagsmith state.
-              </p>
-            </div>
-
-            <div>
-              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
-                SHA-256
-              </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8] mt-1 font-mono">
-                Hash Chaining
-              </div>
-              <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
-                Every snapshot, Gate assessment, and Guard recommendation is cryptographically chained.
-              </p>
-            </div>
-
-            <div>
-              <div className="text-4xl sm:text-5xl font-extrabold text-stone-900 dark:text-white font-sans tracking-tight">
-                0ms
-              </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8] mt-1 font-mono">
-                User Path Overhead
-              </div>
-              <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
-                Out-of-band evaluation prevents any latency penalty on end-user traffic.
-              </p>
-            </div>
+            ))}
           </div>
 
-          {/* Integration Ecosystem Badges */}
-          <div className="pt-10 flex flex-wrap items-center justify-center gap-8 text-stone-500 font-mono text-xs">
-            <span className="text-stone-500 dark:text-stone-400 font-semibold uppercase tracking-wider text-2xs">
-              Directly Integrates With:
-            </span>
-            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold">
-              <Cpu className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8]" />
-              <span>Flagsmith Management API</span>
-            </div>
-            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold">
-              <Activity className="h-4 w-4 text-brand-blue dark:text-blue-400" />
-              <span>Prometheus Observability</span>
-            </div>
-            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold">
-              <Database className="h-4 w-4 text-stone-700 dark:text-stone-400" />
-              <span>PostgreSQL ACID Store</span>
-            </div>
-            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold">
-              <Server className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-              <span>FastAPI ASGI Core</span>
-            </div>
+          <div className="mt-12 grid grid-cols-1 divide-y divide-[#E5E5E5] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+            {[
+              { value: '6', label: 'Pre-rollout scenarios', body: 'Deterministic failure simulations evaluated before an operator advances traffic.', color: 'text-[#8B5CF6]' },
+              { value: '100%', label: 'Read-only adapter', body: 'Zero remote flag mutations. RAMPART never changes live Flagsmith state.', color: 'text-[#1F1F1F]' },
+              { value: 'SHA-256', label: 'Hash-chained evidence', body: 'Every snapshot, assessment, and recommendation is cryptographically linked.', color: 'text-[#D99A1F]' },
+              { value: '0ms', label: 'User-path overhead', body: 'Out-of-band evaluation means no latency penalty on end-user traffic.', color: 'text-[#0E9F6E]' },
+            ].map((stat) => (
+              <div key={stat.label} className="px-0 py-6 sm:px-6 lg:py-0">
+                <div className={`text-[42px] font-semibold leading-none tracking-[-0.04em] ${stat.color}`}>
+                  {stat.value}
+                </div>
+                <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#4B4B4B]">
+                  {stat.label}
+                </div>
+                <p className="mt-2 max-w-[220px] text-xs leading-relaxed text-[#8A8A8A]">
+                  {stat.body}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* =========================================================================
           SECTION D: ARCHITECTURAL PILLARS
-          "Composable. Predictable. Trustworthy."
       ========================================================================= */}
-      <section className="w-full py-20 bg-stone-100/70 dark:bg-brand-slate text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-3xl mb-14">
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white font-sans">
+      <section className="border-t border-[#E5E5E5] bg-[#F6F7ED]">
+        <div className="mx-auto max-w-[1200px] px-6 py-20 md:py-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-3xl font-semibold tracking-[-0.035em] sm:text-5xl">
               Composable. Predictable. Trustworthy.
             </h2>
-            <p className="mt-4 text-stone-600 dark:text-stone-300 text-base leading-relaxed font-light">
-              Designed as independent, testable Unix-philosophy components that combine into an autonomous rollout control loop.
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#5B5B5B]">
+              Independent, testable engines that combine into a single autonomous rollout
+              control loop.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Pillar 1: Gate */}
-            <div className="p-7 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card hover:border-[#477BC4]/50 dark:hover:border-[#83A9E8]/50 shadow-xs transition-colors flex flex-col justify-between">
-              <div>
-                <div className="h-10 w-10 rounded-lg bg-[#EAF1FA] dark:bg-[#26364B] border border-[#477BC4]/20 dark:border-[#83A9E8]/35 text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center mb-5">
-                  <Scale className="h-5 w-5" />
+          <div className="mt-14 grid gap-5 md:grid-cols-3">
+            {[
+              {
+                icon: ShieldCheck,
+                index: '01',
+                title: 'Gate',
+                subtitle: 'Pre-rollout simulation',
+                body: 'Tests a proposed rollout against six deterministic failure conditions — error spikes, latency regressions, traffic dips, stale metrics, missing telemetry, and a nominal baseline.',
+                footer: 'READY / WARNING / BLOCKED',
+                accent: 'text-[#A78BFA]',
+                tile: 'bg-[#8B5CF6]/10 border-[#8B5CF6]/25 text-[#A78BFA]',
+                line: 'bg-[#8B5CF6]',
+              },
+              {
+                icon: Activity,
+                index: '02',
+                title: 'Guard',
+                subtitle: 'Live telemetry risk',
+                body: 'Evaluates Prometheus PromQL with hysteresis, cooldown dwell times, and consecutive-window requirements so transient spikes never trigger a premature rollback.',
+                footer: 'CONTINUE / INVESTIGATE / PAUSE / ROLLBACK',
+                accent: 'text-[#67E8F9]',
+                tile: 'bg-[#22D3EE]/10 border-[#22D3EE]/25 text-[#67E8F9]',
+                line: 'bg-[#22D3EE]',
+              },
+              {
+                icon: Hash,
+                index: '03',
+                title: 'Chronicle',
+                subtitle: 'Tamper-evident history',
+                body: 'An append-only event ledger. Every snapshot, assessment, and recommendation is sequenced and linked with SHA-256 hashes for post-incident verification.',
+                footer: 'SHA-256 CHAINED',
+                accent: 'text-[#FCD34D]',
+                tile: 'bg-[#F5B544]/10 border-[#F5B544]/25 text-[#FCD34D]',
+                line: 'bg-[#F5B544]',
+              },
+            ].map((pillar) => (
+              <div
+                key={pillar.title}
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white p-7 transition-colors hover:border-[#D5D6C9] hover:bg-white"
+              >
+                <span className="absolute right-6 top-6 font-mono text-xs text-[#1F1F1F]/20">
+                  {pillar.index}
+                </span>
+                <div>
+                  <div className={`mb-5 inline-flex h-11 w-11 items-center justify-center rounded-xl border ${pillar.tile}`}>
+                    <pillar.icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-xl font-semibold tracking-tight text-[#1F1F1F]">
+                    {pillar.title}
+                    <span className="ml-2 text-sm font-normal text-[#8A8A8A]">
+                      {pillar.subtitle}
+                    </span>
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-[#5B5B5B]">
+                    {pillar.body}
+                  </p>
                 </div>
-                <h3 className="text-xl font-bold text-stone-900 dark:text-white mb-2 font-sans">
-                  Gate: Pre-Rollout Simulation
-                </h3>
-                <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-light">
-                  A deterministic scenario evaluation engine. Tests proposed rollout configurations against 6 simulated failure conditions
-                  (error spikes, latency regressions, traffic dips, stale metrics, missing telemetry, and nominal baseline) to assess
-                  operator readiness before release.
-                </p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-2xs font-mono text-[#477BC4] dark:text-[#83A9E8]">
-                <span>Readiness Assessment</span>
-                <span className="font-bold">READY / WARNING / BLOCKED</span>
-              </div>
-            </div>
-
-            {/* Pillar 2: Guard */}
-            <div className="p-7 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card hover:border-brand-blue/50 shadow-xs transition-colors flex flex-col justify-between">
-              <div>
-                <div className="h-10 w-10 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-brand-blue/30 text-brand-blue dark:text-blue-400 flex items-center justify-center mb-5">
-                  <Activity className="h-5 w-5" />
+                <div className="mt-7 flex items-center justify-between border-t border-[#EDEEE4] pt-4">
+                  <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8A8A8A]">
+                    <span className={`h-1.5 w-1.5 rounded-full ${pillar.line}`} />
+                    Engine output
+                  </span>
+                  <span className={`font-mono text-[10px] font-semibold ${pillar.accent}`}>
+                    {pillar.footer}
+                  </span>
                 </div>
-                <h3 className="text-xl font-bold text-stone-900 dark:text-white mb-2 font-sans">
-                  Guard: Telemetry Risk
-                </h3>
-                <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-light">
-                  Continuous operational telemetry monitoring. Evaluates live Prometheus PromQL metrics with
-                  hysteresis dampening, cooldown timers, and consecutive-window requirements to eliminate alert
-                  oscillation and premature rollbacks.
-                </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-2xs font-mono text-brand-blue dark:text-blue-300">
-                <span>Operator Guidance</span>
-                <span className="font-bold">CONTINUE / INVESTIGATE / PAUSE / ROLLBACK</span>
-              </div>
-            </div>
-
-            {/* Pillar 3: Chronicle */}
-            <div className="p-7 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card hover:border-stone-400 dark:hover:border-stone-500/50 shadow-xs transition-colors flex flex-col justify-between">
-              <div>
-                <div className="h-10 w-10 rounded-lg bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 flex items-center justify-center mb-5">
-                  <Hash className="h-5 w-5" />
-                </div>
-                <h3 className="text-xl font-bold text-stone-900 dark:text-white mb-2 font-sans">
-                  Chronicle: Tamper-Evident History
-                </h3>
-                <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed font-light">
-                  An append-only event ledger. Every configuration snapshot, Gate assessment, and Guard recommendation is recorded in
-                  sequence and linked via SHA-256 hash chaining, enabling post-incident verification of historical operational state.
-                </p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-stone-200 dark:border-brand-slate-border flex items-center justify-between text-2xs font-mono text-stone-700 dark:text-stone-300">
-                <span>Tamper-Evident Chain</span>
-                <span className="font-bold">SHA-256 CHAINED</span>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* =========================================================================
-          SECTION E: PRODUCT IN ACTION (Workflow)
-          Horizontal connected workflow: Gate -> Guard -> Chronicle
+          SECTION E: PRODUCT IN ACTION
+          White section with a colourful pipeline and interactive stage tabs.
       ========================================================================= */}
-      <section id="workflow" className="w-full py-20 bg-white dark:bg-brand-slate-shell text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-3xl mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8]">
-              Product in Action
+      <section id="workflow" className="scroll-mt-20 bg-white text-[#1F1F1F]">
+        <div className="mx-auto max-w-[1200px] px-6 py-20 md:py-24">
+          <div className="max-w-3xl">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#1F1F1F]">
+              Product in action
             </span>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
-              How RAMPART secures your rollout lifecycle.
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.035em] sm:text-[46px] sm:leading-[1.06]">
+              Unstructured rollout data.
+              <br />
+              Production-ready safety decisions.
             </h2>
-            <p className="mt-3 text-stone-600 dark:text-stone-400 text-base leading-relaxed">
-              A connected workflow spanning pre-flight failure simulation, real-time telemetry observation with hysteresis,
-              and tamper-evident evidence recording.
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#5B5B5B]">
+              RAMPART turns raw flag configuration and live metrics into an explicit,
+              evidence-backed recommendation — then records why.
             </p>
           </div>
 
-          {/* Interactive Step Selector with ARIA Tabs */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8" role="tablist" aria-label="Product Workflow Stages">
-            {[
-              {
-                step: '01',
-                title: 'Gate Pre-Validation',
-                tag: 'PRE-TRAFFIC',
-                desc: 'Simulate 6 failure scenarios before adjusting traffic in Flagsmith.',
-              },
-              {
-                step: '02',
-                title: 'Guard Live Telemetry',
-                tag: 'DURING CANARY',
-                desc: 'Evaluate live Prometheus metrics with stateful cooldown timers.',
-              },
-              {
-                step: '03',
-                title: 'Chronicle Evidence History',
-                tag: 'AFTER DECISION',
-                desc: 'Record snapshot, metrics, and decisions in a SHA-256 hash chain.',
-              },
-            ].map((item, idx) => (
-              <button
-                key={item.step}
-                type="button"
-                role="tab"
-                id={`workflow-tab-${idx}`}
-                aria-selected={activeWorkflowStep === idx}
-                aria-controls={`workflow-panel-${idx}`}
-                tabIndex={activeWorkflowStep === idx ? 0 : -1}
-                onClick={() => setActiveWorkflowStep(idx)}
-                onKeyDown={(e) => handleWorkflowKeyDown(e, idx)}
-                className={`p-5 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] ${
-                  activeWorkflowStep === idx
-                    ? 'bg-[#EAF1FA]/60 dark:bg-[#26364B] border-[#477BC4] dark:border-[#83A9E8] shadow-sm ring-1 ring-[#477BC4] dark:ring-[#83A9E8]'
-                    : 'bg-stone-50/80 dark:bg-brand-slate/40 border-stone-200/90 dark:border-brand-slate-border hover:bg-stone-100/70 dark:hover:bg-brand-slate-card/60 text-stone-600 dark:text-stone-400'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono font-bold text-[#477BC4] dark:text-[#83A9E8]">
-                    STEP {item.step}
-                  </span>
-                  <span className="text-3xs font-mono px-2 py-0.5 rounded bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-semibold">
-                    {item.tag}
-                  </span>
-                </div>
-                <h4 className="text-sm font-bold text-stone-900 dark:text-white font-sans">{item.title}</h4>
-                <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">{item.desc}</p>
-              </button>
-            ))}
+          {/* Pipeline */}
+          <div className="mt-12 rounded-2xl border border-[#E5E5E5] bg-[#FAFBF5] p-5">
+            <div className="mb-4 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A8A8A]">
+              <GitBranch className="h-3.5 w-3.5 text-[#1F1F1F]" />
+              Evidence pipeline
+            </div>
+            <div className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center">
+              {PIPELINE.map((node, index) => (
+                <React.Fragment key={node.label}>
+                  <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-[#E5E5E5] bg-white px-4 py-3">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${node.dot}`} />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[#1F1F1F]">{node.label}</div>
+                      <div className="truncate text-[11px] text-[#8A8A8A]">{node.sub}</div>
+                    </div>
+                  </div>
+                  {index < PIPELINE.length - 1 && (
+                    <ArrowRight className="mx-auto h-4 w-4 shrink-0 rotate-90 text-[#C9CBBF] lg:rotate-0" />
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
           </div>
 
-          {/* Active Step Deep-Dive Showcase Box with ARIA Tabpanel */}
+          {/* Stage selector */}
+          <div className="mt-8 grid gap-3 md:grid-cols-3" role="tablist" aria-label="Product workflow stages">
+            {WORKFLOW_STEPS.map((item, idx) => {
+              const isActive = activeWorkflowStep === idx;
+              return (
+                <button
+                  key={item.step}
+                  type="button"
+                  role="tab"
+                  id={`workflow-tab-${idx}`}
+                  aria-selected={isActive}
+                  aria-controls={`workflow-panel-${idx}`}
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => setActiveWorkflowStep(idx)}
+                  onKeyDown={(e) => handleWorkflowKeyDown(e, idx)}
+                  className={`rounded-xl border p-5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] ${
+                    isActive
+                      ? item.active
+                      : 'border-[#E5E5E5] bg-[#FAFBF5] hover:border-[#D5D6C9] hover:bg-white'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className={`font-mono text-[11px] font-semibold ${item.accent}`}>
+                      STEP {item.step}
+                    </span>
+                    <span className="rounded border border-[#E5E5E5] bg-white px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#8A8A8A]">
+                      {item.tag}
+                    </span>
+                  </div>
+                  <h3 className="mt-2 text-sm font-semibold text-[#1F1F1F]">{item.title}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#8A8A8A]">{item.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active stage panel */}
           <div
-            className="rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/50 dark:bg-brand-slate-card/80 p-6 sm:p-8 shadow-xs dark:shadow-xl overflow-hidden transition-colors"
+            className="mt-4 overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FAFBF5]"
             role="tabpanel"
             id={`workflow-panel-${activeWorkflowStep}`}
             aria-labelledby={`workflow-tab-${activeWorkflowStep}`}
           >
             {activeWorkflowStep === 0 && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-6 space-y-4">
-                  <Badge variant="accent">STAGE 1: GATE PRE-ROLLOUT VALIDATION</Badge>
-                  <h3 className="text-2xl font-bold text-stone-900 dark:text-white font-sans">
+              <div className="grid items-center gap-8 p-6 sm:p-8 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <span className="inline-flex rounded-full border border-[#8B5CF6]/25 bg-[#8B5CF6]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#7C3AED]">
+                    Stage 1 · Gate
+                  </span>
+                  <h3 className="mt-3 text-2xl font-semibold tracking-tight text-[#1F1F1F]">
                     Evaluate failure scenarios before advancing a rollout.
                   </h3>
-                  <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
-                    Gate inspects proposed rollout configurations (validating variant percentages and Prometheus label safety) and
-                    runs 6 deterministic failure simulations through the Guard engine. It produces an evidence-backed assessment
-                    (READY, WARNING, or BLOCKED) so operators can verify that alert thresholds and recovery logic behave as expected
-                    before manual traffic changes are published in Flagsmith.
+                  <p className="mt-3 text-sm leading-relaxed text-[#5B5B5B]">
+                    Gate inspects proposed rollout configurations — validating variant
+                    percentages and Prometheus label safety — then runs six deterministic
+                    failure simulations through the Guard engine. It produces an
+                    evidence-backed READY, WARNING, or BLOCKED assessment before manual
+                    traffic changes are published in Flagsmith.
                   </p>
-                  <ul className="space-y-2 text-xs text-stone-700 dark:text-stone-300 font-mono">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
-                      Static configuration checks (non-negative weights, distinct variants)
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
-                      6 simulated failure conditions tested through real Guard logic
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
-                      Readiness assessment informs operator decisions without mutating Flagsmith
-                    </li>
+                  <ul className="mt-5 space-y-2.5">
+                    {[
+                      'Static configuration checks (non-negative weights, distinct variants)',
+                      'Six simulated failure conditions tested through real Guard logic',
+                      'Readiness assessment informs operators without mutating Flagsmith',
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2.5 text-xs text-[#4B4B4B]">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#7C3AED]" />
+                        {item}
+                      </li>
+                    ))}
                   </ul>
                 </div>
-                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 dark:bg-brand-slate-shell text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 dark:border-brand-slate-border overflow-hidden">
-                  <div className="text-stone-400">// Gate Pre-Rollout Scenario Output</div>
-                  <div className="text-emerald-400 font-bold">&gt; EVALUATING SNAPSHOT: snap-7c3a09</div>
-                  <div className="text-stone-300">✓ Scenario 1 (Normal Rollout): HEALTHY baseline confirmed [PASSED]</div>
-                  <div className="text-stone-300">✓ Scenario 2 (Error Degradation): Correctly triggers AT_RISK [PASSED]</div>
-                  <div className="text-stone-300">✓ Scenario 3 (Latency Degradation): Correctly triggers CRITICAL [PASSED]</div>
-                  <div className="text-stone-300">✓ Scenario 4 (Insufficient Traffic): Catches INSUFFICIENT_EVIDENCE [PASSED]</div>
-                  <div className="text-stone-300">✓ Scenario 5 (Stale Metrics): Telemetry lag detected [PASSED]</div>
-                  <div className="text-stone-300">✓ Scenario 6 (Missing Monitoring): Telemetry omission caught [PASSED]</div>
-                  <div className="mt-2 pt-2 border-t border-stone-800 dark:border-brand-slate-border text-emerald-300 font-bold">
-                    GATE ASSESSMENT: READY (Pre-rollout scenarios validated)
-                  </div>
+                <div className="lg:col-span-6">
+                  <TerminalPanel accent="#8B5CF6" label="gate-pre-rollout.log">
+                    <div className="text-[#8A8A8A]">// Gate pre-rollout scenario output</div>
+                    <div className="font-semibold text-[#6D28D9]">&gt; EVALUATING SNAPSHOT: snap-7c3a09</div>
+                    <div>✓ Scenario 1 (Normal Rollout): HEALTHY baseline confirmed [PASSED]</div>
+                    <div>✓ Scenario 2 (Error Degradation): Correctly triggers AT_RISK [PASSED]</div>
+                    <div>✓ Scenario 3 (Latency Degradation): Correctly triggers CRITICAL [PASSED]</div>
+                    <div>✓ Scenario 4 (Insufficient Traffic): Catches INSUFFICIENT_EVIDENCE [PASSED]</div>
+                    <div>✓ Scenario 5 (Stale Metrics): Telemetry lag detected [PASSED]</div>
+                    <div>✓ Scenario 6 (Missing Monitoring): Telemetry omission caught [PASSED]</div>
+                    <div className="mt-2 border-t border-[#E5E5E5] pt-2 font-semibold text-[#047857]">
+                      GATE ASSESSMENT: READY (pre-rollout scenarios validated)
+                    </div>
+                  </TerminalPanel>
                 </div>
               </div>
             )}
 
             {activeWorkflowStep === 1 && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-6 space-y-4">
-                  <Badge variant="blue">STAGE 2: GUARD MONITORING</Badge>
-                  <h3 className="text-2xl font-bold text-stone-900 dark:text-white font-sans">
+              <div className="grid items-center gap-8 p-6 sm:p-8 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <span className="inline-flex rounded-full border border-[#22D3EE]/25 bg-[#22D3EE]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0E7490]">
+                    Stage 2 · Guard
+                  </span>
+                  <h3 className="mt-3 text-2xl font-semibold tracking-tight text-[#1F1F1F]">
                     Continuous telemetry evaluation with hysteresis dampening.
                   </h3>
-                  <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
-                    Once a canary is active, Guard queries Prometheus for actual system response across a configurable sliding window.
-                    Unlike simple alert rules that flap on transient spikes, Guard enforces minimum cooldown dwell times and requires
-                    consecutive clean windows before recommending rollout continuation.
+                  <p className="mt-3 text-sm leading-relaxed text-[#5B5B5B]">
+                    Once a canary is active, Guard queries Prometheus for actual system
+                    response across a configurable sliding window. Unlike simple alert rules
+                    that flap on transient spikes, Guard enforces minimum cooldown dwell times
+                    and requires consecutive clean windows before recommending continuation.
                   </p>
-                  <ul className="space-y-2 text-xs text-stone-700 dark:text-stone-300 font-mono">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-blue dark:text-blue-400 shrink-0" />
-                      PromQL latency percentiles (P50, P90, P95) and error rate tracking
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-blue dark:text-blue-400 shrink-0" />
-                      Dual-threshold gating: warning investigation vs critical rollback advice
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-brand-blue dark:text-blue-400 shrink-0" />
-                      Stateful cooldown timers prevent premature rollout step progression
-                    </li>
+                  <ul className="mt-5 space-y-2.5">
+                    {[
+                      'PromQL latency percentiles (P50, P90, P95) and error-rate tracking',
+                      'Dual-threshold gating: warning investigation vs critical rollback advice',
+                      'Stateful cooldown timers prevent premature rollout progression',
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2.5 text-xs text-[#4B4B4B]">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0891B2]" />
+                        {item}
+                      </li>
+                    ))}
                   </ul>
                 </div>
-                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 dark:bg-brand-slate-shell text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 dark:border-brand-slate-border overflow-hidden">
-                  <div className="text-stone-400">// Guard Observation Window (5 Minutes)</div>
-                  <div className="text-blue-400 font-bold">&gt; OBSERVATION: CANARY ALLOCATION 25%</div>
-                  <div className="text-stone-300">Target Metric: http_requests_duration_seconds:p95</div>
-                  <div className="text-stone-300">Observed: 142ms | Configured Threshold: 200ms (Nominal)</div>
-                  <div className="text-stone-300">Observed Error Rate: 0.012% | Threshold: 0.050%</div>
-                  <div className="text-stone-300">Cooldown Dwell: 00:04:45 / 00:05:00 (Elapsed)</div>
-                  <div className="text-stone-300">Consecutive Clean Windows: 2 / 2 required</div>
-                  <div className="mt-2 pt-2 border-t border-stone-800 dark:border-brand-slate-border text-emerald-300 font-bold">
-                    RECOMMENDATION: CONTINUE (Safe for operator to advance)
-                  </div>
+                <div className="lg:col-span-6">
+                  <TerminalPanel accent="#22D3EE" label="guard-window.log">
+                    <div className="text-[#8A8A8A]">// Guard observation window (5 minutes)</div>
+                    <div className="font-semibold text-[#0E7490]">&gt; OBSERVATION: CANARY ALLOCATION 25%</div>
+                    <div>Target Metric: http_requests_duration_seconds:p95</div>
+                    <div>Observed: 142ms | Configured Threshold: 200ms (Nominal)</div>
+                    <div>Observed Error Rate: 0.012% | Threshold: 0.050%</div>
+                    <div>Cooldown Dwell: 00:04:45 / 00:05:00 (Elapsed)</div>
+                    <div>Consecutive Clean Windows: 2 / 2 required</div>
+                    <div className="mt-2 border-t border-[#E5E5E5] pt-2 font-semibold text-[#047857]">
+                      RECOMMENDATION: CONTINUE (safe for operator to advance)
+                    </div>
+                  </TerminalPanel>
                 </div>
               </div>
             )}
 
             {activeWorkflowStep === 2 && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-6 space-y-4">
-                  <Badge variant="accent">STAGE 3: CHRONICLE EVIDENCE RECORDING</Badge>
-                  <h3 className="text-2xl font-bold text-stone-900 dark:text-white font-sans">
+              <div className="grid items-center gap-8 p-6 sm:p-8 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <span className="inline-flex rounded-full border border-[#F5B544]/30 bg-[#F5B544]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#A16207]">
+                    Stage 3 · Chronicle
+                  </span>
+                  <h3 className="mt-3 text-2xl font-semibold tracking-tight text-[#1F1F1F]">
                     Preserve tamper-evident context behind every operational event.
                   </h3>
-                  <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
-                    Chronicle packages configuration snapshots, Gate simulation outcomes, telemetry observation summaries, and operator
-                    decisions into an append-only PostgreSQL table linked via SHA-256 hash chaining. If an incident is reviewed later,
-                    the sequential hash chain allows verification that historical records were not altered retroactively.
+                  <p className="mt-3 text-sm leading-relaxed text-[#5B5B5B]">
+                    Chronicle packages configuration snapshots, Gate simulation outcomes,
+                    telemetry summaries, and operator decisions into an append-only
+                    PostgreSQL table linked via SHA-256 hash chaining. Historical records can
+                    be verified as untampered during post-incident review.
                   </p>
-                  <ul className="space-y-2 text-xs text-stone-700 dark:text-stone-300 font-mono">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
-                      SHA-256 hash chaining: envelope and payload cryptographically linked
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
-                      Append-only event history stored directly in PostgreSQL
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#55A985] shrink-0" />
-                      Provides verifiable evidence during post-incident investigations
-                    </li>
+                  <ul className="mt-5 space-y-2.5">
+                    {[
+                      'SHA-256 hash chaining links envelope and payload cryptographically',
+                      'Append-only event history stored directly in PostgreSQL',
+                      'Verifiable evidence for post-incident investigations',
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2.5 text-xs text-[#4B4B4B]">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D99A1F]" />
+                        {item}
+                      </li>
+                    ))}
                   </ul>
                 </div>
-                <div className="lg:col-span-6 p-5 rounded-lg bg-stone-900 dark:bg-brand-slate-shell text-stone-200 font-mono text-2xs space-y-2 border border-stone-800 dark:border-brand-slate-border overflow-hidden">
-                  <div className="text-stone-400">// Chronicle Event Envelope (SHA-256 Chained)</div>
-                  <div className="text-[#83A9E8] font-bold">&gt; EVENT ID: evt-018f4a10c9d7</div>
-                  <div className="text-stone-300">event_type: ROLLOUT_CANARY_PROMOTED</div>
-                  <div className="text-stone-300 break-all">
-                    <span className="text-stone-500">prev_hash:  </span>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-                  </div>
-                  <div className="text-stone-300 break-all">
-                    <span className="text-stone-500">event_hash: </span>8f4a10c9d7a2283bf3589b21a814de3910c2830a84b01e9124a9193d9e80211a
-                  </div>
-                  <div className="text-stone-300">evidence_kind: EVIDENCE_GUARD_TELEMETRY</div>
-                  <div className="text-stone-300">chain_verified: true (Sequential hash linkage valid)</div>
-                  <div className="mt-2 pt-2 border-t border-stone-800 dark:border-brand-slate-border text-[#83A9E8] font-bold">
-                    STATUS: COMMITTED TO TAMPER-EVIDENT EVENT HISTORY
-                  </div>
+                <div className="lg:col-span-6">
+                  <TerminalPanel accent="#F5B544" label="chronicle-envelope.log">
+                    <div className="text-[#8A8A8A]">// Chronicle event envelope (SHA-256 chained)</div>
+                    <div className="font-semibold text-[#A16207]">&gt; EVENT ID: evt-018f4a10c9d7</div>
+                    <div>event_type: ROLLOUT_CANARY_PROMOTED</div>
+                    <div className="break-all">
+                      <span className="text-[#8A8A8A]">prev_hash: </span>
+                      e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+                    </div>
+                    <div className="break-all">
+                      <span className="text-[#8A8A8A]">event_hash: </span>
+                      8f4a10c9d7a2283bf3589b21a814de3910c2830a84b01e9124a9193d9e80211a
+                    </div>
+                    <div>evidence_kind: EVIDENCE_GUARD_TELEMETRY</div>
+                    <div>chain_verified: true (sequential hash linkage valid)</div>
+                    <div className="mt-2 border-t border-[#E5E5E5] pt-2 font-semibold text-[#A16207]">
+                      STATUS: COMMITTED TO TAMPER-EVIDENT EVENT HISTORY
+                    </div>
+                  </TerminalPanel>
                 </div>
               </div>
             )}
@@ -957,31 +1050,48 @@ export const LandingPage: React.FC = () => {
 
       {/* =========================================================================
           SECTION F: OPERATIONAL VISIBILITY
-          Realistic Product Interface Preview demonstrating:
-          Rollout status, Risk indicators, Monitoring evidence, Operator recommendations
+          Full-bleed charcoal statement with a dark interactive console.
       ========================================================================= */}
-      <section id="visibility" className="w-full py-20 bg-stone-100/70 dark:bg-brand-slate-shell text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-3xl mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8]">
-              Operational Visibility
+      <section id="visibility" className="relative scroll-mt-20 overflow-hidden bg-[#1F1F1F] text-white">
+        <div className="pointer-events-none absolute -left-24 top-0 h-[420px] w-[420px] rounded-full bg-[#22D3EE]/25 blur-[130px]" />
+        <div className="pointer-events-none absolute -right-20 bottom-0 h-[420px] w-[420px] rounded-full bg-[#8B5CF6]/30 blur-[130px]" />
+        <div
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.18) 1px, transparent 1px)',
+            backgroundSize: '56px 56px',
+            maskImage: 'radial-gradient(ellipse 70% 60% at 50% 30%, #000 40%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 30%, #000 40%, transparent 100%)',
+          }}
+        />
+
+        <div className="relative mx-auto max-w-[1200px] px-6 py-20 md:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em]">
+              <Eye className="h-3.5 w-3.5" />
+              Operational visibility
             </span>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
-              Total transparency at every rollout milestone.
+            <h2 className="mt-4 text-3xl font-semibold tracking-[-0.035em] sm:text-5xl sm:leading-[1.05]">
+              Built for work you can't afford to get wrong.
             </h2>
-            <p className="mt-3 text-stone-600 dark:text-stone-400 text-base leading-relaxed font-light">
-              No black boxes or hidden heuristics. Every decision recommendation is presented with observed telemetry,
-              configured policy thresholds, and audit evidence.
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-white/80">
+              No black boxes. Every recommendation arrives with observed telemetry,
+              configured thresholds, and audit evidence attached.
             </p>
           </div>
 
-          {/* Facet Navigation Tabs with ARIA */}
-          <div className="flex flex-wrap gap-2 mb-6 border-b border-stone-200 dark:border-brand-slate-border pb-3" role="tablist" aria-label="Operational Facet Tabs">
+          {/* Facet tabs */}
+          <div
+            className="mt-10 flex flex-wrap justify-center gap-2"
+            role="tablist"
+            aria-label="Operational facet tabs"
+          >
             {[
-              { id: 'rollout', label: '1. Rollout State & Allocations' },
-              { id: 'telemetry', label: '2. Live Risk Indicators' },
-              { id: 'recommendation', label: '3. Operator Recommendations' },
-              { id: 'chronicle', label: '4. Chronicle Audit Chain' },
+              { id: 'rollout', label: '1 · Rollout state' },
+              { id: 'telemetry', label: '2 · Risk indicators' },
+              { id: 'recommendation', label: '3 · Recommendations' },
+              { id: 'chronicle', label: '4 · Audit chain' },
             ].map((facet) => (
               <button
                 key={facet.id}
@@ -993,10 +1103,10 @@ export const LandingPage: React.FC = () => {
                 tabIndex={activeVisibilityFacet === facet.id ? 0 : -1}
                 onClick={() => setActiveVisibilityFacet(facet.id as typeof activeVisibilityFacet)}
                 onKeyDown={(e) => handleFacetKeyDown(e, facet.id)}
-                className={`px-4 py-2 rounded-lg text-xs font-mono font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] ${
+                className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                   activeVisibilityFacet === facet.id
-                    ? 'bg-[#477BC4] dark:bg-[#83A9E8] text-white dark:text-[#111318] shadow-sm'
-                    : 'bg-white dark:bg-brand-slate-card text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-50 dark:hover:bg-brand-slate border border-stone-200 dark:border-brand-slate-border'
+                    ? 'bg-[#F6F7ED] text-[#1F1F1F] shadow-lg'
+                    : 'border border-white/20 bg-white/10 text-white/80 hover:bg-white/15 hover:text-white'
                 }`}
               >
                 {facet.label}
@@ -1004,203 +1114,193 @@ export const LandingPage: React.FC = () => {
             ))}
           </div>
 
-          {/* Interactive Interface Facet Display with ARIA Tabpanel */}
+          {/* Dark console card */}
           <div
-            className="rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card p-6 shadow-md dark:shadow-xl overflow-hidden transition-colors"
+            className="mt-6 overflow-hidden rounded-2xl border border-white/15 bg-[#141414] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.8)]"
             role="tabpanel"
             id={`facet-panel-${activeVisibilityFacet}`}
             aria-labelledby={`facet-tab-${activeVisibilityFacet}`}
           >
             {activeVisibilityFacet === 'rollout' && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200 dark:border-brand-slate-border">
+              <div className="space-y-6 p-6 sm:p-8">
+                <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-center">
                   <div>
-                    <span className="text-3xs uppercase tracking-wider text-stone-500 dark:text-stone-400 font-mono">
-                      Feature Flag
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#A8A49B]">
+                      Feature flag
                     </span>
-                    <h3 className="text-base font-bold text-stone-900 dark:text-white font-mono flex items-center gap-2">
+                    <h3 className="mt-0.5 flex items-center gap-2 font-mono text-base font-semibold text-white">
                       payment_orchestrator_v3
-                      <span className="text-3xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
+                      <span className="rounded border border-[#34D399]/30 bg-[#34D399]/10 px-2 py-0.5 font-mono text-[9px] font-semibold text-[#6EE7B7]">
                         ACTIVE CANARY
                       </span>
                     </h3>
                   </div>
-                  <div className="flex items-center gap-3 text-xs font-mono">
-                    <span className="text-stone-500 dark:text-stone-400">Environment: <strong className="text-stone-800 dark:text-white">production</strong></span>
-                    <span className="text-stone-500 dark:text-stone-400">Snapshot: <strong className="text-[#477BC4] dark:text-[#83A9E8]">snap-48a192b</strong></span>
+                  <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+                    <span className="text-[#A8A49B]">
+                      Environment: <strong className="text-white">production</strong>
+                    </span>
+                    <span className="text-[#A8A49B]">
+                      Snapshot: <strong className="text-[#67E8F9]">snap-48a192b</strong>
+                    </span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
-                    <span className="text-stone-500 dark:text-stone-400 text-3xs uppercase">Control Allocation</span>
-                    <div className="text-lg font-bold text-stone-900 dark:text-white mt-1">70.0%</div>
-                    <span className="text-stone-500 text-2xs">Variant: legacy_checkout</span>
+                <div className="grid gap-4 font-mono text-xs md:grid-cols-3">
+                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                    <span className="text-[10px] uppercase tracking-wider text-[#A8A49B]">Control allocation</span>
+                    <div className="mt-1 text-2xl font-semibold text-white">70.0%</div>
+                    <span className="text-[10px] text-[#A8A49B]">Variant: legacy_checkout</span>
                   </div>
-                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-[#477BC4]/30 dark:border-[#83A9E8]/35 transition-colors">
-                    <span className="text-[#477BC4] dark:text-[#83A9E8] text-3xs uppercase">Treatment Canary</span>
-                    <div className="text-lg font-bold text-[#477BC4] dark:text-[#83A9E8] mt-1">30.0%</div>
-                    <span className="text-stone-500 dark:text-stone-400 text-2xs">Variant: express_checkout_v3</span>
+                  <div className="rounded-xl border border-[#8B5CF6]/30 bg-[#8B5CF6]/[0.08] p-4">
+                    <span className="text-[10px] uppercase tracking-wider text-[#A78BFA]">Treatment canary</span>
+                    <div className="mt-1 text-2xl font-semibold text-[#C4B5FD]">30.0%</div>
+                    <span className="text-[10px] text-[#A8A49B]">Variant: express_checkout_v3</span>
                   </div>
-                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
-                    <span className="text-stone-500 dark:text-stone-400 text-3xs uppercase">Fallback Behavior</span>
-                    <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1">DEFINED</div>
-                    <span className="text-stone-500 text-2xs">Default: legacy_checkout</span>
+                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                    <span className="text-[10px] uppercase tracking-wider text-[#A8A49B]">Fallback behaviour</span>
+                    <div className="mt-1 text-2xl font-semibold text-[#6EE7B7]">DEFINED</div>
+                    <span className="text-[10px] text-[#A8A49B]">Default: legacy_checkout</span>
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-stone-50 dark:bg-brand-slate/60 border border-stone-200 dark:border-brand-slate-border text-2xs text-stone-600 dark:text-stone-400 flex items-center justify-between">
-                  <span>Configuration Validation: Allocations sum to 100.0% (Verified in Snapshot)</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-bold font-mono">100.00%</span>
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 font-mono text-[11px] text-[#B5B1A9]">
+                  <span>Configuration validation: allocations sum to 100.0% (verified in snapshot)</span>
+                  <span className="font-semibold text-[#6EE7B7]">100.00%</span>
                 </div>
               </div>
             )}
 
             {activeVisibilityFacet === 'telemetry' && (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-stone-200 dark:border-brand-slate-border">
-                  <h3 className="text-base font-bold text-stone-900 dark:text-white font-mono">
-                    Prometheus Telemetry Observations
+              <div className="space-y-6 p-6 sm:p-8">
+                <div className="flex flex-col justify-between gap-2 border-b border-white/10 pb-4 sm:flex-row sm:items-center">
+                  <h3 className="font-mono text-base font-semibold text-white">
+                    Prometheus telemetry observations
                   </h3>
-                  <span className="text-2xs font-mono text-stone-500 dark:text-stone-400">
-                    Resolution: 15s • Sliding Window: 5m
+                  <span className="font-mono text-[11px] text-[#A8A49B]">
+                    Resolution: 15s · Sliding window: 5m
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
-                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border space-y-2 transition-colors">
-                    <div className="flex justify-between text-2xs">
-                      <span className="text-stone-500 dark:text-stone-400">P95 LATENCY OBSERVATION</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">NOMINAL</span>
+                <div className="grid gap-4 font-mono text-xs md:grid-cols-2">
+                  <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                    <div className="flex justify-between text-[10px]">
+                      <span className="text-[#A8A49B]">P95 LATENCY OBSERVATION</span>
+                      <span className="font-semibold text-[#6EE7B7]">NOMINAL</span>
                     </div>
-                    <div className="text-2xl font-bold text-stone-900 dark:text-white">142ms</div>
-                    <div className="h-1.5 w-full bg-stone-200 dark:bg-brand-slate-shell rounded overflow-hidden">
-                      <div className="h-full bg-[#477BC4] dark:bg-[#83A9E8]" style={{ width: '71%' }} />
+                    <div className="text-2xl font-semibold text-white">142ms</div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                      <div className="h-full w-[71%] bg-gradient-to-r from-[#8B5CF6] to-[#22D3EE]" />
                     </div>
-                    <span className="text-3xs text-stone-500">
-                      Configured Policy Threshold: 200ms • Baseline: 135ms
+                    <span className="text-[10px] text-[#A8A49B]">
+                      Policy threshold: 200ms · Baseline: 135ms
                     </span>
                   </div>
 
-                  <div className="p-4 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border space-y-2 transition-colors">
-                    <div className="flex justify-between text-2xs">
-                      <span className="text-stone-500 dark:text-stone-400">HTTP ERROR RATE</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">STABLE</span>
+                  <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                    <div className="flex justify-between text-[10px]">
+                      <span className="text-[#A8A49B]">HTTP ERROR RATE</span>
+                      <span className="font-semibold text-[#6EE7B7]">STABLE</span>
                     </div>
-                    <div className="text-2xl font-bold text-stone-900 dark:text-white">0.012%</div>
-                    <div className="h-1.5 w-full bg-stone-200 dark:bg-brand-slate-shell rounded overflow-hidden">
-                      <div className="h-full bg-emerald-500" style={{ width: '24%' }} />
+                    <div className="text-2xl font-semibold text-white">0.012%</div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                      <div className="h-full w-[24%] bg-gradient-to-r from-[#34D399] to-[#22D3EE]" />
                     </div>
-                    <span className="text-3xs text-stone-500">
-                      Warning threshold: 0.050% • Critical threshold: 0.200%
+                    <span className="text-[10px] text-[#A8A49B]">
+                      Warning: 0.050% · Critical: 0.200%
                     </span>
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-stone-50 dark:bg-brand-slate/60 border border-stone-200 dark:border-brand-slate-border text-2xs text-stone-600 dark:text-stone-400 flex items-center justify-between font-mono">
-                  <span>Outbound Prometheus Query: Host validated against private IP restrictions</span>
-                  <span className="text-[#477BC4] dark:text-[#83A9E8] font-semibold">VALIDATED</span>
+                <div className="flex flex-col justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 font-mono text-[11px] text-[#B5B1A9] sm:flex-row sm:items-center">
+                  <span>Outbound Prometheus query: host validated against private-IP restrictions</span>
+                  <span className="font-semibold text-[#67E8F9]">VALIDATED</span>
                 </div>
               </div>
             )}
 
             {activeVisibilityFacet === 'recommendation' && (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-stone-200 dark:border-brand-slate-border">
-                  <h3 className="text-base font-bold text-stone-900 dark:text-white font-mono">
-                    Guard Telemetry Assessment & Guidance
+              <div className="space-y-6 p-6 sm:p-8">
+                <div className="flex flex-col justify-between gap-2 border-b border-white/10 pb-4 sm:flex-row sm:items-center">
+                  <h3 className="font-mono text-base font-semibold text-white">
+                    Guard telemetry assessment &amp; guidance
                   </h3>
-                  <Badge variant="accent" size="sm">EVIDENCE QUALITY: SUFFICIENT</Badge>
+                  <span className="rounded border border-[#34D399]/30 bg-[#34D399]/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#6EE7B7]">
+                    EVIDENCE QUALITY: SUFFICIENT
+                  </span>
                 </div>
 
-                <div className="p-5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 space-y-3 transition-colors">
-                  <div className="flex items-center justify-between">
+                <div className="space-y-3 rounded-xl border border-[#34D399]/25 bg-[#34D399]/[0.08] p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <span className="text-sm font-bold font-mono">RECOMMENDED ACTION: CONTINUE</span>
+                      <CheckCircle2 className="h-5 w-5 text-[#6EE7B7]" />
+                      <span className="font-mono text-sm font-semibold text-[#A7F3D0]">
+                        RECOMMENDED ACTION: CONTINUE
+                      </span>
                     </div>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-700">
-                      Cooldown Dwell Met (05:00 elapsed)
+                    <span className="rounded border border-[#34D399]/25 bg-[#34D399]/10 px-2 py-0.5 font-mono text-[10px] text-[#A7F3D0]">
+                      Cooldown dwell met (05:00 elapsed)
                     </span>
                   </div>
-                  <p className="text-xs text-stone-700 dark:text-stone-300 font-sans leading-relaxed">
-                    Telemetry evaluation indicates that all observed metrics are comfortably within configured policy thresholds.
-                    Zero threshold breaches have occurred across 2 consecutive 5-minute sampling windows. The Guard engine recommends
-                    that it is safe for an operator to continue advancing the canary allocation.
+                  <p className="text-xs leading-relaxed text-[#B5B1A9]">
+                    All observed metrics are comfortably within configured policy thresholds.
+                    Zero breaches occurred across two consecutive five-minute sampling windows.
+                    The Guard engine recommends that it is safe to continue advancing the
+                    canary allocation.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-2xs">
-                  <div className="p-3 rounded bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
-                    <span className="text-stone-500 dark:text-stone-400">Evaluation Window</span>
-                    <div className="text-stone-900 dark:text-white font-bold mt-0.5">5 Minutes (Sliding)</div>
+                <div className="grid gap-3 font-mono text-[11px] sm:grid-cols-3">
+                  <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+                    <span className="text-[#A8A49B]">Evaluation window</span>
+                    <div className="mt-0.5 font-semibold text-white">5 minutes (sliding)</div>
                   </div>
-                  <div className="p-3 rounded bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
-                    <span className="text-stone-500 dark:text-stone-400">Consecutive Clean Windows</span>
-                    <div className="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">2 / 2 Required</div>
+                  <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+                    <span className="text-[#A8A49B]">Consecutive clean windows</span>
+                    <div className="mt-0.5 font-semibold text-[#6EE7B7]">2 / 2 required</div>
                   </div>
-                  <div className="p-3 rounded bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border transition-colors">
-                    <span className="text-stone-500 dark:text-stone-400">Evidence Freshness</span>
-                    <div className="text-stone-700 dark:text-stone-300 font-bold mt-0.5">10s Lag (Nominal)</div>
+                  <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+                    <span className="text-[#A8A49B]">Evidence freshness</span>
+                    <div className="mt-0.5 font-semibold text-white">10s lag (nominal)</div>
                   </div>
                 </div>
               </div>
             )}
 
             {activeVisibilityFacet === 'chronicle' && (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between pb-4 border-b border-stone-200 dark:border-brand-slate-border">
-                  <h3 className="text-base font-bold text-stone-900 dark:text-white font-mono">
-                    Recent Tamper-Evident Evidence Chain
+              <div className="space-y-6 p-6 sm:p-8">
+                <div className="flex flex-col justify-between gap-2 border-b border-white/10 pb-4 sm:flex-row sm:items-center">
+                  <h3 className="font-mono text-base font-semibold text-white">
+                    Recent tamper-evident evidence chain
                   </h3>
-                  <span className="text-2xs font-mono text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-semibold">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Chain Verified (SHA-256)
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#6EE7B7]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Chain verified (SHA-256)
                   </span>
                 </div>
 
-                <div className="space-y-2.5 font-mono text-2xs">
+                <div className="space-y-2.5 font-mono text-[11px]">
                   {[
-                    {
-                      id: 'evt-018f4a10',
-                      type: 'ROLLOUT_DECISION_RECORDED',
-                      source: 'GuardOrchestrator',
-                      time: '2 minutes ago',
-                      hash: '8f4a10c9d7a2283bf3589b21a814de3910c2830a',
-                    },
-                    {
-                      id: 'evt-018f49f2',
-                      type: 'TELEMETRY_WINDOW_EVALUATED',
-                      source: 'GuardEngine',
-                      time: '7 minutes ago',
-                      hash: '49f21b7e802a94f1082c91830192841029410941',
-                    },
-                    {
-                      id: 'evt-018f49a1',
-                      type: 'GATE_EVALUATION_COMPLETED',
-                      source: 'GateEngine',
-                      time: '12 minutes ago',
-                      hash: '9a102c48192a8301928491823019284910294812',
-                    },
-                    {
-                      id: 'evt-018f4970',
-                      type: 'SNAPSHOT_RETRIEVED',
-                      source: 'FlagsmithAdapter',
-                      time: '15 minutes ago',
-                      hash: '970a192840192849182301928491029481293810',
-                    },
+                    { id: 'evt-018f4a10', type: 'ROLLOUT_DECISION_RECORDED', source: 'GuardOrchestrator', time: '2 minutes ago', hash: '8f4a10c9d7a2283bf3589b21a814de39', color: 'text-[#A78BFA]' },
+                    { id: 'evt-018f49f2', type: 'TELEMETRY_WINDOW_EVALUATED', source: 'GuardEngine', time: '7 minutes ago', hash: '49f21b7e802a94f1082c918301928410', color: 'text-[#67E8F9]' },
+                    { id: 'evt-018f49a1', type: 'GATE_EVALUATION_COMPLETED', source: 'GateEngine', time: '12 minutes ago', hash: '9a102c48192a83019284918230192849', color: 'text-[#FCD34D]' },
+                    { id: 'evt-018f4970', type: 'SNAPSHOT_RETRIEVED', source: 'FlagsmithAdapter', time: '15 minutes ago', hash: '970a192840192849182301928491029481', color: 'text-[#D6D2C9]' },
                   ].map((evt) => (
                     <div
                       key={evt.id}
-                      className="p-3 rounded-lg bg-stone-50 dark:bg-brand-slate border border-stone-200 dark:border-brand-slate-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 overflow-hidden transition-colors"
+                      className="flex flex-col justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] p-3 sm:flex-row sm:items-center"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Hash className="h-3.5 w-3.5 text-[#55A985] shrink-0" />
-                        <span className="text-stone-900 dark:text-white font-bold truncate">{evt.type}</span>
-                        <span className="text-stone-500 font-sans text-3xs shrink-0">by {evt.source}</span>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Hash className={`h-3.5 w-3.5 shrink-0 ${evt.color}`} />
+                        <span className="truncate font-semibold text-white">{evt.type}</span>
+                        <span className="shrink-0 font-sans text-[10px] text-[#A8A49B]">
+                          by {evt.source}
+                        </span>
                       </div>
-                      <div className="flex items-center gap-4 text-stone-500 dark:text-stone-400 min-w-0 shrink-0">
-                        <span className="text-[#477BC4] dark:text-[#83A9E8]/80 font-mono text-3xs truncate max-w-[200px]">{evt.hash}...</span>
-                        <span className="text-stone-500 shrink-0">{evt.time}</span>
+                      <div className="flex shrink-0 items-center gap-4 text-[#A8A49B]">
+                        <span className={`max-w-[200px] truncate text-[10px] ${evt.color}`}>
+                          {evt.hash}…
+                        </span>
+                        <span className="text-[10px]">{evt.time}</span>
                       </div>
                     </div>
                   ))}
@@ -1208,9 +1308,9 @@ export const LandingPage: React.FC = () => {
               </div>
             )}
 
-            <div className="mt-6 pt-3 border-t border-stone-200 dark:border-brand-slate-border text-center text-3xs font-mono text-stone-500 dark:text-stone-400">
-              <span className="px-2 py-0.5 rounded bg-stone-200/80 dark:bg-brand-slate-border/50 text-stone-700 dark:text-stone-300">
-                ILLUSTRATIVE OPERATOR CONSOLE PREVIEW • DEMONSTRATION DATA
+            <div className="border-t border-white/10 bg-white/[0.02] px-4 py-2 text-center">
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A857C]">
+                Illustrative operator console preview · demonstration data
               </span>
             </div>
           </div>
@@ -1218,232 +1318,231 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* =========================================================================
-          SECTION G: STRUCTURED CAPABILITIES
-          What users accomplish with RAMPART
+          SECTION G: CAPABILITIES
       ========================================================================= */}
-      <section id="capabilities" className="w-full py-20 bg-white dark:bg-brand-slate text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-3xl mb-14">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8]">
-              System Capabilities
+      <section id="capabilities" className="scroll-mt-20 bg-[#F6F7ED]">
+        <div className="mx-auto max-w-[1200px] px-6 py-20 md:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0E7490]">
+              <Layers className="h-3.5 w-3.5" />
+              System capabilities
             </span>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
-              Engineered for progressive rollout safety.
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.035em] sm:text-5xl">
+              Components that compose into workflows.
             </h2>
-            <p className="mt-3 text-stone-600 dark:text-stone-400 text-base leading-relaxed">
-              Purpose-built capabilities designed to bridge feature flagging and observability into a reliable safety harness.
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#5B5B5B]">
+              Purpose-built pieces that bridge feature flagging and observability into a
+              reliable safety harness.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
-              <div className="h-9 w-9 rounded-lg bg-[#EAF1FA] dark:bg-[#26364B] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center mb-4 border border-[#477BC4]/20 dark:border-[#83A9E8]/35">
-                <Cpu className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
-                Flagsmith Management Adapter
-              </h3>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
-                Discovers projects, environments, and feature versioning (v1 & v2) via read-only endpoints.
-                Computes deterministic configuration fingerprints with zero remote mutation risk.
-              </p>
+          {/* Component strip */}
+          <div className="mt-12 overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              {[
+                { label: 'Snapshot', color: 'text-[#1F1F1F]' },
+                { label: 'Simulate', color: 'text-[#6D28D9]' },
+                { label: 'Observe', color: 'text-[#0E7490]' },
+                { label: 'Recommend', color: 'text-[#047857]' },
+                { label: 'Record', color: 'text-[#A16207]' },
+              ].map((step, index) => (
+                <React.Fragment key={step.label}>
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span className={`font-mono text-[10px] ${step.color}`}>0{index + 1}</span>
+                    <span className="truncate text-sm font-semibold text-[#1F1F1F]">{step.label}</span>
+                  </div>
+                  {index < 4 && <ArrowRight className="hidden h-4 w-4 shrink-0 text-[#1F1F1F]/20 sm:block" />}
+                </React.Fragment>
+              ))}
             </div>
+            <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-[#E5E5E5]">
+              <div className="h-full w-full bg-gradient-to-r from-[#1F1F1F] via-[#8B5CF6] via-[#22D3EE] to-[#F5B544]" />
+            </div>
+          </div>
 
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
-              <div className="h-9 w-9 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-brand-blue dark:text-blue-300 flex items-center justify-center mb-4 border border-blue-200 dark:border-brand-blue/30">
-                <Activity className="h-5 w-5" />
+          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {CAPABILITIES.map((capability) => (
+              <div
+                key={capability.title}
+                className="rounded-2xl border border-[#E5E5E5] bg-white p-6 transition-colors hover:border-[#D5D6C9] hover:bg-white"
+              >
+                <div className={`mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg border ${capability.iconClass}`}>
+                  <capability.icon className="h-5 w-5" />
+                </div>
+                <h3 className="text-base font-semibold tracking-tight text-[#1F1F1F]">
+                  {capability.title}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-[#5B5B5B]">
+                  {capability.body}
+                </p>
               </div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
-                Prometheus Observability Engine
-              </h3>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
-                Executes native PromQL queries for latency percentiles, error rates, and traffic throughput.
-                Parses Prometheus histogram formats and validates outbound request endpoints.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
-              <div className="h-9 w-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mb-4 border border-emerald-200 dark:border-emerald-800">
-                <Scale className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
-                Deterministic Gate Scenarios
-              </h3>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
-                Simulates 6 predefined failure scenarios through the real Guard engine. Tests policy response against
-                error spikes, latency regressions, traffic dips, stale metrics, and omitted monitoring before operators change live traffic.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
-              <div className="h-9 w-9 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center mb-4 border border-amber-200 dark:border-amber-800">
-                <Clock className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
-                Hysteresis & Cooldown Dampening
-              </h3>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
-                Prevents alert flapping through dual threshold gates and minimum stabilization dwell times.
-                Requires multiple consecutive clean windows before recommending rollout progression.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
-              <div className="h-9 w-9 rounded-lg bg-[#EAF1FA] dark:bg-[#26364B] text-[#477BC4] dark:text-[#83A9E8] flex items-center justify-center mb-4 border border-[#477BC4]/20 dark:border-[#83A9E8]/35">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
-                Evidence-Backed Recommendations
-              </h3>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
-                Produces prescriptive operator guidance (CONTINUE, INVESTIGATE, PAUSE_ROLLOUT, ROLLBACK_RECOMMENDED) backed by
-                observed telemetry values, threshold deltas, and evidence sufficiency assessments.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-stone-50/70 dark:bg-brand-slate-card shadow-2xs hover:shadow-sm transition-colors">
-              <div className="h-9 w-9 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center mb-4 border border-stone-300 dark:border-stone-700">
-                <Hash className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white mb-2 font-sans">
-                Tamper-Evident Event History
-              </h3>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
-                Preserves configuration snapshots, pre-rollout simulations, and Guard telemetry assessments in an
-                append-only PostgreSQL table chained with SHA-256 hashes for post-incident review and integrity verification.
-              </p>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* =========================================================================
           SECTION H: ARCHITECTURE & TRUST
-          Real engineering guarantees without hype
       ========================================================================= */}
-      <section id="architecture" className="w-full py-20 bg-stone-100/70 dark:bg-brand-slate text-stone-900 dark:text-stone-100 border-b border-stone-200/90 dark:border-brand-slate-border scroll-mt-16 transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-3xl mb-14">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#477BC4] dark:text-[#83A9E8]">
-              Architecture & Security
-            </span>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white mt-1 font-sans">
-              Built for high-assurance infrastructure.
-            </h2>
-            <p className="mt-3 text-stone-600 dark:text-stone-300 text-base leading-relaxed font-light">
-              RAMPART is self-hosted, deterministic, and built strictly within zero-trust architectural boundaries.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
-              <div className="flex items-center gap-2 text-[#477BC4] dark:text-[#83A9E8] font-mono text-xs font-bold mb-2">
-                <Server className="h-4 w-4" />
-                <span>SELF-HOSTED DEPLOYMENT</span>
-              </div>
-              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">Self-Hosted Infrastructure</h4>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
-                Runs on your own servers or VMs via Docker Compose. Operates without sending telemetry or feature configuration to third-party SaaS analytics services.
+      <section id="architecture" className="scroll-mt-20 border-t border-[#E5E5E5] bg-[#F6F7ED] text-[#1F1F1F]">
+        <div className="mx-auto max-w-[1200px] px-6 py-20 md:py-24">
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-5">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#1F1F1F]">
+                <Lock className="h-3.5 w-3.5" />
+                Architecture &amp; security
+              </span>
+              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.035em] sm:text-[46px] sm:leading-[1.06]">
+                Your flags. Your metrics.
+                <br />
+                Your infrastructure.
+              </h2>
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-[#5B5B5B]">
+                RAMPART is self-hosted, deterministic, and built inside zero-trust
+                boundaries. Nothing about your rollout configuration leaves your
+                infrastructure.
               </p>
+
+              <ul className="mt-8 space-y-4">
+                {[
+                  {
+                    icon: Scale,
+                    title: 'Deterministic evaluation',
+                    body: 'Explicit, reproducible rules and hysteresis windows — no opaque models or unpredictable heuristics.',
+                  },
+                  {
+                    icon: Lock,
+                    title: 'Session hardening',
+                    body: 'Argon2id password hashing, server-side HttpOnly cookies, and in-memory CSRF tokens.',
+                  },
+                  {
+                    icon: ShieldCheck,
+                    title: 'Outbound SSRF filtering',
+                    body: 'Every outbound request validates private, link-local, and cloud-metadata address blocks.',
+                  },
+                ].map((item) => (
+                  <li key={item.title} className="flex gap-3">
+                    <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E1E2D6] bg-white text-[#1F1F1F]">
+                      <item.icon className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <div className="text-sm font-semibold text-[#1F1F1F]">{item.title}</div>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#5B5B5B]">{item.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
-              <div className="flex items-center gap-2 text-[#477BC4] dark:text-[#83A9E8] font-mono text-xs font-bold mb-2">
-                <Database className="h-4 w-4" />
-                <span>POSTGRESQL PERSISTENCE</span>
+            <div className="lg:col-span-7">
+              <div className="overflow-hidden rounded-2xl border border-[#E1E2D6] bg-white shadow-[0_24px_60px_-40px_rgba(31,31,31,0.15)]">
+                <div className="flex items-center justify-between border-b border-[#E5E5E5] bg-[#FAFBF5] px-5 py-3">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A8A8A]">
+                    Security &amp; deployment guarantees
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34D399]/30 bg-[#34D399]/10 px-2 py-0.5 font-mono text-[9px] font-semibold text-[#0E9F6E]">
+                    <Check className="h-3 w-3" />
+                    VERIFIED
+                  </span>
+                </div>
+                <div className="divide-y divide-[#EDEEE4]">
+                  {GUARANTEES.map((row) => (
+                    <div key={row.label} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#8A8A8A]">
+                        {row.label}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+                        <span className="text-xs text-[#4B4B4B]">{row.value}</span>
+                        <span className={`rounded border px-2 py-0.5 font-mono text-[9px] font-semibold ${row.tagClass}`}>
+                          {row.tag}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">ACID Relational Storage</h4>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
-                Backed by robust PostgreSQL tables with Alembic schema migrations. Snapshots and Chronicle events are transactionally committed with strict schema constraints.
-              </p>
-            </div>
 
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
-              <div className="flex items-center gap-2 text-[#477BC4] dark:text-[#83A9E8] font-mono text-xs font-bold mb-2">
-                <Lock className="h-4 w-4" />
-                <span>READ-ONLY FLAGSMITH ADAPTER</span>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {[
+                  { icon: Server, label: 'Docker Compose', value: 'One-command deploy' },
+                  { icon: Database, label: 'PostgreSQL', value: 'Alembic migrations' },
+                  { icon: Zap, label: 'Out-of-band', value: 'Zero user-path cost' },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-xl border border-[#E1E2D6] bg-white p-4">
+                    <item.icon className="h-4 w-4 text-[#1F1F1F]" />
+                    <div className="mt-2 text-xs font-semibold text-[#1F1F1F]">{item.label}</div>
+                    <div className="text-[11px] text-[#8A8A8A]">{item.value}</div>
+                  </div>
+                ))}
               </div>
-              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">Immutable Remote Flags</h4>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
-                The Flagsmith adapter possesses zero mutating endpoints. It cannot create, update, or delete production flags, safeguarding against unauthorized changes.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
-              <div className="flex items-center gap-2 text-brand-blue dark:text-blue-400 font-mono text-xs font-bold mb-2">
-                <Scale className="h-4 w-4" />
-                <span>DETERMINISTIC EVALUATION</span>
-              </div>
-              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">Pure Mathematical Verification</h4>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
-                Policy decisions are computed using explicit, reproducible rules and hysteresis windows. No opaque AI models or unpredictable heuristic judgements.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
-              <div className="flex items-center gap-2 text-brand-blue dark:text-blue-400 font-mono text-xs font-bold mb-2">
-                <ShieldCheck className="h-4 w-4" />
-                <span>OUTBOUND TARGET VALIDATION</span>
-              </div>
-              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">Outbound SSRF Filtering</h4>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
-                All outbound HTTP requests to Flagsmith and Prometheus validate destination IPs against private, link-local, and cloud metadata blocks (with environment-level developer overrides).
-              </p>
-            </div>
-
-            <div className="p-6 rounded-xl border border-stone-200 dark:border-brand-slate-border bg-white dark:bg-brand-slate-card shadow-2xs transition-colors">
-              <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300 font-mono text-xs font-bold mb-2">
-                <Lock className="h-4 w-4" />
-                <span>SESSION HARDENING</span>
-              </div>
-              <h4 className="text-base font-bold text-stone-900 dark:text-white mb-1.5 font-sans">Single-Admin Security Boundary</h4>
-              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-light">
-                Root operator authentication is secured via Argon2id password hashing, server-side HttpOnly cookies, in-memory CSRF tokens, and zero tokens stored in localStorage.
-              </p>
             </div>
           </div>
         </div>
       </section>
 
       {/* =========================================================================
-          SECTION I: FINAL CALL TO ACTION
-          Massive editorial typography
+          SECTION I: FINAL CTA
       ========================================================================= */}
-      <section className="w-full py-24 md:py-32 bg-stone-900 dark:bg-black text-white border-b border-stone-800 dark:border-brand-slate-border transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-4xl">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#83A9E8]">
-              Deploy with Confidence
+      <section className="relative overflow-hidden bg-[#1F1F1F] text-white">
+        <div className="pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#22D3EE]/15 blur-[140px]" />
+        <div className="pointer-events-none absolute bottom-0 right-1/4 h-[300px] w-[300px] rounded-full bg-[#8B5CF6]/20 blur-[120px]" />
+        <div
+          className="pointer-events-none absolute inset-0 opacity-30"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
+            backgroundSize: '64px 64px',
+            maskImage: 'radial-gradient(ellipse 60% 70% at 50% 50%, #000 30%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 60% 70% at 50% 50%, #000 30%, transparent 100%)',
+          }}
+        />
+        <div className="relative mx-auto max-w-[1200px] px-6 py-24 md:py-32">
+          <div className="max-w-3xl">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#67E8F9]">
+              Deploy with confidence
             </span>
-            <h2 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white mt-2 mb-6 font-sans leading-none">
-              Zero blind rollouts.{' '}
-              <span className="text-stone-400 dark:text-stone-500">
-                Total operational accountability.
-              </span>
+            <h2 className="mt-3 text-5xl font-semibold tracking-[-0.05em] sm:text-7xl lg:text-8xl">
+              Start free.
             </h2>
-            <p className="text-base sm:text-lg text-stone-300 max-w-2xl mb-10 font-light leading-relaxed font-sans">
-              Connect your Flagsmith feature flags and Prometheus observability to RAMPART's deterministic safety layer today.
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-[#C9C5BC] sm:text-base">
+              Connect Flagsmith and Prometheus to a deterministic safety layer. Self-hosted,
+              MIT licensed, and auditable end to end.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <Button
-                size="lg"
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
                 onClick={handlePrimaryCta}
-                rightIcon={<ArrowRight className="h-4 w-4" />}
-                className="bg-[#477BC4] hover:bg-[#356BAF] dark:bg-[#83A9E8] dark:hover:bg-[#9AB9ED] text-white dark:text-[#111318] shadow-xl text-sm font-semibold"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#F6F7ED] px-6 py-3.5 text-sm font-semibold text-[#1F1F1F] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.35)] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1F1F1F]"
               >
-                {setupRequired ? 'Create Administrator Account' : isAuthenticated ? 'Go to Operator Console' : 'Sign In to Console'}
-              </Button>
+                {primaryCtaLabel}
+                <ArrowRight className="h-4 w-4" />
+              </button>
               <a
-                href="https://github.com/Nithin-Bhargav-07/Rampart-demo"
+                href="https://github.com/Nithin-Bhargav-07/RAMPART"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-stone-700 dark:border-stone-800 bg-stone-800/80 dark:bg-stone-900 text-sm font-medium text-stone-200 dark:text-stone-300 hover:text-white hover:bg-stone-700 dark:hover:bg-stone-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8]"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-medium text-[#E7E3DA] transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
               >
                 <Terminal className="h-4 w-4" />
                 View on GitHub
-                <ArrowUpRight className="h-3.5 w-3.5 text-stone-400 dark:text-stone-500" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#A8A49B]" />
               </a>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] uppercase tracking-[0.14em] text-[#A8A49B]">
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-[#6EE7B7]" />
+                No credit card
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-[#6EE7B7]" />
+                Self-hosted
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-[#6EE7B7]" />
+                MIT open source
+              </span>
             </div>
           </div>
         </div>
@@ -1451,80 +1550,100 @@ export const LandingPage: React.FC = () => {
 
       {/* =========================================================================
           SECTION J: FOOTER
-          Multi-Column Footer adapting cleanly in both themes
       ========================================================================= */}
-      <footer className="w-full py-14 bg-stone-100 text-stone-600 dark:bg-brand-slate-shell dark:text-stone-400 font-sans text-xs border-t border-stone-200/90 dark:border-brand-slate-border transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-10 pb-12 border-b border-stone-200 dark:border-brand-slate-border">
-            {/* Brand Column */}
-            <div className="md:col-span-2 space-y-4">
-              <RampartLogo iconSize="sm" showWordmark={true} />
-              <p className="text-xs text-stone-600 dark:text-stone-400 max-w-sm leading-relaxed font-light">
+      <footer className="border-t border-white/10 bg-[#141414] text-white">
+        <div className="mx-auto max-w-[1200px] px-6 py-14">
+          <div className="grid gap-10 pb-12 md:grid-cols-5">
+            <div className="space-y-4 md:col-span-2">
+              <RampartLogo iconSize="sm" showWordmark={true} className="dark [&>span]:text-white" />
+              <p className="max-w-sm text-xs leading-relaxed text-[#A8A49B]">
                 Risk-Aware Monitoring and Protection for Adaptive Rollouts and Treatments.
                 A self-hosted safety engine bridging feature flags and observability.
               </p>
               {systemOnline !== null && (
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-stone-200/80 dark:bg-brand-slate border border-stone-300 dark:border-brand-slate-border text-3xs font-mono text-stone-700 dark:text-stone-300 transition-colors">
-                  <span className={`h-1.5 w-1.5 rounded-full ${systemOnline ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-rose-500 dark:bg-rose-400'}`} />
-                  {systemOnline ? 'System Core: Online (PostgreSQL Ready)' : 'System Core: Degraded'}
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[10px] text-[#B5B1A9]">
+                  <span className={`h-1.5 w-1.5 rounded-full ${systemOnline ? 'bg-[#34D399]' : 'bg-[#FB7185]'}`} />
+                  {systemOnline ? 'System core: online (PostgreSQL ready)' : 'System core: degraded'}
                 </div>
               )}
             </div>
 
-            {/* Column 1: Engines */}
             <div className="space-y-3">
-              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-stone-900 dark:text-white">
-                Safety Engines
+              <h4 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
+                Safety engines
               </h4>
-              <ul className="space-y-2 text-stone-600 dark:text-stone-400">
-                <li><button type="button" onClick={() => scrollToSection('workflow')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Gate Pre-Rollout</button></li>
-                <li><button type="button" onClick={() => scrollToSection('workflow')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Guard Telemetry</button></li>
-                <li><button type="button" onClick={() => scrollToSection('workflow')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Chronicle Journal</button></li>
-                <li><button type="button" onClick={() => scrollToSection('visibility')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Operational Visibility</button></li>
+              <ul className="space-y-2 text-xs text-[#A8A49B]">
+                <li><button type="button" onClick={() => scrollToSection('workflow')} className="transition-colors hover:text-white">Gate pre-rollout</button></li>
+                <li><button type="button" onClick={() => scrollToSection('workflow')} className="transition-colors hover:text-white">Guard telemetry</button></li>
+                <li><button type="button" onClick={() => scrollToSection('workflow')} className="transition-colors hover:text-white">Chronicle journal</button></li>
+                <li><button type="button" onClick={() => scrollToSection('visibility')} className="transition-colors hover:text-white">Operational visibility</button></li>
               </ul>
             </div>
 
-            {/* Column 2: Architecture */}
             <div className="space-y-3">
-              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-stone-900 dark:text-white">
+              <h4 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
                 Architecture
               </h4>
-              <ul className="space-y-2 text-stone-600 dark:text-stone-400">
-                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Read-Only Adapter</button></li>
-                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-stone-900 dark:hover:text-white transition-colors">Prometheus PromQL</button></li>
-                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-stone-900 dark:hover:text-white transition-colors">PostgreSQL Persistence</button></li>
-                <li><button type="button" onClick={() => scrollToSection('architecture')} className="hover:text-stone-900 dark:hover:text-white transition-colors">SHA-256 Ledger</button></li>
+              <ul className="space-y-2 text-xs text-[#A8A49B]">
+                <li><button type="button" onClick={() => scrollToSection('architecture')} className="transition-colors hover:text-white">Read-only adapter</button></li>
+                <li><button type="button" onClick={() => scrollToSection('architecture')} className="transition-colors hover:text-white">Prometheus PromQL</button></li>
+                <li><button type="button" onClick={() => scrollToSection('architecture')} className="transition-colors hover:text-white">PostgreSQL persistence</button></li>
+                <li><button type="button" onClick={() => scrollToSection('architecture')} className="transition-colors hover:text-white">SHA-256 ledger</button></li>
               </ul>
             </div>
 
-            {/* Column 3: Resources */}
             <div className="space-y-3">
-              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-stone-900 dark:text-white">
+              <h4 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
                 Repository
               </h4>
-              <ul className="space-y-2 text-stone-600 dark:text-stone-400">
+              <ul className="space-y-2 text-xs text-[#A8A49B]">
                 <li>
                   <a
-                    href="https://github.com/Nithin-Bhargav-07/Rampart-demo"
+                    href="https://github.com/Nithin-Bhargav-07/RAMPART"
                     target="_blank"
                     rel="noreferrer"
-                    className="hover:text-stone-900 dark:hover:text-white transition-colors inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] rounded"
+                    className="inline-flex items-center gap-1 transition-colors hover:text-white"
                   >
-                    GitHub Source <ExternalLink className="h-3 w-3" />
+                    GitHub source <ExternalLink className="h-3 w-3" />
                   </a>
                 </li>
-                <li><span className="text-stone-500">MIT Open Source</span></li>
-                <li><span className="text-stone-500">FastAPI + React 18</span></li>
+                <li>MIT open source</li>
+                <li>FastAPI + React 18</li>
               </ul>
             </div>
           </div>
 
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-3xs font-mono text-stone-500 gap-4">
-            <p>© 2026 RAMPART Project. Autonomous Progressive Rollout Safety Infrastructure.</p>
-            <p>Single-Administrator Session Hardening • Zero Token Storage in localStorage</p>
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-8 font-mono text-[10px] text-[#8A857C] sm:flex-row">
+            <p>© 2026 RAMPART Project. Autonomous progressive rollout safety infrastructure.</p>
+            <p>Single-administrator session hardening · Zero token storage in localStorage</p>
           </div>
         </div>
       </footer>
     </div>
   );
 };
+
+/**
+ * Shared light terminal card used by the workflow stage panels.
+ * Keeps the mono styling consistent without repeating markup.
+ */
+const TerminalPanel: React.FC<{
+  accent: string;
+  label: string;
+  children: React.ReactNode;
+}> = ({ accent, label, children }) => (
+  <div className="overflow-hidden rounded-xl border border-[#E1E2D6] bg-[#FAFBF5]">
+    <div className="flex items-center justify-between border-b border-[#E5E5E5] px-4 py-2.5">
+      <div className="flex items-center gap-1.5">
+        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: accent }} />
+        <span className="font-mono text-[10px] text-[#8A8A8A]">{label}</span>
+      </div>
+      <span className="font-mono text-[9px] uppercase tracking-wider text-[#A8A8A8]">
+        rampart
+      </span>
+    </div>
+    <div className="space-y-1.5 p-4 font-mono text-[11px] leading-relaxed text-[#4B4B4B]">
+      {children}
+    </div>
+  </div>
+);

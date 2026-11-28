@@ -25,7 +25,7 @@ export interface AllocationDisplay {
 
 export function formatAllocation(rolloutType?: string, controlVariant?: string, treatmentVariants?: string[]): AllocationDisplay {
   const type = (rolloutType || '').toUpperCase();
-  if (type === 'BOOLEAN') {
+  if (type === 'BOOLEAN' || type === 'BOOLEAN_TOGGLE') {
     return {
       label: 'Boolean Flag',
       sub: 'Enabled / Disabled state',

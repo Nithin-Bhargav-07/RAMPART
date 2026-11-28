@@ -9,11 +9,12 @@ Guarantees:
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Any, Sequence
+from typing import Any, Iterator, Sequence
 from uuid import uuid4
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError as SqlAlchemyIntegrityError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
@@ -62,6 +63,7 @@ class ChronicleRepository:
         correlation_id: str | None = None,
         event_timestamp: datetime | None = None,
         schema_version: str = "1.0.0",
+        session: Session | None = None,
     ) -> ChronicleEvent:
         """Atomically append a new validated event to a stream with hash-chaining.
 
@@ -95,6 +97,13 @@ class ChronicleRepository:
             Optional event occurrence timestamp (must be UTC). Defaults to now.
         schema_version:
             Envelope schema version.
+        session:
+            Optional caller-owned SQLAlchemy session. When provided, the event is
+            flushed into that session's current transaction and is *not*
+            committed or rolled back here. The caller owns the transaction
+            boundary so business-state changes and their audit event can be
+            committed atomically. When omitted, the repository opens and commits
+            its own session (legacy behaviour).
 
         Returns
         -------
@@ -128,7 +137,7 @@ class ChronicleRepository:
         payload_hash = calculate_payload_hash(sanitized_payload)
 
         # 3. Transactional atomic append
-        with self._session_factory() as session:
+        with self._session_scope(session) as (active_session, owns_session):
             try:
                 # Lock/query the latest event in this stream to determine sequence and previous hash
                 stmt = (
@@ -139,10 +148,10 @@ class ChronicleRepository:
                 )
 
                 # Use with_for_update on dialects that support row-level locking
-                if session.bind and session.bind.dialect.name != "sqlite":
+                if active_session.bind and active_session.bind.dialect.name != "sqlite":
                     stmt = stmt.with_for_update()
 
-                latest_record = session.execute(stmt).scalar_one_or_none()
+                latest_record = active_session.execute(stmt).scalar_one_or_none()
 
                 if latest_record is not None:
                     stream_sequence = latest_record.stream_sequence + 1
@@ -194,13 +203,19 @@ class ChronicleRepository:
                     event_hash=event_hash,
                 )
 
-                session.add(record)
-                session.commit()
+                active_session.add(record)
+                if owns_session:
+                    active_session.commit()
+                else:
+                    # Flush so constraint violations surface before the caller
+                    # commits. The caller owns commit/rollback for this session.
+                    active_session.flush()
 
                 return self._to_event(record)
 
             except SqlAlchemyIntegrityError as exc:
-                session.rollback()
+                if owns_session:
+                    active_session.rollback()
                 err_msg = str(exc).lower()
                 if "unique" in err_msg or "duplicate" in err_msg:
                     raise ChronicleConflictError(
@@ -213,11 +228,24 @@ class ChronicleRepository:
                 ) from None
 
             except SQLAlchemyError as exc:
-                session.rollback()
+                if owns_session:
+                    active_session.rollback()
                 raise ChronicleStorageError(
                     "Database error during event append.",
                     original_cause=exc,
                 ) from None
+
+    @contextmanager
+    def _session_scope(
+        self, session: Session | None
+    ) -> Iterator[tuple[Session, bool]]:
+        """Yield the caller session (not owned) or a repository-owned session."""
+        if session is not None:
+            yield session, False
+            return
+
+        with self._session_factory() as own_session:
+            yield own_session, True
 
     def get_event(self, event_id: str) -> ChronicleEvent | None:
         """Retrieve a single event by its unique event_id.
@@ -358,6 +386,116 @@ class ChronicleRepository:
             except SQLAlchemyError as exc:
                 raise ChronicleStorageError(
                     "Database error querying event list.",
+                    original_cause=exc,
+                ) from None
+
+    def list_streams(self) -> list[dict[str, Any]]:
+        """List distinct streams with bounded aggregate metadata.
+
+        Returns one entry per ``stream_key`` containing the event count, first
+        and last event timestamps, head sequence, and head event hash. This is
+        intentionally metadata-only; callers should use ``get_stream_events``
+        when they need the full chain for verification.
+        """
+        with self._session_factory() as session:
+            try:
+                stmt = (
+                    select(
+                        ChronicleEventRecord.stream_key,
+                        func.count(ChronicleEventRecord.id).label("event_count"),
+                        func.min(ChronicleEventRecord.event_timestamp).label("first_event_timestamp"),
+                        func.max(ChronicleEventRecord.event_timestamp).label("last_event_timestamp"),
+                        func.max(ChronicleEventRecord.stream_sequence).label("head_sequence"),
+                    )
+                    .group_by(ChronicleEventRecord.stream_key)
+                    .order_by(ChronicleEventRecord.stream_key.asc())
+                )
+                rows = session.execute(stmt).all()
+
+                streams: list[dict[str, Any]] = []
+                for row in rows:
+                    head_hash = session.execute(
+                        select(ChronicleEventRecord.event_hash)
+                        .where(ChronicleEventRecord.stream_key == row.stream_key)
+                        .order_by(ChronicleEventRecord.stream_sequence.desc())
+                        .limit(1)
+                    ).scalar_one_or_none()
+
+                    first_ts = row.first_event_timestamp
+                    last_ts = row.last_event_timestamp
+                    if first_ts is not None and first_ts.tzinfo is None:
+                        first_ts = first_ts.replace(tzinfo=timezone.utc)
+                    if last_ts is not None and last_ts.tzinfo is None:
+                        last_ts = last_ts.replace(tzinfo=timezone.utc)
+
+                    streams.append(
+                        {
+                            "stream_key": row.stream_key,
+                            "event_count": int(row.event_count),
+                            "first_event_timestamp": first_ts,
+                            "last_event_timestamp": last_ts,
+                            "head_sequence": int(row.head_sequence),
+                            "head_event_hash": head_hash,
+                        }
+                    )
+                return streams
+            except SQLAlchemyError as exc:
+                raise ChronicleStorageError(
+                    "Database error querying streams.",
+                    original_cause=exc,
+                ) from None
+
+    def get_summary(self) -> dict[str, Any]:
+        """Return aggregate Chronicle counts without loading event payloads."""
+        with self._session_factory() as session:
+            try:
+                total = session.execute(
+                    select(func.count(ChronicleEventRecord.id))
+                ).scalar_one()
+
+                kind_rows = session.execute(
+                    select(
+                        ChronicleEventRecord.evidence_kind,
+                        func.count(ChronicleEventRecord.id),
+                    ).group_by(ChronicleEventRecord.evidence_kind)
+                ).all()
+
+                type_rows = session.execute(
+                    select(
+                        ChronicleEventRecord.event_type,
+                        func.count(ChronicleEventRecord.id),
+                    ).group_by(ChronicleEventRecord.event_type)
+                ).all()
+
+                bounds = session.execute(
+                    select(
+                        func.min(ChronicleEventRecord.event_timestamp),
+                        func.max(ChronicleEventRecord.event_timestamp),
+                        func.count(func.distinct(ChronicleEventRecord.stream_key)),
+                    )
+                ).one()
+
+                first_ts, last_ts = bounds[0], bounds[1]
+                if first_ts is not None and first_ts.tzinfo is None:
+                    first_ts = first_ts.replace(tzinfo=timezone.utc)
+                if last_ts is not None and last_ts.tzinfo is None:
+                    last_ts = last_ts.replace(tzinfo=timezone.utc)
+
+                return {
+                    "total_events": int(total),
+                    "stream_count": int(bounds[2]),
+                    "evidence_kind_counts": {
+                        str(kind): int(count) for kind, count in kind_rows
+                    },
+                    "event_type_counts": {
+                        str(ev_type): int(count) for ev_type, count in type_rows
+                    },
+                    "first_event_timestamp": first_ts,
+                    "last_event_timestamp": last_ts,
+                }
+            except SQLAlchemyError as exc:
+                raise ChronicleStorageError(
+                    "Database error querying Chronicle summary.",
                     original_cause=exc,
                 ) from None
 

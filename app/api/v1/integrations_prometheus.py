@@ -16,6 +16,7 @@ from app.auth.dependencies import get_current_session, require_admin, verify_csr
 from app.auth.models import AdminSession, AdminUser
 from app.config import Settings, get_settings
 from app.database import get_db
+from app.demo.guards import require_non_demo_mode
 from app.integrations.flagsmith.crypto import decrypt_credential, encrypt_credential
 from app.integrations.prometheus.chronicle import record_prometheus_connection_event
 from app.integrations.prometheus.client import PrometheusClient
@@ -27,7 +28,9 @@ from app.integrations.prometheus.db_models import PrometheusIntegration
 from app.integrations.prometheus.exceptions import (
     PrometheusAuthenticationError,
     PrometheusConnectionError,
+    PrometheusInvalidResponseError,
     PrometheusQueryError,
+    PrometheusRateLimitError,
     PrometheusSSRFError,
 )
 from app.integrations.prometheus.schemas import (
@@ -46,16 +49,76 @@ def _get_integration_or_none(db: Session) -> Optional[PrometheusIntegration]:
     return db.execute(select(PrometheusIntegration)).scalar_one_or_none()
 
 
-def _handle_prometheus_error(exc: Exception) -> HTTPException:
+def _safe_prometheus_message(exc: Exception) -> str:
+    """Map a Prometheus exception to an operator-safe message."""
     if isinstance(exc, PrometheusSSRFError):
-        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"SSRF violation: {exc}")
+        return "The Prometheus URL is not permitted by security policy."
     if isinstance(exc, PrometheusAuthenticationError):
-        return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Authentication failure: {exc}")
+        return "Prometheus authentication failed."
+    if isinstance(exc, PrometheusRateLimitError):
+        return "Prometheus rate limit exceeded; try again later."
     if isinstance(exc, PrometheusConnectionError):
-        return HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Prometheus connectivity failure: {exc}")
+        return "Could not reach the Prometheus server."
     if isinstance(exc, PrometheusQueryError):
-        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"PromQL error: {exc}")
-    return HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+        return "Prometheus rejected the query."
+    if isinstance(exc, PrometheusInvalidResponseError):
+        return "Prometheus returned an invalid response."
+    return "Prometheus operation failed."
+
+
+def _safe_test_message(result) -> Optional[str]:
+    """Return a safe diagnostic message for a connection test result."""
+    if result.success:
+        return None
+    if result.stage == "AUTHENTICATION":
+        return "Prometheus authentication failed."
+    if result.stage == "CONNECTIVITY":
+        return "Could not reach the Prometheus server."
+    return "Prometheus connection test failed."
+
+
+def _safe_test_details(result) -> Dict[str, Any]:
+    """Expose only non-sensitive aggregate details from a connection test."""
+    allowed = {"available_metrics_count", "series_count", "status_code"}
+    return {
+        key: value
+        for key, value in (result.details or {}).items()
+        if key in allowed and isinstance(value, (int, float, bool))
+    }
+
+
+def _safe_stored_error(value: Optional[str]) -> Optional[str]:
+    """Avoid returning legacy raw error text stored before sanitization."""
+    if not value:
+        return None
+    allowed = {
+        "The Prometheus URL is not permitted by security policy.",
+        "Prometheus authentication failed.",
+        "Prometheus rate limit exceeded; try again later.",
+        "Could not reach the Prometheus server.",
+        "Prometheus rejected the query.",
+        "Prometheus returned an invalid response.",
+        "Prometheus operation failed.",
+        "Prometheus connection test failed.",
+    }
+    return value if value in allowed else "Prometheus connection test failed. See server logs."
+
+
+def _handle_prometheus_error(exc: Exception) -> HTTPException:
+    message = _safe_prometheus_message(exc)
+    if isinstance(exc, PrometheusSSRFError):
+        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
+    if isinstance(exc, PrometheusAuthenticationError):
+        return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=message)
+    if isinstance(exc, PrometheusRateLimitError):
+        return HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=message)
+    if isinstance(exc, PrometheusConnectionError):
+        return HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=message)
+    if isinstance(exc, PrometheusQueryError):
+        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
+    if isinstance(exc, PrometheusInvalidResponseError):
+        return HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=message)
+    return HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=message)
 
 
 # Test override hook for isolated mock client in automated testing
@@ -87,8 +150,8 @@ def _build_client_from_integration(
         password=password,
         bearer_token=bearer_token,
         verify_tls=integ.verify_tls,
-        allow_private_ips=getattr(settings, "PROMETHEUS_ALLOW_PRIVATE_IPS", True),
-        allow_insecure_http=getattr(settings, "PROMETHEUS_ALLOW_INSECURE_HTTP", True),
+        allow_private_ips=settings.PROMETHEUS_ALLOW_PRIVATE_IPS,
+        allow_insecure_http=settings.PROMETHEUS_ALLOW_INSECURE_HTTP,
     )
     return PrometheusClient(config=config, custom_client=_custom_prometheus_client)
 
@@ -118,7 +181,7 @@ def get_status(
         metric_mappings=integ.metric_mappings or {},
         last_connection_test_at=integ.last_connection_test_at,
         last_connection_test_success=integ.last_connection_test_success,
-        last_connection_test_error=integ.last_connection_test_error,
+        last_connection_test_error=_safe_stored_error(integ.last_connection_test_error),
         last_successful_connection_at=integ.last_successful_connection_at,
     )
 
@@ -127,7 +190,7 @@ def get_status(
     "/connect",
     response_model=PrometheusStatusResponse,
     summary="Connect and persist Prometheus credentials",
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(require_non_demo_mode)],
 )
 def connect_prometheus(
     req: PrometheusConnectRequest,
@@ -144,31 +207,33 @@ def connect_prometheus(
             password=req.password,
             bearer_token=req.bearer_token,
             verify_tls=req.verify_tls,
-            allow_private_ips=getattr(settings, "PROMETHEUS_ALLOW_PRIVATE_IPS", True),
-            allow_insecure_http=getattr(settings, "PROMETHEUS_ALLOW_INSECURE_HTTP", True),
+            allow_private_ips=settings.PROMETHEUS_ALLOW_PRIVATE_IPS,
+            allow_insecure_http=settings.PROMETHEUS_ALLOW_INSECURE_HTTP,
         )
         client = PrometheusClient(config=config, custom_client=_custom_prometheus_client)
         test_res = client.test_connection()
     except Exception as exc:
+        logger.warning("Prometheus connection attempt failed.", exc_info=True)
         record_prometheus_connection_event(
             action="CONNECT",
             api_url=req.api_url,
             success=False,
-            error_message=str(exc),
+            error_message=_safe_prometheus_message(exc),
         )
         raise _handle_prometheus_error(exc)
 
     if not test_res.success:
+        safe_message = _safe_test_message(test_res) or "Prometheus connection test failed."
         record_prometheus_connection_event(
             action="CONNECT",
             api_url=req.api_url,
             success=False,
-            error_message=test_res.message,
-            details=test_res.details,
+            error_message=safe_message,
+            details=_safe_test_details(test_res),
         )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Prometheus connection test failed: {test_res.message}",
+            detail=safe_message,
         )
 
     # 2. Encrypt credentials
@@ -211,15 +276,22 @@ def connect_prometheus(
         integ.last_successful_connection_at = now
         integ.updated_at = now
 
-    db.commit()
+    # Commit the connection state and its audit event atomically. If the
+    # Chronicle write fails, roll back so no connection is reported without
+    # matching audit evidence.
+    try:
+        record_prometheus_connection_event(
+            action="CONNECT",
+            api_url=req.api_url,
+            success=True,
+            details=_safe_test_details(test_res),
+            session=db,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(integ)
-
-    record_prometheus_connection_event(
-        action="CONNECT",
-        api_url=req.api_url,
-        success=True,
-        details=test_res.details,
-    )
 
     return get_status(db=db)
 
@@ -228,7 +300,7 @@ def connect_prometheus(
     "/test",
     response_model=PrometheusTestResponse,
     summary="Test currently active Prometheus connection",
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(require_non_demo_mode)],
 )
 def test_connection(
     db: Session = Depends(get_db),
@@ -247,45 +319,60 @@ def test_connection(
         client = _build_client_from_integration(integ, settings)
         test_res = client.test_connection()
     except Exception as exc:
+        logger.warning("Prometheus connection test failed.", exc_info=True)
         integ.last_connection_test_at = now
         integ.last_connection_test_success = False
-        integ.last_connection_test_error = str(exc)
+        integ.last_connection_test_error = _safe_prometheus_message(exc)
         integ.status = "FAILED"
-        db.commit()
 
-        record_prometheus_connection_event(
-            action="TEST",
-            api_url=integ.api_url,
-            success=False,
-            error_message=str(exc),
-        )
+        # Health-state update and failure audit event are one transaction.
+        try:
+            record_prometheus_connection_event(
+                action="TEST",
+                api_url=integ.api_url,
+                success=False,
+                error_message=_safe_prometheus_message(exc),
+                session=db,
+            )
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
         raise _handle_prometheus_error(exc)
 
+    safe_message = _safe_test_message(test_res)
+    safe_details = _safe_test_details(test_res)
     integ.last_connection_test_at = now
     integ.last_connection_test_success = test_res.success
-    integ.last_connection_test_error = test_res.message if not test_res.success else None
+    integ.last_connection_test_error = safe_message if not test_res.success else None
     if test_res.success:
         integ.status = "CONNECTED"
         integ.last_successful_connection_at = now
     else:
         integ.status = "FAILED"
-    db.commit()
 
-    record_prometheus_connection_event(
-        action="TEST",
-        api_url=integ.api_url,
-        success=test_res.success,
-        error_message=test_res.message if not test_res.success else None,
-        details=test_res.details,
-    )
+    # Health-state update and audit event are one transaction.
+    try:
+        record_prometheus_connection_event(
+            action="TEST",
+            api_url=integ.api_url,
+            success=test_res.success,
+            error_message=safe_message if not test_res.success else None,
+            details=safe_details,
+            session=db,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     return PrometheusTestResponse(
         success=test_res.success,
         stage=test_res.stage,
         error_type=test_res.error_type,
-        error_message=test_res.message if not test_res.success else None,
+        error_message=safe_message if not test_res.success else None,
         tested_at=now,
-        details=test_res.details,
+        details=safe_details,
     )
 
 
@@ -317,7 +404,7 @@ def list_metrics(
     "/mappings",
     response_model=PrometheusStatusResponse,
     summary="Update Prometheus metric and label mappings",
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(require_non_demo_mode)],
 )
 def update_mappings(
     req: PrometheusMetricMappingsRequest,
@@ -334,15 +421,21 @@ def update_mappings(
     clean_mappings = {k: v for k, v in req.model_dump().items() if v is not None}
     integ.metric_mappings = clean_mappings
     integ.updated_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(integ)
 
-    record_prometheus_connection_event(
-        action="UPDATE_MAPPINGS",
-        api_url=integ.api_url,
-        success=True,
-        details=clean_mappings,
-    )
+    # Commit the mapping change and its audit event atomically.
+    try:
+        record_prometheus_connection_event(
+            action="UPDATE_MAPPINGS",
+            api_url=integ.api_url,
+            success=True,
+            details=clean_mappings,
+            session=db,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    db.refresh(integ)
 
     return get_status(db=db)
 
@@ -350,7 +443,7 @@ def update_mappings(
 @router.delete(
     "/",
     summary="Disconnect Prometheus integration",
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(require_non_demo_mode)],
 )
 def disconnect_prometheus(
     db: Session = Depends(get_db),
@@ -364,12 +457,18 @@ def disconnect_prometheus(
     integ.status = "DISCONNECTED"
     integ.encrypted_credentials = None
     integ.updated_at = datetime.now(timezone.utc)
-    db.commit()
 
-    record_prometheus_connection_event(
-        action="DISCONNECT",
-        api_url=api_url,
-        success=True,
-    )
+    # Commit the disconnect and its audit event atomically.
+    try:
+        record_prometheus_connection_event(
+            action="DISCONNECT",
+            api_url=api_url,
+            success=True,
+            session=db,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     return {"message": "Prometheus integration disconnected successfully."}

@@ -1383,8 +1383,32 @@ class TestTargetedAuditVerification:
         now = datetime.now(timezone.utc)
         origin = "https://api.flagsmith.com/api/v1"
 
-        # 1. Complete with no issues -> Trusted
+        # 1. Complete, non-empty, fingerprinted with no issues -> Trusted
         trusted_snap = FlagsmithConfigurationSnapshot(
+            project_id=1,
+            project_name="P",
+            environment_id=2,
+            environment_name="E",
+            features=[FlagsmithFeature(id=1, name="checkout_v2", project=1)],
+            feature_states=[
+                FlagsmithFeatureState(
+                    id=1,
+                    feature_id=1,
+                    feature_name="checkout_v2",
+                    enabled=True,
+                    environment_id=2,
+                )
+            ],
+            source_origin=origin,
+            retrieved_at=now,
+            completeness=FlagsmithSnapshotCompleteness.COMPLETE,
+            issues=[],
+            fingerprint="sha256:abc123",
+        )
+        assert trusted_snap.is_trusted is True
+
+        # 1b. Complete but empty (no features/state/fingerprint) -> Untrusted
+        empty_complete_snap = FlagsmithConfigurationSnapshot(
             project_id=1,
             project_name="P",
             environment_id=2,
@@ -1396,7 +1420,7 @@ class TestTargetedAuditVerification:
             completeness=FlagsmithSnapshotCompleteness.COMPLETE,
             issues=[],
         )
-        assert trusted_snap.is_trusted is True
+        assert empty_complete_snap.is_trusted is False
 
         # 2. Partial -> Untrusted
         partial_snap = FlagsmithConfigurationSnapshot(

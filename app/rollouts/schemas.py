@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.utils.datetimes import UtcDateTime
 
 
 class CreateRolloutRequest(BaseModel):
@@ -45,10 +46,18 @@ class RolloutResponse(BaseModel):
     last_guard_recommendation: Optional[str] = None
     project_name: Optional[str] = None
     evidence_quality: Optional[str] = None
-    last_evaluated_at: Optional[datetime] = None
+    last_evaluated_at: Optional[UtcDateTime] = None
     consecutive_breaches: int = 0
-    created_at: datetime
-    updated_at: datetime
+    snapshot_provenance: Optional[str] = None
+    provenance_classification: str = "UNVERIFIED"
+    is_live_provenance: bool = False
+    is_synthetic: bool = False
+    is_historical_test: bool = False
+    gate_evidence_kind: str = "MISSING"
+    guard_evidence_kind: str = "MISSING"
+    operating_mode: str = "OPERATIONAL"
+    created_at: UtcDateTime
+    updated_at: UtcDateTime
 
 
 class GateEvaluateRequest(BaseModel):
@@ -65,8 +74,8 @@ class GuardEvaluateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     window_minutes: int = Field(default=5, ge=1, le=1440)
-    window_start: Optional[datetime] = None
-    window_end: Optional[datetime] = None
+    window_start: Optional[UtcDateTime] = None
+    window_end: Optional[UtcDateTime] = None
 
 
 class ChronicleTimelineEventResponse(BaseModel):
@@ -74,7 +83,7 @@ class ChronicleTimelineEventResponse(BaseModel):
 
     event_id: str
     event_type: str
-    event_timestamp: datetime
+    event_timestamp: UtcDateTime
     source_component: str
     evidence_kind: str
     payload: Dict[str, Any]

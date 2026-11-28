@@ -2,25 +2,28 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from datetime import datetime, timezone
 from typing import Any, Optional
-from urllib.parse import urlparse
+
+from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
+from app.services.errors import ChronicleWriteError
 from rampart.chronicle.models import ChronicleEvent, EventType, EvidenceKind
 from rampart.chronicle.repository import ChronicleRepository
 
 logger = logging.getLogger("rampart.integrations.prometheus.chronicle")
 
 
-def _sanitize_url_for_chronicle(url: str) -> str:
-    """Extract safe host/netloc from URL to prevent violating Chronicle URL restrictions."""
-    try:
-        parsed = urlparse(url)
-        return parsed.netloc or parsed.path or "prometheus_host"
-    except Exception:
-        return "prometheus_host"
+def _fingerprint_url_for_chronicle(url: str) -> str:
+    """Return a stable, non-reversible identifier for a configured endpoint.
+
+    Chronicle is readable by all authenticated roles, so internal hostnames and
+    IP addresses must not be persisted in audit payloads.
+    """
+    return hashlib.sha256(str(url).encode("utf-8")).hexdigest()[:16]
 
 
 def get_chronicle_repository() -> ChronicleRepository:
@@ -35,11 +38,16 @@ def record_prometheus_connection_event(
     success: bool,
     error_message: Optional[str] = None,
     details: Optional[dict[str, Any]] = None,
+    session: Optional[Session] = None,
 ) -> Optional[ChronicleEvent]:
-    """Record Prometheus configuration or health events in Chronicle."""
+    """Record Prometheus configuration or health events in Chronicle.
+
+    When ``session`` is provided the event is flushed into the caller's
+    transaction without committing; the caller must commit or roll back.
+    """
     repo = get_chronicle_repository()
     now = datetime.now(timezone.utc)
-    safe_host = _sanitize_url_for_chronicle(api_url)
+    endpoint_fingerprint = _fingerprint_url_for_chronicle(api_url)
 
     event_type = (
         EventType.OPERATOR_APPROVED_ACTION
@@ -62,7 +70,7 @@ def record_prometheus_connection_event(
     payload = {
         "integration": "prometheus",
         "action": action,
-        "api_host": safe_host,
+        "endpoint_fingerprint": endpoint_fingerprint,
         "success": success,
         "timestamp": now.isoformat(),
         "error_message": error_message,
@@ -78,8 +86,11 @@ def record_prometheus_connection_event(
             evidence_kind=evidence_kind,
             payload=payload,
             event_timestamp=now,
+            session=session,
         )
     except Exception as exc:
-        logger.error("Failed to record Prometheus event in Chronicle: %s", exc)
-        return None
+        logger.error("Failed to record Prometheus event in Chronicle.", exc_info=True)
+        raise ChronicleWriteError(
+            "Prometheus integration audit evidence could not be written to the Chronicle journal."
+        ) from exc
 

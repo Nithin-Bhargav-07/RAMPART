@@ -131,8 +131,8 @@ export const RegisterPage: React.FC = () => {
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center space-y-2">
           <Link to="/" className="inline-flex items-center gap-2.5 group">
-            <div className="h-11 w-11 rounded-xl bg-[#477BC4] dark:bg-[#83A9E8] flex items-center justify-center text-white dark:text-[#111318] shadow-2xs group-hover:bg-[#356BAF] dark:group-hover:bg-[#9AB9ED] transition-colors">
-              <RampartMark className="h-6 w-6 text-white dark:text-[#111318]" />
+            <div className="h-11 w-11 rounded-xl bg-[#1F1F1F] dark:bg-white flex items-center justify-center text-white dark:text-[#1F1F1F] shadow-2xs group-hover:bg-[#333333] dark:group-hover:bg-[#E5E5E5] transition-colors">
+              <RampartMark className="h-6 w-6 text-white dark:text-[#1F1F1F]" />
             </div>
             <span className="font-mono font-bold tracking-[0.18em] text-2xl text-stone-900 dark:text-stone-100">
               RAMPART
@@ -144,7 +144,7 @@ export const RegisterPage: React.FC = () => {
         </div>
 
         {/* Register Card */}
-        <Card className="shadow-lg border-stone-200/90 dark:border-brand-slate-border">
+        <Card className="shadow-lg border-[#E5E5E5] dark:border-[#2B3241]">
           <CardHeader>
             <CardTitle className="text-lg">Create Account</CardTitle>
             <CardDescription>
@@ -248,8 +248,8 @@ export const RegisterPage: React.FC = () => {
                 disabled={isSubmitting}
               />
 
-              <div className="flex items-center gap-2 p-2.5 rounded-lg bg-stone-50 dark:bg-slate-900/60 border border-stone-200/80 dark:border-brand-slate-border text-2xs text-stone-600 dark:text-stone-400">
-                <ShieldCheck className="h-4 w-4 text-[#477BC4] dark:text-[#83A9E8] shrink-0" />
+              <div className="flex items-center gap-2 p-2.5 rounded-lg bg-[#F4F4F4] dark:bg-[#12151D]/60 border border-[#E5E5E5] dark:border-[#2B3241] text-2xs text-[#777777] dark:text-[#A1A5B5]">
+                <ShieldCheck className="h-4 w-4 text-[#1F1F1F] dark:text-[#ECECF4] shrink-0" />
                 <span>
                   Self-registered accounts receive <strong>DEVELOPER</strong> role with read-only access.
                 </span>
@@ -267,9 +267,9 @@ export const RegisterPage: React.FC = () => {
               </Button>
             </form>
 
-            <div className="mt-5 text-center text-xs text-stone-600 dark:text-stone-400">
+            <div className="mt-5 text-center text-xs text-[#777777] dark:text-[#A1A5B5]">
               Already have an account?{' '}
-              <Link to="/login" className="text-[#477BC4] dark:text-[#83A9E8] hover:underline font-semibold">
+              <Link to="/login" className="text-[#1F1F1F] dark:text-white hover:underline font-semibold">
                 Sign In
               </Link>
             </div>
@@ -280,7 +280,7 @@ export const RegisterPage: React.FC = () => {
         <div className="text-center text-2xs text-stone-500 dark:text-stone-400 font-mono space-y-1">
           <p>Argon2id Hashing • HttpOnly Cookies • CSRF Protected</p>
           <p>
-            <Link to="/" className="text-[#477BC4] dark:text-[#83A9E8] hover:underline">
+            <Link to="/" className="text-[#777777] dark:text-[#A1A5B5] hover:text-[#1F1F1F] dark:hover:text-white hover:underline">
               ← Return to overview
             </Link>
           </p>

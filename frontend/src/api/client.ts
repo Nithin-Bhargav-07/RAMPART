@@ -20,8 +20,15 @@ export function getCsrfToken(): string | null {
   return inMemoryCsrfToken;
 }
 
+export type QueryParamValue =
+  | string
+  | number
+  | boolean
+  | Array<string | number>
+  | undefined;
+
 interface RequestOptions extends RequestInit {
-  params?: Record<string, string | number | boolean | undefined>;
+  params?: Record<string, QueryParamValue>;
 }
 
 export async function apiClient<T>(
@@ -34,7 +41,10 @@ export async function apiClient<T>(
   if (params) {
     const searchParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined) {
+      if (value === undefined) return;
+      if (Array.isArray(value)) {
+        value.forEach((item) => searchParams.append(key, String(item)));
+      } else {
         searchParams.append(key, String(value));
       }
     });

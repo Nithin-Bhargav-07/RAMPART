@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import List
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -21,6 +21,7 @@ from app.investigations.schemas import (
     UpdateInvestigationRequest,
 )
 from app.investigations.service import InvestigationService
+from app.services.errors import ChronicleWriteError
 from rampart.chronicle.repository import ChronicleRepository
 
 logger = logging.getLogger(__name__)
@@ -152,13 +153,22 @@ def update_investigation(
 ) -> InvestigationResponse:
     """Update investigation status or assignment (Admin/Operator only)."""
     chronicle_repo = _get_chronicle_repo(db)
-    updated = InvestigationService.update_investigation(
-        investigation_id=investigation_id,
-        payload=payload,
-        actor=actor,
-        db=db,
-        chronicle_repo=chronicle_repo,
-    )
+    try:
+        updated = InvestigationService.update_investigation(
+            investigation_id=investigation_id,
+            payload=payload,
+            actor=actor,
+            db=db,
+            chronicle_repo=chronicle_repo,
+        )
+    except ChronicleWriteError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Investigation evidence could not be written to the Chronicle journal; "
+                "the update was not saved."
+            ),
+        )
     return _serialize_investigation(updated, db)
 
 
@@ -194,11 +204,20 @@ def add_investigation_note(
 ) -> InvestigationNoteResponse:
     """Add an immutable timestamped note (all active roles including Developer)."""
     chronicle_repo = _get_chronicle_repo(db)
-    note = InvestigationService.add_note(
-        investigation_id=investigation_id,
-        content=payload.content,
-        author=author,
-        db=db,
-        chronicle_repo=chronicle_repo,
-    )
+    try:
+        note = InvestigationService.add_note(
+            investigation_id=investigation_id,
+            content=payload.content,
+            author=author,
+            db=db,
+            chronicle_repo=chronicle_repo,
+        )
+    except ChronicleWriteError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Note evidence could not be written to the Chronicle journal; "
+                "the note was not saved."
+            ),
+        )
     return _serialize_note(note)

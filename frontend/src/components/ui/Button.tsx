@@ -27,19 +27,19 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#477BC4] dark:focus-visible:ring-[#83A9E8] focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none';
+      'inline-flex items-center justify-center font-medium rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F1F1F] dark:focus-visible:ring-white focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none';
 
     const variants = {
       primary:
-        'bg-[#477BC4] hover:bg-[#356BAF] text-white dark:bg-[#83A9E8] dark:hover:bg-[#9AB9ED] dark:text-[#111318] font-semibold shadow-xs',
+        'bg-[#1F1F1F] hover:bg-[#333333] text-white dark:bg-white dark:hover:bg-[#E5E5E5] dark:text-[#1F1F1F] font-semibold shadow-xs',
       secondary:
-        'bg-[#EAF1FA] text-[#477BC4] hover:bg-[#dbe7f7] border border-[#477BC4]/25 dark:bg-[#26364B] dark:text-[#83A9E8] dark:hover:bg-[#2f425b] dark:border-[#83A9E8]/35 font-medium shadow-2xs',
+        'bg-[#F6F7ED] text-[#1F1F1F] hover:bg-[#EAECE0] border border-[#E5E5E5] dark:bg-[#202635] dark:text-[#ECECF4] dark:hover:bg-[#282F40] dark:border-[#2B3241] font-medium shadow-2xs',
       outline:
-        'border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] hover:bg-[#F9FAFB] dark:hover:bg-[#252D38] shadow-2xs',
+        'border border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] hover:bg-[#F4F4F4] dark:hover:bg-[#202635] shadow-2xs',
       ghost:
-        'text-[#626C7A] dark:text-[#A0A8B5] hover:text-[#202630] dark:hover:text-[#F1F3F6] hover:bg-[#EAF1FA]/60 dark:hover:bg-[#252D38]',
+        'text-[#777777] dark:text-[#A1A5B5] hover:text-[#1F1F1F] dark:hover:text-[#ECECF4] hover:bg-[#F4F4F4] dark:hover:bg-[#202635]',
       destructive:
-        'bg-[#E36B72] text-white hover:bg-[#d65961] active:bg-[#c44951] shadow-xs',
+        'bg-[#EF727C] text-white hover:bg-[#e85f6a] active:bg-[#db4d58] shadow-xs',
     };
 
     const sizes = {

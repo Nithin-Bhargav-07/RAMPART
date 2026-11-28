@@ -25,6 +25,12 @@ from app.integrations.prometheus.db_models import PrometheusIntegration
 from app.integrations.prometheus.normalizer import PrometheusNormalizer
 from app.integrations.prometheus.query import PrometheusMetricMapping
 from app.rollouts.db_models import GuardStateRecord, RolloutRecord
+from app.services.errors import (
+    ChronicleWriteError,
+    InvalidObservationWindowError,
+    PrometheusNotConfiguredError,
+    RolloutNotFoundError,
+)
 from app.services.gate_orchestrator import (
     _sanitize_payload_for_chronicle,
     build_rollout_config_from_record,
@@ -56,7 +62,9 @@ class GuardOrchestrator:
         """Construct an authenticated PrometheusClient and mapping from stored integration."""
         integ = db.execute(select(PrometheusIntegration)).scalar_one_or_none()
         if not integ or integ.status != "CONNECTED":
-            raise ValueError("Prometheus integration is not configured or not connected.")
+            raise PrometheusNotConfiguredError(
+                "Prometheus integration is not configured or not connected."
+            )
 
         username = None
         password = None
@@ -78,8 +86,8 @@ class GuardOrchestrator:
             password=password,
             bearer_token=bearer_token,
             verify_tls=integ.verify_tls,
-            allow_private_ips=settings.PROMETHEUS_ALLOW_PRIVATE_IPS if hasattr(settings, "PROMETHEUS_ALLOW_PRIVATE_IPS") else True,
-            allow_insecure_http=settings.PROMETHEUS_ALLOW_INSECURE_HTTP if hasattr(settings, "PROMETHEUS_ALLOW_INSECURE_HTTP") else True,
+            allow_private_ips=settings.PROMETHEUS_ALLOW_PRIVATE_IPS,
+            allow_insecure_http=settings.PROMETHEUS_ALLOW_INSECURE_HTTP,
         )
         mapping = PrometheusMetricMapping(**(integ.metric_mappings or {}))
         return PrometheusClient(config=config, custom_client=_custom_prometheus_client), mapping
@@ -126,14 +134,16 @@ class GuardOrchestrator:
         w_end = window_end if window_end.tzinfo else window_end.replace(tzinfo=timezone.utc)
 
         if w_start >= w_end:
-            raise ValueError(f"window_start ({w_start}) must be strictly before window_end ({w_end}).")
+            raise InvalidObservationWindowError(
+                "Observation window start must be strictly before window end."
+            )
 
         # 1. Fetch RolloutRecord
         rollout_rec = db.execute(
             select(RolloutRecord).where(RolloutRecord.rollout_id == rollout_id)
         ).scalar_one_or_none()
         if not rollout_rec:
-            raise ValueError(f"Rollout '{rollout_id}' not found.")
+            raise RolloutNotFoundError(f"Rollout '{rollout_id}' not found.")
 
         rollout_config = build_rollout_config_from_record(rollout_rec)
 
@@ -185,7 +195,84 @@ class GuardOrchestrator:
 
         now = datetime.now(timezone.utc)
 
-        # 6. Persist Updated GuardStateRecord
+        # 6. Record evidence in Chronicle before committing any state change.
+        # If evidence cannot be written, the evaluation must fail rather than
+        # silently advance rollout state without an audit record.
+        try:
+            # 6a. Primary Guard Assessment event (written first)
+            ass_payload = _sanitize_payload_for_chronicle(assessment.model_dump(mode="json"))
+            chronicle_repo.append_event(
+                event_type=EventType.GUARD_ASSESSMENT_CREATED,
+                environment=rollout_config.environment,
+                feature_name=rollout_config.feature_name,
+                source_component="guard",
+                evidence_kind=EvidenceKind.PRODUCTION,
+                payload=ass_payload,
+                experiment_id=rollout_config.experiment_id,
+                rollout_id=rollout_id,
+                event_timestamp=now,
+            )
+
+            # 6b. Metric Observation event
+            obs_payload = _sanitize_payload_for_chronicle(observation.model_dump(mode="json"))
+            chronicle_repo.append_event(
+                event_type=EventType.METRIC_OBSERVATION_RECORDED,
+                environment=rollout_config.environment,
+                feature_name=rollout_config.feature_name,
+                source_component="guard",
+                evidence_kind=EvidenceKind.PRODUCTION,
+                payload=obs_payload,
+                experiment_id=rollout_config.experiment_id,
+                rollout_id=rollout_id,
+                event_timestamp=now,
+            )
+
+            # 6c. Status Changed event (if status transitioned)
+            if previous_state.current_status != updated_state.current_status:
+                chronicle_repo.append_event(
+                    event_type=EventType.GUARD_RISK_STATUS_CHANGED,
+                    environment=rollout_config.environment,
+                    feature_name=rollout_config.feature_name,
+                    source_component="guard",
+                    evidence_kind=EvidenceKind.PRODUCTION,
+                    payload={
+                        "previous_status": previous_state.current_status.value,
+                        "new_status": updated_state.current_status.value,
+                        "consecutive_breaches": updated_state.consecutive_breaches,
+                    },
+                    experiment_id=rollout_config.experiment_id,
+                    rollout_id=rollout_id,
+                    event_timestamp=now,
+                )
+
+            # 6d. Recommendation Generated event
+            chronicle_repo.append_event(
+                event_type=EventType.GUARD_RECOMMENDATION_GENERATED,
+                environment=rollout_config.environment,
+                feature_name=rollout_config.feature_name,
+                source_component="guard",
+                evidence_kind=EvidenceKind.PRODUCTION,
+                payload={
+                    "recommendation": updated_state.last_recommendation.value,
+                    "overall_status": updated_state.current_status.value,
+                    "consecutive_breaches": updated_state.consecutive_breaches,
+                },
+                experiment_id=rollout_config.experiment_id,
+                rollout_id=rollout_id,
+                event_timestamp=now,
+            )
+        except Exception as exc:
+            db.rollback()
+            logger.error(
+                "Guard evaluation could not be written to Chronicle for rollout '%s'.",
+                rollout_id,
+                exc_info=True,
+            )
+            raise ChronicleWriteError(
+                "Guard evidence could not be written to the Chronicle journal."
+            ) from exc
+
+        # 7. Persist Updated GuardStateRecord
         if state_rec is None:
             state_rec = GuardStateRecord(
                 rollout_id=rollout_id,
@@ -213,7 +300,7 @@ class GuardOrchestrator:
             state_rec.state_payload = updated_state.to_dict()
             state_rec.updated_at = now
 
-        # 7. Update RolloutRecord
+        # 8. Update RolloutRecord
         rollout_rec.last_guard_status = assessment.overall_status.value
         rollout_rec.last_guard_recommendation = assessment.recommendation.value
         rollout_rec.last_guard_assessment = assessment.model_dump(mode="json")
@@ -223,7 +310,9 @@ class GuardOrchestrator:
         db.refresh(state_rec)
         db.refresh(rollout_rec)
 
-        # 7b. Persistent Investigation Record for meaningful findings (deduplicated by finding key)
+        # 9. Persistent Investigation Record for meaningful findings (deduplicated by finding key).
+        # The primary Guard assessment is already durably recorded above, so a
+        # finding-processing failure cannot erase the core audit evidence.
         try:
             from app.investigations.service import InvestigationService
             InvestigationService.process_guard_assessment_findings(
@@ -235,72 +324,5 @@ class GuardOrchestrator:
             )
         except Exception as exc:
             logger.error("Failed to process investigation findings for rollout '%s': %s", rollout_id, exc, exc_info=True)
-
-        # 8. Record in Chronicle
-        try:
-            # 8a. Metric Observation event
-            obs_payload = _sanitize_payload_for_chronicle(observation.model_dump(mode="json"))
-            chronicle_repo.append_event(
-                event_type=EventType.METRIC_OBSERVATION_RECORDED,
-                environment=rollout_config.environment,
-                feature_name=rollout_config.feature_name,
-                source_component="guard",
-                evidence_kind=EvidenceKind.PRODUCTION,
-                payload=obs_payload,
-                experiment_id=rollout_config.experiment_id,
-                rollout_id=rollout_id,
-                event_timestamp=now,
-            )
-
-            # 8b. Primary Guard Assessment event
-            ass_payload = _sanitize_payload_for_chronicle(assessment.model_dump(mode="json"))
-            chronicle_repo.append_event(
-                event_type=EventType.GUARD_ASSESSMENT_CREATED,
-                environment=rollout_config.environment,
-                feature_name=rollout_config.feature_name,
-                source_component="guard",
-                evidence_kind=EvidenceKind.PRODUCTION,
-                payload=ass_payload,
-                experiment_id=rollout_config.experiment_id,
-                rollout_id=rollout_id,
-                event_timestamp=now,
-            )
-
-            # 8c. Status Changed event (if status transitioned)
-            if previous_state.current_status != updated_state.current_status:
-                chronicle_repo.append_event(
-                    event_type=EventType.GUARD_RISK_STATUS_CHANGED,
-                    environment=rollout_config.environment,
-                    feature_name=rollout_config.feature_name,
-                    source_component="guard",
-                    evidence_kind=EvidenceKind.PRODUCTION,
-                    payload={
-                        "previous_status": previous_state.current_status.value,
-                        "new_status": updated_state.current_status.value,
-                        "consecutive_breaches": updated_state.consecutive_breaches,
-                    },
-                    experiment_id=rollout_config.experiment_id,
-                    rollout_id=rollout_id,
-                    event_timestamp=now,
-                )
-
-            # 8d. Recommendation Generated event
-            chronicle_repo.append_event(
-                event_type=EventType.GUARD_RECOMMENDATION_GENERATED,
-                environment=rollout_config.environment,
-                feature_name=rollout_config.feature_name,
-                source_component="guard",
-                evidence_kind=EvidenceKind.PRODUCTION,
-                payload={
-                    "recommendation": updated_state.last_recommendation.value,
-                    "overall_status": updated_state.current_status.value,
-                    "consecutive_breaches": updated_state.consecutive_breaches,
-                },
-                experiment_id=rollout_config.experiment_id,
-                rollout_id=rollout_id,
-                event_timestamp=now,
-            )
-        except Exception as exc:
-            logger.error("Failed to append Guard evaluation events to Chronicle: %s", exc)
 
         return assessment, updated_state

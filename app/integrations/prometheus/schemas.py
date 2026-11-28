@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any, Dict, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.integrations.prometheus.config import PrometheusAuthType
+from app.utils.datetimes import UtcDateTime
 
 
 class PrometheusConnectRequest(BaseModel):
@@ -33,10 +33,10 @@ class PrometheusStatusResponse(BaseModel):
     auth_type: Optional[str] = None
     verify_tls: bool = True
     metric_mappings: Dict[str, Any] = Field(default_factory=dict)
-    last_connection_test_at: Optional[datetime] = None
+    last_connection_test_at: Optional[UtcDateTime] = None
     last_connection_test_success: Optional[bool] = None
     last_connection_test_error: Optional[str] = None
-    last_successful_connection_at: Optional[datetime] = None
+    last_successful_connection_at: Optional[UtcDateTime] = None
 
 
 class PrometheusTestResponse(BaseModel):
@@ -46,7 +46,7 @@ class PrometheusTestResponse(BaseModel):
     stage: str
     error_type: Optional[str] = None
     error_message: Optional[str] = None
-    tested_at: datetime
+    tested_at: UtcDateTime
     details: Dict[str, Any] = Field(default_factory=dict)
 
 

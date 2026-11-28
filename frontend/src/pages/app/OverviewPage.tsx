@@ -6,9 +6,11 @@ import {
   Sliders,
   AlertCircle,
   ShieldAlert,
+  Presentation,
 } from 'lucide-react';
 import { PageHeader, Button, StatusBadge } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { useDemo } from '../../context/DemoContext';
 import { getHealth, getReadiness } from '../../api/health';
 import * as ccApi from '../../api/commandCenter';
 import * as rolloutApi from '../../api/rollouts';
@@ -32,6 +34,7 @@ import { IntegrationHealthCards } from '../../components/command_center/Integrat
 export const OverviewPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { demoStatus, openManager } = useDemo();
   const userRole = user?.role || 'DEVELOPER';
 
   // Section references for in-page navigation from summary cards
@@ -163,7 +166,7 @@ export const OverviewPage: React.FC = () => {
             ) : summary?.monitoring_status === 'PARTIALLY_CONFIGURED' ? (
               <StatusBadge status="WARNING" label="SETUP INCOMPLETE" />
             ) : (
-              <span className="px-2.5 py-0.5 text-2xs font-mono font-semibold uppercase tracking-wider rounded-full bg-[#F4F5F7] text-[#626C7A] dark:bg-[#252D38] dark:text-[#A0A8B5] border border-[#E1E5EB] dark:border-[#303946]">
+              <span className="px-2.5 py-0.5 text-2xs font-mono font-semibold uppercase tracking-wider rounded-full bg-[#F4F5F7] text-[#626C7A] dark:bg-[#202635] dark:text-[#A1A5B5] border border-[#E1E5EB] dark:border-[#2B3241]">
                 INTEGRATIONS NOT CONFIGURED
               </span>
             )}
@@ -171,7 +174,7 @@ export const OverviewPage: React.FC = () => {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="text-2xs font-mono text-[#8992A0] dark:text-[#737E8D] mr-1 hidden sm:block">
+            <div className="text-2xs font-mono text-[#8992A0] dark:text-[#777F90] mr-1 hidden sm:block">
               Updated: {formatLastUpdatedTime()}
             </div>
 
@@ -184,6 +187,16 @@ export const OverviewPage: React.FC = () => {
               title="Refresh operational telemetry and findings"
             >
               Refresh
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Presentation className="h-4 w-4" />}
+              onClick={openManager}
+              data-testid="open-demo-manager-btn"
+            >
+              {demoStatus?.active ? 'Demo Scenarios' : 'Demo Mode'}
             </Button>
 
             <Button

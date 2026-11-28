@@ -22,7 +22,9 @@ import {
   Badge,
   Button,
   EmptyState,
+  ErrorBanner,
 } from '../ui';
+import { ProvenanceBadge } from '../safety/ProvenanceBadge';
 import type {
   AttentionQueueItem,
   AssigneeUser,
@@ -33,6 +35,7 @@ import {
   AssignModal,
 } from './InvestigationActionModals';
 import * as invApi from '../../api/investigations';
+import { classifyApiError } from '../../utils/safetyUtils';
 
 interface AttentionQueueProps {
   items: AttentionQueueItem[];
@@ -51,10 +54,12 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
 }) => {
   const navigate = useNavigate();
   const [expandedRolloutId, setExpandedRolloutId] = useState<string | null>(null);
+  const [provenanceFilter, setProvenanceFilter] = useState<'all' | 'live' | 'demo'>('all');
 
   // Note entry state: key is investigationId, value is note draft
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [submittingNote, setSubmittingNote] = useState<Record<string, boolean>>({});
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Modals state
   const [resolvingFinding, setResolvingFinding] = useState<{ id: string; title: string } | null>(null);
@@ -62,6 +67,15 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
   const [assigningFinding, setAssigningFinding] = useState<{ id: string; currentAssigneeId?: number | null } | null>(null);
 
   const isOperatorOrAdmin = userRole === 'ADMIN' || userRole === 'OPERATOR';
+
+  const liveItems = items.filter((i) => i.provenance_classification === 'LIVE');
+  const demoItems = items.filter((i) => i.provenance_classification !== 'LIVE');
+  const displayedItems =
+    provenanceFilter === 'live'
+      ? liveItems
+      : provenanceFilter === 'demo'
+      ? demoItems
+      : items;
 
   const toggleExpand = (rolloutId: string) => {
     setExpandedRolloutId((prev) => (prev === rolloutId ? null : rolloutId));
@@ -90,70 +104,88 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
   };
 
   const handleAcknowledge = async (investigationId: string) => {
+    setActionError(null);
     try {
       await invApi.updateInvestigation(investigationId, { status: 'ACKNOWLEDGED' });
       onRefresh();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to acknowledge investigation.');
+      setActionError(classifyApiError(err).message);
     }
   };
 
   const handleMarkInvestigating = async (investigationId: string) => {
+    setActionError(null);
     try {
       await invApi.updateInvestigation(investigationId, { status: 'INVESTIGATING' });
       onRefresh();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to mark as investigating.');
+      setActionError(classifyApiError(err).message);
     }
   };
 
   const handleConfirmResolve = async (reason: string) => {
     if (!resolvingFinding) return;
-    await invApi.updateInvestigation(resolvingFinding.id, {
-      status: 'RESOLVED',
-      resolution_reason: reason,
-    });
-    setResolvingFinding(null);
-    onRefresh();
+    setActionError(null);
+    try {
+      await invApi.updateInvestigation(resolvingFinding.id, {
+        status: 'RESOLVED',
+        resolution_reason: reason,
+      });
+      setResolvingFinding(null);
+      onRefresh();
+    } catch (err) {
+      setActionError(classifyApiError(err).message);
+    }
   };
 
   const handleConfirmDismiss = async (reason: string) => {
     if (!dismissingFinding) return;
-    await invApi.updateInvestigation(dismissingFinding.id, {
-      status: 'DISMISSED',
-      resolution_reason: reason,
-    });
-    setDismissingFinding(null);
-    onRefresh();
+    setActionError(null);
+    try {
+      await invApi.updateInvestigation(dismissingFinding.id, {
+        status: 'DISMISSED',
+        resolution_reason: reason,
+      });
+      setDismissingFinding(null);
+      onRefresh();
+    } catch (err) {
+      setActionError(classifyApiError(err).message);
+    }
   };
 
   const handleConfirmAssign = async (assigneeId: number | null) => {
     if (!assigningFinding) return;
-    await invApi.updateInvestigation(assigningFinding.id, {
-      assignee_id: assigneeId ?? -1,
-    });
-    setAssigningFinding(null);
-    onRefresh();
+    setActionError(null);
+    try {
+      await invApi.updateInvestigation(assigningFinding.id, {
+        assignee_id: assigneeId ?? -1,
+      });
+      setAssigningFinding(null);
+      onRefresh();
+    } catch (err) {
+      setActionError(classifyApiError(err).message);
+    }
   };
 
   const handleAddNote = async (investigationId: string) => {
     const draft = noteDrafts[investigationId]?.trim();
     if (!draft) return;
     setSubmittingNote((prev) => ({ ...prev, [investigationId]: true }));
+    setActionError(null);
     try {
       await invApi.addInvestigationNote(investigationId, { content: draft });
       setNoteDrafts((prev) => ({ ...prev, [investigationId]: '' }));
       onRefresh();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to add note.');
+      setActionError(classifyApiError(err).message);
     } finally {
       setSubmittingNote((prev) => ({ ...prev, [investigationId]: false }));
     }
   };
 
   return (
-    <Card className="border-stone-200 dark:border-brand-slate-border">
-      <CardHeader className="border-b border-stone-200/80 dark:border-brand-slate-border/80">
+    <Card className="border-[#E5E5E5] dark:border-brand-slate-border">
+      <CardHeader className="border-b border-[#E5E5E5] dark:border-brand-slate-border/80">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -171,24 +203,74 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
               Active policy breaches, sustained threshold violations, and unresolved investigation findings requiring operator intervention.
             </CardDescription>
           </div>
+
+          {/* Provenance Filter Tabs */}
+          <div className="flex items-center gap-1 bg-[#F4F4F4] dark:bg-[#12151D] p-0.5 rounded-lg border border-[#E5E5E5] dark:border-[#2B3241] self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setProvenanceFilter('all')}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+                provenanceFilter === 'all'
+                  ? 'bg-[#1F1F1F] text-white dark:bg-[#202635] dark:text-[#ECECF4]'
+                  : 'text-[#777777] dark:text-[#A1A5B5] hover:text-[#1F1F1F]'
+              }`}
+            >
+              All ({items.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setProvenanceFilter('live')}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+                provenanceFilter === 'live'
+                  ? 'bg-[#1F1F1F] text-white dark:bg-[#202635] dark:text-[#ECECF4]'
+                  : 'text-[#777777] dark:text-[#A1A5B5] hover:text-[#1F1F1F]'
+              }`}
+            >
+              Live ({liveItems.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setProvenanceFilter('demo')}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+                provenanceFilter === 'demo'
+                  ? 'bg-[#1F1F1F] text-white dark:bg-[#202635] dark:text-[#ECECF4]'
+                  : 'text-[#777777] dark:text-[#A1A5B5] hover:text-[#1F1F1F]'
+              }`}
+            >
+              Demo / Simulated ({demoItems.length})
+            </button>
+          </div>
         </div>
       </CardHeader>
 
       <CardContent className="p-0">
+        {actionError && (
+          <div className="p-4 pb-0">
+            <ErrorBanner
+              title="Investigation action failed"
+              message={actionError}
+              onDismiss={() => setActionError(null)}
+            />
+          </div>
+        )}
         {isLoading ? (
-          <div className="p-8 text-center text-xs text-stone-500 animate-pulse">
+          <div className="p-8 text-center text-xs text-[#777777] animate-pulse">
             Loading operational attention queue...
           </div>
-        ) : items.length === 0 ? (
+        ) : displayedItems.length === 0 ? (
           <EmptyState
-            icon={<CheckCircle2 className="h-8 w-8 text-stone-400 dark:text-slate-500" />}
-            title="No Items in Attention Queue"
-            description="No active policy breaches, critical metric violations, or open operator investigations require intervention."
+            icon={<CheckCircle2 className="h-8 w-8 text-[#999999] dark:text-slate-500" />}
+            title={provenanceFilter === 'live' ? 'All Live Systems Nominal' : 'No Items in Attention Queue'}
+            description={
+              provenanceFilter === 'live'
+                ? 'No active policy breaches, critical metric violations, or open operator investigations require intervention on live rollouts.'
+                : 'No items matching the selected provenance filter.'
+            }
             className="py-12"
           />
         ) : (
           <div className="divide-y divide-stone-200/80 dark:divide-brand-slate-border/80">
-            {items.map((item) => {
+            {displayedItems.map((item) => {
               const isExpanded = expandedRolloutId === item.rollout_id;
               const hasCritical = item.highest_severity === 'CRITICAL';
               const m = item.metric_details;
@@ -198,8 +280,8 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                   key={item.rollout_id}
                   className={`transition-colors ${
                     isExpanded
-                      ? 'bg-stone-50/50 dark:bg-brand-slate-shell/60'
-                      : 'hover:bg-stone-50/30 dark:hover:bg-brand-slate-shell/30'
+                      ? 'bg-[#F4F4F4] dark:bg-brand-slate-shell/60'
+                      : 'hover:bg-[#F4F4F4] dark:hover:bg-brand-slate-shell/30'
                   }`}
                 >
                   {/* Collapsed Header Bar */}
@@ -210,7 +292,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                     <div className="flex items-start lg:items-center gap-3">
                       <button
                         type="button"
-                        className="mt-0.5 lg:mt-0 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 p-1"
+                        className="mt-0.5 lg:mt-0 text-[#999999] hover:text-[#1F1F1F] dark:hover:text-stone-200 p-1"
                         aria-label={isExpanded ? 'Collapse row' : 'Expand row'}
                       >
                         {isExpanded ? (
@@ -222,12 +304,18 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
 
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono font-semibold text-sm text-stone-900 dark:text-stone-100">
+                          <span className="font-mono font-semibold text-sm text-[#1F1F1F] dark:text-stone-100">
                             {item.feature_name}
                           </span>
-                          <span className="text-2xs font-mono text-stone-400 dark:text-stone-500">
+                          <span className="text-2xs font-mono text-[#999999] dark:text-[#777777]">
                             ({item.rollout_id.slice(0, 8)})
                           </span>
+                          <ProvenanceBadge provenance={item.provenance_classification} size="sm" />
+                          {item.is_synthetic && (
+                            <span className="px-1.5 py-0.5 text-3xs font-mono font-semibold rounded bg-[#FDF9ED] text-[#7B5B28] dark:bg-[#282216] dark:text-[#E6B45C] border border-[#E8DAB2] dark:border-[#463923]">
+                              SIMULATED FINDING
+                            </span>
+                          )}
                           <Badge variant="neutral" size="sm">
                             {item.project_name || 'Flagsmith'}
                           </Badge>
@@ -249,8 +337,8 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                             size="sm"
                             className={
                               hasCritical
-                                ? 'bg-[#FDF1F2] text-[#8B2127] border-[#F4B6BA] dark:bg-[#2D1B1E] dark:text-[#F09B9F] dark:border-[#4F2B30]'
-                                : 'bg-[#FCF7ED] text-[#7D5715] border-[#F2D79E] dark:bg-[#2C2417] dark:text-[#E6C078] dark:border-[#4D3E25]'
+                                ? 'bg-[#FDF1F2] text-[#8B2127] border-[#F4B6BA] dark:bg-[#2B171A] dark:text-[#EF727C] dark:border-[#4E2228]'
+                                : 'bg-[#FCF7ED] text-[#7D5715] border-[#F2D79E] dark:bg-[#282216] dark:text-[#E6B45C] dark:border-[#463923]'
                             }
                           >
                             {item.highest_severity}
@@ -262,8 +350,8 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                     <div className="flex flex-wrap items-center gap-3 lg:gap-4 pl-7 lg:pl-0 text-xs">
                       {/* Metric info */}
                       {item.main_metric && (
-                        <div className="font-mono text-stone-700 dark:text-stone-300">
-                          <span className="text-stone-400 dark:text-stone-500 text-2xs mr-1">
+                        <div className="font-mono text-[#1F1F1F] dark:text-stone-300">
+                          <span className="text-[#999999] dark:text-[#777777] text-2xs mr-1">
                             {item.main_metric}:
                           </span>
                           <span className="font-semibold text-rose-600 dark:text-rose-400">
@@ -286,12 +374,12 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                       )}
 
                       {/* Evaluated at */}
-                      <div className="text-2xs text-stone-400 font-mono">
+                      <div className="text-2xs text-[#999999] font-mono">
                         {formatTimeAgo(item.last_evaluated_at)}
                       </div>
 
                       {/* Assigned Operator */}
-                      <div className="flex items-center gap-1 text-2xs text-stone-500 dark:text-stone-400">
+                      <div className="flex items-center gap-1 text-2xs text-[#777777] dark:text-[#999999]">
                         <User className="h-3 w-3" />
                         <span>
                           {item.assigned_operator ? `@${item.assigned_operator}` : 'Unassigned'}
@@ -306,7 +394,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                           e.stopPropagation();
                           navigate(`/app/rollouts/${item.rollout_id}`);
                         }}
-                        className="text-xs text-[#477BC4] dark:text-[#83A9E8] hover:text-[#356BAF] dark:hover:text-[#9AB9ED] p-1.5 h-auto"
+                        className="text-xs text-[#1F1F1F] dark:text-[#ECECF4] hover:underline p-1.5 h-auto"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Button>
@@ -315,14 +403,14 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
 
                   {/* Expanded Detail Panel */}
                   {isExpanded && (
-                    <div className="border-t border-stone-200/80 dark:border-brand-slate-border/80 p-5 space-y-6 bg-white dark:bg-brand-slate-card">
+                    <div className="border-t border-[#E5E5E5] dark:border-brand-slate-border/80 p-5 space-y-6 bg-white dark:bg-brand-slate-card">
                       {/* Metric Comparison & Observation Section */}
                       <div>
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-[#777777] dark:text-[#999999] mb-3">
                           Telemetry & Threshold Comparison
                         </h4>
                         {m ? (
-                          <div className="p-4 rounded-lg border border-stone-200 dark:border-brand-slate-border bg-stone-50/50 dark:bg-brand-slate-shell/40 space-y-3">
+                          <div className="p-4 rounded-lg border border-[#E5E5E5] dark:border-brand-slate-border bg-[#F4F4F4] dark:bg-brand-slate-shell/40 space-y-3">
                             <div className="flex items-center justify-between">
                               <span className="font-mono font-semibold text-xs text-stone-800 dark:text-stone-200 truncate">
                                 {m.metric_name}
@@ -346,52 +434,52 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
 
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
                               <div>
-                                <span className="text-2xs text-stone-400 block">Observed</span>
+                                <span className="text-2xs text-[#999999] block">Observed</span>
                                 <span className="font-bold text-rose-600 dark:text-rose-400">
                                   {m.observed_value_formatted}
                                 </span>
                               </div>
                               <div>
-                                <span className="text-2xs text-stone-400 block">Freshness</span>
-                                <span className="text-stone-600 dark:text-stone-300">
+                                <span className="text-2xs text-[#999999] block">Freshness</span>
+                                <span className="text-[#777777] dark:text-stone-300">
                                   {m.evidence_freshness_seconds !== undefined &&
                                   m.evidence_freshness_seconds !== null
                                     ? `${Math.round(m.evidence_freshness_seconds)}s ago`
-                                    : '—'}
+                                    : 'Not recorded'}
                                 </span>
                               </div>
                               <div>
-                                <span className="text-2xs text-stone-400 block">Configured Threshold</span>
-                                <span className="text-stone-700 dark:text-stone-300">
+                                <span className="text-2xs text-[#999999] block">Configured Threshold</span>
+                                <span className="text-[#1F1F1F] dark:text-stone-300">
                                   {formatMetricNumber(m.configured_threshold)}
                                 </span>
                               </div>
                               <div>
-                                <span className="text-2xs text-stone-400 block">Evidence Quality</span>
-                                <span className="text-stone-700 dark:text-stone-300">
+                                <span className="text-2xs text-[#999999] block">Evidence Quality</span>
+                                <span className="text-[#1F1F1F] dark:text-stone-300">
                                   {m.evidence_quality}
                                 </span>
                               </div>
                             </div>
 
                             {/* Comparison block */}
-                            <div className="pt-2 border-t border-stone-200/60 dark:border-brand-slate-border/60">
+                            <div className="pt-2 border-t border-[#E5E5E5]/60 dark:border-brand-slate-border/60">
                               {m.has_valid_comparison ? (
                                 <div className="grid grid-cols-2 gap-4 text-xs font-mono">
                                   <div>
-                                    <span className="text-2xs text-stone-400 block">Control Baseline</span>
-                                    <span className="text-stone-700 dark:text-stone-300 font-semibold">
+                                    <span className="text-2xs text-[#999999] block">Control Baseline</span>
+                                    <span className="text-[#1F1F1F] dark:text-stone-300 font-semibold">
                                       {formatMetricNumber(m.control_value)}
-                                      <span className="text-2xs text-stone-400 block font-normal">
+                                      <span className="text-2xs text-[#999999] block font-normal">
                                         (Samples: {m.sample_count_control ?? '—'})
                                       </span>
                                     </span>
                                   </div>
                                   <div>
-                                    <span className="text-2xs text-stone-400 block">Canary Treatment</span>
-                                    <span className="text-stone-700 dark:text-stone-300 font-semibold">
+                                    <span className="text-2xs text-[#999999] block">Canary Treatment</span>
+                                    <span className="text-[#1F1F1F] dark:text-stone-300 font-semibold">
                                       {formatMetricNumber(m.treatment_value)}
-                                      <span className="text-2xs text-stone-400 block font-normal">
+                                      <span className="text-2xs text-[#999999] block font-normal">
                                         (Samples: {m.sample_count_treatment ?? '—'})
                                       </span>
                                     </span>
@@ -405,7 +493,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                             </div>
                           </div>
                         ) : (
-                          <div className="text-xs text-stone-500 italic">
+                          <div className="text-xs text-[#777777] italic">
                             No granular telemetry details available for this evaluation window.
                           </div>
                         )}
@@ -413,7 +501,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
 
                       {/* Unresolved Findings List */}
                       <div>
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-[#777777] dark:text-[#999999] mb-3">
                           Active Findings & Operator Actions
                         </h4>
                         <div className="space-y-4">
@@ -421,20 +509,20 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                             item.investigations.map((finding) => (
                               <div
                                 key={finding.id}
-                                className="p-4 rounded-lg border border-stone-200 dark:border-brand-slate-border bg-stone-50/40 dark:bg-brand-slate-shell/30 space-y-3"
+                                className="p-4 rounded-lg border border-[#E5E5E5] dark:border-brand-slate-border bg-[#F4F4F4] dark:bg-brand-slate-shell/30 space-y-3"
                               >
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                   <div>
                                     <div className="flex items-center gap-2">
-                                      <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                                      <span className="text-sm font-semibold text-[#1F1F1F] dark:text-stone-100">
                                         {finding.title}
                                       </span>
-                                      <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-stone-200 dark:bg-slate-700 text-stone-700 dark:text-stone-300">
+                                      <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-stone-200 dark:bg-slate-700 text-[#1F1F1F] dark:text-stone-300">
                                         {finding.finding_key}
                                       </span>
                                     </div>
                                     {finding.description && (
-                                      <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
+                                      <p className="text-xs text-[#777777] dark:text-[#999999] mt-1">
                                         {finding.description}
                                       </p>
                                     )}
@@ -447,8 +535,8 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                       size="sm"
                                       className={
                                         finding.severity === 'CRITICAL'
-                                          ? 'bg-[#FDF1F2] text-[#8B2127] dark:bg-[#2D1B1E] dark:text-[#F09B9F] border-[#F4B6BA] dark:border-[#4F2B30]'
-                                          : 'bg-[#FCF7ED] text-[#7D5715] dark:bg-[#2C2417] dark:text-[#E6C078] border-[#F2D79E] dark:border-[#4D3E25]'
+                                          ? 'bg-[#FDF1F2] text-[#8B2127] dark:bg-[#2B171A] dark:text-[#EF727C] border-[#F4B6BA] dark:border-[#4E2228]'
+                                          : 'bg-[#FCF7ED] text-[#7D5715] dark:bg-[#282216] dark:text-[#E6B45C] border-[#F2D79E] dark:border-[#463923]'
                                       }
                                     >
                                       {finding.severity}
@@ -456,21 +544,21 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                   </div>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3 text-2xs text-stone-500 font-mono">
+                                <div className="flex flex-wrap items-center gap-3 text-2xs text-[#777777] font-mono">
                                   <span>First seen: {new Date(finding.first_seen_at).toLocaleTimeString()}</span>
                                   <span>·</span>
                                   <span>Occurrences: {finding.occurrence_count}</span>
                                   <span>·</span>
                                   <span>
                                     Owner:{' '}
-                                    <strong className="text-stone-700 dark:text-stone-300">
+                                    <strong className="text-[#1F1F1F] dark:text-stone-300">
                                       {finding.assignee_username ? `@${finding.assignee_username}` : 'Unassigned'}
                                     </strong>
                                   </span>
                                 </div>
 
                                 {/* Operator Action Buttons */}
-                                <div className="pt-2 border-t border-stone-200/80 dark:border-brand-slate-border/80 flex flex-wrap items-center justify-between gap-2">
+                                <div className="pt-2 border-t border-[#E5E5E5] dark:border-brand-slate-border/80 flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex flex-wrap items-center gap-2">
                                     {isOperatorOrAdmin ? (
                                       <>
@@ -526,13 +614,13 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                               title: finding.title,
                                             })
                                           }
-                                          className="text-stone-500 hover:text-rose-600"
+                                          className="text-[#777777] hover:text-rose-600"
                                         >
                                           Dismiss
                                         </Button>
                                       </>
                                     ) : (
-                                      <span className="text-2xs text-stone-500 italic">
+                                      <span className="text-2xs text-[#777777] italic">
                                         Read-only mode. Operator or Admin role required to transition investigation status.
                                       </span>
                                     )}
@@ -543,19 +631,19 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                     size="sm"
                                     onClick={() => navigate(`/app/rollouts/${item.rollout_id}`)}
                                     leftIcon={<ExternalLink className="h-3.5 w-3.5" />}
-                                    className="text-xs text-[#477BC4] dark:text-[#83A9E8] hover:text-[#356BAF] dark:hover:text-[#9AB9ED]"
+                                    className="text-xs text-[#1F1F1F] dark:text-[#ECECF4] hover:underline"
                                   >
                                     Open Rollout Detail
                                   </Button>
                                 </div>
 
                                 {/* Investigation Notes Thread */}
-                                <div className="mt-3 pt-3 border-t border-stone-200/60 dark:border-brand-slate-border/60 space-y-2">
-                                  <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300">
+                                <div className="mt-3 pt-3 border-t border-[#E5E5E5]/60 dark:border-brand-slate-border/60 space-y-2">
+                                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1F1F1F] dark:text-stone-300">
                                     <MessageSquare className="h-3.5 w-3.5" />
                                     <span>Operator Notes</span>
                                     {finding.notes && finding.notes.length > 0 && (
-                                      <span className="text-2xs text-stone-400">
+                                      <span className="text-2xs text-[#999999]">
                                         ({finding.notes.length})
                                       </span>
                                     )}
@@ -567,10 +655,10 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                       {finding.notes.map((note) => (
                                         <div
                                           key={note.id}
-                                          className="p-2.5 rounded bg-white dark:bg-brand-slate-card border border-stone-200 dark:border-brand-slate-border text-xs"
+                                          className="p-2.5 rounded bg-white dark:bg-brand-slate-card border border-[#E5E5E5] dark:border-brand-slate-border text-xs"
                                         >
-                                          <div className="flex items-center justify-between text-2xs text-stone-500 font-mono mb-1">
-                                            <span className="font-semibold text-stone-700 dark:text-stone-300">
+                                          <div className="flex items-center justify-between text-2xs text-[#777777] font-mono mb-1">
+                                            <span className="font-semibold text-[#1F1F1F] dark:text-stone-300">
                                               @{note.author_username} ({note.author_role})
                                             </span>
                                             <span>{new Date(note.created_at).toLocaleString()}</span>
@@ -582,7 +670,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                       ))}
                                     </div>
                                   ) : (
-                                    <div className="text-2xs text-stone-400 italic">
+                                    <div className="text-2xs text-[#999999] italic">
                                       No notes recorded yet.
                                     </div>
                                   )}
@@ -605,7 +693,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                                           handleAddNote(String(finding.id));
                                         }
                                       }}
-                                      className="flex-1 text-xs rounded-md border border-[#E1E5EB] dark:border-[#303946] bg-white dark:bg-[#202630] text-[#202630] dark:text-[#F1F3F6] px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#477BC4] dark:focus:ring-[#83A9E8]"
+                                      className="flex-1 text-xs rounded-md border border-[#E5E5E5] dark:border-[#2B3241] bg-white dark:bg-[#191E29] text-[#1F1F1F] dark:text-[#ECECF4] px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#1F1F1F] dark:focus:ring-white"
                                     />
                                     <Button
                                       variant="primary"
@@ -621,7 +709,7 @@ export const AttentionQueue: React.FC<AttentionQueueProps> = ({
                               </div>
                             ))
                           ) : (
-                            <div className="text-xs text-stone-500 italic">
+                            <div className="text-xs text-[#777777] italic">
                               No unresolved finding records associated with this rollout.
                             </div>
                           )}

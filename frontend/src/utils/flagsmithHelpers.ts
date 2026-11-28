@@ -27,8 +27,19 @@ export function formatTimeAgo(timestamp?: string | null, referenceNow?: Date): s
   return date.toLocaleDateString();
 }
 
+export interface SnapshotStatus {
+  badgeStatus: 'CONNECTED' | 'STALE' | 'UNCONFIGURED' | 'WARNING';
+  label: string;
+  isStale: boolean;
+  /** True when the stored snapshot was captured from a different project/environment than the saved target. */
+  isTargetMismatch: boolean;
+  /** Human readable explanation of the mismatch, when one exists. */
+  mismatchDescription?: string;
+}
+
 /**
- * Categorize snapshot availability and freshness into standard statuses:
+ * Categorize snapshot availability, target alignment and freshness into standard statuses:
+ * - 'SNAPSHOT TARGET MISMATCH' (stored snapshot belongs to another project/environment)
  * - 'SNAPSHOT AVAILABLE'
  * - 'SNAPSHOT STALE' (stale > 24h or flagged by backend)
  * - 'SNAPSHOT UNAVAILABLE'
@@ -36,20 +47,21 @@ export function formatTimeAgo(timestamp?: string | null, referenceNow?: Date): s
 export function getSnapshotStatus(
   status: FlagsmithIntegrationStatus | null,
   snapshot: FlagsmithSnapshotSummary | null
-): {
-  badgeStatus: 'CONNECTED' | 'STALE' | 'UNCONFIGURED';
-  label: string;
-  isStale: boolean;
-  isAvailable: boolean;
-} {
+): SnapshotStatus {
   if (!status?.is_configured || !snapshot) {
     return {
       badgeStatus: 'UNCONFIGURED',
       label: 'SNAPSHOT UNAVAILABLE',
       isStale: false,
-      isAvailable: false,
+      isTargetMismatch: false,
     };
   }
+
+  const target = getSnapshotTarget(status);
+  const isTargetMismatch =
+    target.isKnown &&
+    (snapshot.project_id !== target.projectId ||
+      snapshot.environment_id !== target.environmentId);
 
   const isStale = Boolean(
     status.is_snapshot_stale ||
@@ -58,12 +70,22 @@ export function getSnapshotStatus(
         status.snapshot_freshness_seconds > 86400)
   );
 
+  if (isTargetMismatch) {
+    return {
+      badgeStatus: 'WARNING',
+      label: 'SNAPSHOT TARGET MISMATCH',
+      isStale,
+      isTargetMismatch: true,
+      mismatchDescription: `This snapshot was captured from ${snapshot.project_name} / ${snapshot.environment_name}, but the saved target is ${target.label}. It does not describe the environment you are about to roll out to.`,
+    };
+  }
+
   if (isStale) {
     return {
       badgeStatus: 'STALE',
       label: 'SNAPSHOT STALE',
       isStale: true,
-      isAvailable: true,
+      isTargetMismatch: false,
     };
   }
 
@@ -71,8 +93,54 @@ export function getSnapshotStatus(
     badgeStatus: 'CONNECTED',
     label: 'SNAPSHOT AVAILABLE',
     isStale: false,
-    isAvailable: true,
+    isTargetMismatch: false,
   };
+}
+
+export interface SnapshotTarget {
+  projectId: number | null;
+  environmentId: number | null;
+  /** "Project / Environment" label for messages, or null when no target is saved. */
+  label: string | null;
+  isKnown: boolean;
+}
+
+/**
+ * Extract the saved Flagsmith target (project + environment) the app is pointed at.
+ */
+export function getSnapshotTarget(status: FlagsmithIntegrationStatus | null): SnapshotTarget {
+  const projectId = status?.is_configured ? status.selected_project_id ?? null : null;
+  const environmentId = status?.is_configured ? status.selected_environment_id ?? null : null;
+
+  if (projectId === null || environmentId === null) {
+    return { projectId: null, environmentId: null, label: null, isKnown: false };
+  }
+
+  const projectLabel = status?.selected_project_name || `project ${projectId}`;
+  const environmentLabel = status?.selected_environment_name || `environment ${environmentId}`;
+
+  return {
+    projectId,
+    environmentId,
+    label: `${projectLabel} / ${environmentLabel}`,
+    isKnown: true,
+  };
+}
+
+/**
+ * Keep only snapshots captured from the saved target. Passes everything through when
+ * no target is saved, so an unconfigured selection never silently hides snapshots.
+ */
+export function filterSnapshotsForTarget(
+  snapshots: FlagsmithSnapshotSummary[],
+  status: FlagsmithIntegrationStatus | null
+): FlagsmithSnapshotSummary[] {
+  const target = getSnapshotTarget(status);
+  if (!target.isKnown) return snapshots;
+  return snapshots.filter(
+    (snapshot) =>
+      snapshot.project_id === target.projectId && snapshot.environment_id === target.environmentId
+  );
 }
 
 /**

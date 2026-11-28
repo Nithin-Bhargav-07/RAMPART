@@ -155,6 +155,14 @@ class FlagsmithFeatureState(BaseModel):
     )
 
 
+class SnapshotProvenance(str, Enum):
+    """Origin and authenticity classification of a configuration snapshot."""
+
+    FLAGSMITH_LIVE = "FLAGSMITH_LIVE"
+    SYNTHETIC_FIXTURE = "SYNTHETIC_FIXTURE"
+    LOCAL_IMPORT = "LOCAL_IMPORT"
+
+
 class FlagsmithConfigurationSnapshot(BaseModel):
     """Comprehensive, deterministic snapshot of Flagsmith configuration for an environment.
 
@@ -177,14 +185,33 @@ class FlagsmithConfigurationSnapshot(BaseModel):
     completeness: FlagsmithSnapshotCompleteness = FlagsmithSnapshotCompleteness.COMPLETE
     issues: List[str] = Field(default_factory=list)
     fingerprint: str = ""
+    provenance: SnapshotProvenance = SnapshotProvenance.SYNTHETIC_FIXTURE
+    integration_id: Optional[int] = None
 
     @property
-    def is_trusted(self) -> bool:
-        """Indicates whether the snapshot is complete and trusted for safety evaluation."""
+    def is_complete(self) -> bool:
+        """Indicates whether the snapshot is complete and issue-free for structural evaluation.
+
+        Structural completeness is independent of origin: a synthetic fixture may be
+        complete, but only live capture yields genuine production evidence.
+        """
         return (
             self.completeness == FlagsmithSnapshotCompleteness.COMPLETE
             and len(self.issues) == 0
+            and bool(self.fingerprint)
+            and len(self.features) > 0
+            and len(self.feature_states) > 0
         )
+
+    @property
+    def is_live_provenance(self) -> bool:
+        """Indicates whether this snapshot has verified live Flagsmith provenance."""
+        return self.provenance == SnapshotProvenance.FLAGSMITH_LIVE
+
+    @property
+    def is_trusted(self) -> bool:
+        """Indicates structural completeness (deprecated alias for is_complete)."""
+        return self.is_complete
 
 
 class ConnectionTestResult(BaseModel):

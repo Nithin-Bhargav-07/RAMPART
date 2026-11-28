@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.v1.investigations import _serialize_investigation
+from app.demo.state import is_demo_mode_active
 from app.command_center.schemas import (
     AttentionQueueItem,
     AttentionQueueMetricDetails,
@@ -21,10 +22,36 @@ from app.integrations.flagsmith.db_models import FlagsmithIntegration, Flagsmith
 from app.integrations.prometheus.db_models import PrometheusIntegration
 from app.investigations.db_models import InvestigationRecord
 from app.rollouts.db_models import GuardStateRecord, RolloutRecord
+from app.rollouts.provenance import classify_rollout_provenance
 from rampart.chronicle.models import EventType
 from rampart.chronicle.repository import ChronicleRepository
 
 logger = logging.getLogger(__name__)
+
+
+def _gate_status_from_event(event: Any) -> Optional[str]:
+    """Classify a Gate Chronicle event without assuming CREATED means READY."""
+    event_type = event.event_type.value
+    if event_type == EventType.GATE_ASSESSMENT_BLOCKED.value:
+        return "BLOCKED"
+    if event_type == EventType.GATE_ASSESSMENT_WARNING.value:
+        return "WARNING"
+    if event_type == EventType.GATE_ASSESSMENT_READY.value:
+        return "READY"
+
+    payload = event.payload or {}
+    for key in ("overall_status", "status", "decision", "overall_decision"):
+        value = payload.get(key)
+        if not value:
+            continue
+        normalized = str(value).upper()
+        if "BLOCK" in normalized:
+            return "BLOCKED"
+        if "WARN" in normalized:
+            return "WARNING"
+        if "READY" in normalized:
+            return "READY"
+    return None
 
 
 class CommandCenterService:
@@ -37,24 +64,58 @@ class CommandCenterService:
         chronicle_repo: ChronicleRepository,
     ) -> CommandCenterSummaryResponse:
         """Calculate operational summary counts, Gate breakdown, and integration health."""
-        now = datetime.now(timezone.utc)
+        demo_active = is_demo_mode_active()
+        if demo_active:
+            from app.demo.seeder import DEMO_ANCHOR_TIME
+            now = DEMO_ANCHOR_TIME
+        else:
+            now = datetime.now(timezone.utc)
         one_day_ago = now - timedelta(hours=24)
 
-        # 1. Active Rollouts (only explicit ACTIVE state, excluding paused/draft/completed)
-        active_rollouts_count = db.execute(
-            select(func.count(RolloutRecord.id)).where(RolloutRecord.status == "ACTIVE")
-        ).scalar() or 0
+        all_rollouts = db.execute(select(RolloutRecord)).scalars().all()
+        prov_map = {r.rollout_id: classify_rollout_provenance(r, db) for r in all_rollouts}
+
+        # 1. Operational Active Rollouts: strictly requires ACTIVE lifecycle, excluding demo and test
+        active_rollouts_count = sum(
+            1
+            for r in all_rollouts
+            if r.status == "ACTIVE"
+            and prov_map[r.rollout_id].provenance_classification not in ("DEMO", "HISTORICAL_TEST")
+        )
+
+        demo_rollouts_count = sum(
+            1
+            for r in all_rollouts
+            if prov_map[r.rollout_id].provenance_classification == "DEMO"
+        )
+        historical_test_rollouts_count = sum(
+            1
+            for r in all_rollouts
+            if prov_map[r.rollout_id].provenance_classification == "HISTORICAL_TEST"
+        )
+        total_rollouts_count = len(all_rollouts)
 
         # 2. Needs Attention: Unresolved Critical and Warning investigations
+        # Operational health counts strictly exclude demo and historical test records.
         active_inv_stmt = select(InvestigationRecord).where(
             InvestigationRecord.status.not_in(["RESOLVED", "DISMISSED"])
         )
         active_investigations = db.execute(active_inv_stmt).scalars().all()
 
-        crit_count = sum(1 for inv in active_investigations if inv.severity == "CRITICAL")
-        warn_count = sum(1 for inv in active_investigations if inv.severity in ("WARNING", "AT_RISK"))
-        info_count = sum(1 for inv in active_investigations if inv.severity in ("INFO", "INFORMATIONAL"))
+        live_investigations = []
+        demo_investigations = []
+        for inv in active_investigations:
+            r_prov = prov_map.get(inv.rollout_id)
+            if r_prov and r_prov.provenance_classification not in ("DEMO", "HISTORICAL_TEST"):
+                live_investigations.append(inv)
+            else:
+                demo_investigations.append(inv)
+
+        crit_count = sum(1 for inv in live_investigations if inv.severity == "CRITICAL")
+        warn_count = sum(1 for inv in live_investigations if inv.severity in ("WARNING", "AT_RISK"))
+        info_count = sum(1 for inv in live_investigations if inv.severity in ("INFO", "INFORMATIONAL"))
         needs_attention_count = crit_count + warn_count
+        demo_attention_count = len(demo_investigations)
 
         # 3. Gate Assessments performed in the last 24h
         gate_events = chronicle_repo.list_events(
@@ -68,21 +129,28 @@ class CommandCenterService:
             end_time=now,
             limit=200,
         )
-        gate_assessments_24h_count = len(gate_events)
-        ready_count = 0
-        gate_warn_count = 0
-        blocked_count = 0
-
+        # One Gate evaluation emits both a CREATED event and an outcome event.
+        # Deduplicate by assessment_id so a single assessment is counted once.
+        unique_assessments: Dict[str, Optional[str]] = {}
+        anonymous_events = []
         for ev in gate_events:
-            ev_type = ev.event_type.value
-            decision = ev.payload.get("decision") or ev.payload.get("overall_decision") or ""
-            decision_upper = f"{ev_type} {str(decision)}".upper()
-            if "BLOCK" in decision_upper:
-                blocked_count += 1
-            elif "WARN" in decision_upper:
-                gate_warn_count += 1
+            assessment_id = (ev.payload or {}).get("assessment_id")
+            status = _gate_status_from_event(ev)
+            if assessment_id:
+                key = str(assessment_id)
+                if key not in unique_assessments or unique_assessments[key] is None:
+                    unique_assessments[key] = status
             else:
-                ready_count += 1
+                anonymous_events.append(ev)
+
+        classified_statuses = list(unique_assessments.values()) + [
+            _gate_status_from_event(ev) for ev in anonymous_events
+        ]
+
+        gate_assessments_24h_count = len(unique_assessments) + len(anonymous_events)
+        ready_count = sum(1 for status in classified_statuses if status == "READY")
+        gate_warn_count = sum(1 for status in classified_statuses if status == "WARNING")
+        blocked_count = sum(1 for status in classified_statuses if status == "BLOCKED")
 
         # Fallback if no Chronicle events in last 24h: check rollouts updated in 24h
         if gate_assessments_24h_count == 0:
@@ -94,13 +162,15 @@ class CommandCenterService:
             ).scalars().all()
             for r in rollouts_24h:
                 gate_assessments_24h_count += 1
-                status_str = (r.last_gate_status or "READY").upper()
+                status_str = (r.last_gate_status or "").upper()
                 if "BLOCK" in status_str:
                     blocked_count += 1
-                elif "WARN" in status_str:
-                    gate_warn_count += 1
-                else:
+                elif "READY" in status_str:
                     ready_count += 1
+                else:
+                    # UNVERIFIED/STALE/MISSING (and any unknown non-ready state)
+                    # must never be presented as READY.
+                    gate_warn_count += 1
 
         # 4. Flagsmith Health
         fs_rec = db.execute(select(FlagsmithIntegration)).scalar_one_or_none()
@@ -114,9 +184,13 @@ class CommandCenterService:
             and fs_rec.status != "DISCONNECTED"
         )
         fs_is_connected = fs_is_configured and fs_rec.status == "CONNECTED"
-        fs_has_trusted = latest_snap is not None and bool(latest_snap.is_trusted)
+        fs_has_live_snap = (
+            latest_snap is not None
+            and getattr(latest_snap, "provenance", None) == "FLAGSMITH_LIVE"
+            and bool(latest_snap.is_trusted)
+        )
         fs_freshness = None
-        if latest_snap and latest_snap.retrieved_at:
+        if latest_snap and latest_snap.retrieved_at and getattr(latest_snap, "provenance", None) == "FLAGSMITH_LIVE":
             retrieved = latest_snap.retrieved_at
             if retrieved.tzinfo is None:
                 retrieved = retrieved.replace(tzinfo=timezone.utc)
@@ -131,9 +205,16 @@ class CommandCenterService:
             is_connected=fs_is_connected,
             status=fs_rec.status if fs_rec else "UNCONFIGURED",
             target_info=fs_target_info,
-            last_activity_at=latest_snap.retrieved_at if latest_snap else (fs_rec.last_connection_test_at if fs_rec else None),
+            last_activity_at=(
+                latest_snap.retrieved_at
+                if latest_snap and getattr(latest_snap, "provenance", None) == "FLAGSMITH_LIVE"
+                else (fs_rec.last_connection_test_at if fs_rec else None)
+            ),
             freshness_seconds=fs_freshness,
-            has_trusted_evidence=fs_has_trusted,
+            has_trusted_evidence=fs_has_live_snap,
+            latest_snapshot_provenance=(
+                getattr(latest_snap, "provenance", None) if latest_snap else None
+            ),
             last_error=fs_rec.last_connection_test_error if fs_rec else None,
         )
 
@@ -179,7 +260,10 @@ class CommandCenterService:
             unavailable_name = "Flagsmith" if not fs_is_connected else "Prometheus"
             monitoring_status = "ONE_UNAVAILABLE"
             monitoring_label = f"{unavailable_name} Unavailable"
-        elif not fs_has_trusted or (fs_freshness and fs_freshness > 86400):
+        elif demo_active:
+            monitoring_status = "BOTH_CONNECTED_HEALTHY"
+            monitoring_label = "Simulated Demo Integrations"
+        elif not fs_has_live_snap or (fs_freshness and fs_freshness > 86400):
             monitoring_status = "DEGRADED"
             monitoring_label = "Flagsmith Evidence Stale"
         elif not prometheus_health.has_trusted_evidence:
@@ -208,6 +292,11 @@ class CommandCenterService:
             flagsmith_health=flagsmith_health,
             prometheus_health=prometheus_health,
             last_refreshed_at=now,
+            operating_mode="DEMO" if demo_active else "OPERATIONAL",
+            demo_rollouts_count=demo_rollouts_count,
+            historical_test_rollouts_count=historical_test_rollouts_count,
+            total_rollouts_count=total_rollouts_count,
+            demo_attention_count=demo_attention_count,
         )
 
     @classmethod
@@ -274,15 +363,70 @@ class CommandCenterService:
                     assigned_operator = inv.assignee.username
                     break
 
-            # Guard assessment details
+            # Guard assessment details.
+            # Canonical GuardAssessments store `metric_evaluations`; older records
+            # used `rule_results`. Read both shapes, but never invent a metric.
             assessment = r.last_guard_assessment or {}
-            rule_results = assessment.get("rule_results", [])
-            breached_rule = next((rr for rr in rule_results if rr.get("breached")), None)
-            if not breached_rule and rule_results:
-                breached_rule = rule_results[0]
+            evaluations = (
+                assessment.get("metric_evaluations")
+                or assessment.get("rule_results")
+                or []
+            )
+            breached_evaluation = next(
+                (
+                    ev
+                    for ev in evaluations
+                    if str(ev.get("severity", "")).upper() in ("WARNING", "AT_RISK", "CRITICAL")
+                ),
+                None,
+            )
+            if breached_evaluation is None and evaluations:
+                breached_evaluation = evaluations[0]
 
-            main_metric = breached_rule.get("metric_name") if breached_rule else "http_error_rate"
-            obs_val = breached_rule.get("observed_value") if breached_rule else None
+            main_metric = ""
+            obs_val = None
+            ctrl_val = None
+            trt_val = None
+            absolute_difference = None
+            relative_difference = None
+            configured_threshold = None
+
+            if breached_evaluation:
+                main_metric = str(breached_evaluation.get("metric_name") or "")
+                trt_val = breached_evaluation.get("treatment_value")
+                obs_val = (
+                    trt_val
+                    if trt_val is not None
+                    else breached_evaluation.get("observed_value")
+                )
+                ctrl_val = breached_evaluation.get("control_value")
+                absolute_difference = breached_evaluation.get("absolute_difference")
+                relative_difference = breached_evaluation.get("relative_difference")
+
+                triggered_rules = breached_evaluation.get("triggered_rules") or []
+                if triggered_rules:
+                    configured_threshold = triggered_rules[0].get("threshold")
+                if configured_threshold is None:
+                    configured_threshold = breached_evaluation.get("threshold")
+
+            # Assessment-level values are the pre-canonical layout; use them only
+            # when the per-metric evaluation does not carry its own values.
+            if ctrl_val is None:
+                ctrl_val = assessment.get("control_value")
+            if trt_val is None:
+                trt_val = assessment.get("treatment_value")
+            if absolute_difference is None:
+                absolute_difference = assessment.get("absolute_difference")
+            if relative_difference is None:
+                relative_difference = assessment.get("relative_difference")
+
+            sample_counts = assessment.get("sample_counts") or {}
+            sample_count_control = sample_counts.get("control")
+            if sample_count_control is None:
+                sample_count_control = assessment.get("sample_count_control")
+            sample_count_treatment = sample_counts.get("treatment")
+            if sample_count_treatment is None:
+                sample_count_treatment = assessment.get("sample_count_treatment")
 
             # Formatted observed value
             if obs_val is not None:
@@ -295,7 +439,20 @@ class CommandCenterService:
             else:
                 obs_val_fmt = "Unavailable"
 
-            evidence_quality = assessment.get("evidence_quality") or "MEDIUM"
+            # Evidence quality and recommendation are only meaningful when the
+            # assessment recorded an observation for the evaluated metric. Without
+            # one, the panel must not claim strong evidence or a rollback action.
+            has_observation = obs_val is not None and bool(main_metric)
+            if has_observation:
+                evidence_quality = str(assessment.get("evidence_quality") or "INSUFFICIENT").upper()
+                guard_recommendation = (
+                    r.last_guard_recommendation
+                    or assessment.get("recommendation")
+                    or "INVESTIGATE"
+                )
+            else:
+                evidence_quality = "INSUFFICIENT"
+                guard_recommendation = "INVESTIGATE"
 
             # Duration sustained breach
             guard_state = db.execute(
@@ -316,32 +473,30 @@ class CommandCenterService:
                 or r.updated_at
             )
 
-            # Metric comparison details
+            # Metric comparison details (omitted entirely when nothing was evaluated)
             metric_details = None
-            ctrl_val = assessment.get("control_value")
-            trt_val = assessment.get("treatment_value")
-            has_comparison = ctrl_val is not None and trt_val is not None
-
-            metric_details = AttentionQueueMetricDetails(
-                metric_name=main_metric,
-                observed_value=obs_val,
-                observed_value_formatted=obs_val_fmt,
-                control_value=ctrl_val,
-                treatment_value=trt_val,
-                has_valid_comparison=has_comparison,
-                absolute_difference=assessment.get("absolute_difference"),
-                relative_difference=assessment.get("relative_difference"),
-                sample_count_control=assessment.get("sample_count_control"),
-                sample_count_treatment=assessment.get("sample_count_treatment"),
-                window_start=assessment.get("window_start"),
-                window_end=assessment.get("window_end"),
-                configured_threshold=breached_rule.get("threshold") if breached_rule else None,
-                evidence_freshness_seconds=assessment.get("evidence_freshness_seconds"),
-                evidence_quality=evidence_quality,
-                guard_recommendation=r.last_guard_recommendation or assessment.get("recommendation") or "HOLD",
-            )
+            if breached_evaluation and main_metric:
+                metric_details = AttentionQueueMetricDetails(
+                    metric_name=main_metric,
+                    observed_value=obs_val,
+                    observed_value_formatted=obs_val_fmt,
+                    control_value=ctrl_val,
+                    treatment_value=trt_val,
+                    has_valid_comparison=ctrl_val is not None and trt_val is not None,
+                    absolute_difference=absolute_difference,
+                    relative_difference=relative_difference,
+                    sample_count_control=sample_count_control,
+                    sample_count_treatment=sample_count_treatment,
+                    window_start=assessment.get("window_start"),
+                    window_end=assessment.get("window_end"),
+                    configured_threshold=configured_threshold,
+                    evidence_freshness_seconds=assessment.get("evidence_freshness_seconds"),
+                    evidence_quality=evidence_quality,
+                    guard_recommendation=guard_recommendation,
+                )
 
             serialized_invs = [_serialize_investigation(inv, db) for inv in invs]
+            prov = classify_rollout_provenance(r, db)
 
             queue_items.append(
                 AttentionQueueItem(
@@ -360,6 +515,10 @@ class CommandCenterService:
                     duration_sustained_breach=duration_sustained_breach,
                     last_evaluated_at=last_evaluated_at,
                     assigned_operator=assigned_operator,
+                    provenance_classification=prov.provenance_classification,
+                    is_synthetic=prov.is_synthetic,
+                    is_historical_test=prov.is_historical_test,
+                    evidence_kind=prov.guard_evidence_kind,
                     investigations=serialized_invs,
                     metric_details=metric_details,
                 )
@@ -378,7 +537,11 @@ class CommandCenterService:
         hours: int = 24,
     ) -> List[CommandCenterActivityItem]:
         """Retrieve chronological audit activity feed from Chronicle events in the last 24h."""
-        now = datetime.now(timezone.utc)
+        if is_demo_mode_active():
+            from app.demo.seeder import DEMO_ANCHOR_TIME
+            now = DEMO_ANCHOR_TIME
+        else:
+            now = datetime.now(timezone.utc)
         start_time = now - timedelta(hours=hours)
 
         relevant_types = [
@@ -516,7 +679,7 @@ class CommandCenterService:
                     target=f"Rollout {inv.rollout_id}",
                     evidence=f"Finding '{inv.finding_key}' is in {inv.status} state with {inv.occurrence_count} occurrences.",
                     action_type="NAVIGATE",
-                    action_url=f"/app/rollouts/{inv.rollout_id}?tab=investigation",
+                    action_url=f"/app/rollouts/{inv.rollout_id}?tab=investigations",
                     action_label="Review Investigation",
                     severity="CRITICAL",
                     required_role="DEVELOPER",
@@ -543,7 +706,7 @@ class CommandCenterService:
                         target=f"Rollout {inv.rollout_id}",
                         evidence=f"Active since {inv.first_seen_at.strftime('%Y-%m-%d %H:%M UTC')}.",
                         action_type="NAVIGATE",
-                        action_url=f"/app/rollouts/{inv.rollout_id}?tab=investigation",
+                        action_url=f"/app/rollouts/{inv.rollout_id}?tab=investigations",
                         action_label="Assign Operator",
                         severity="WARNING",
                         required_role="OPERATOR",
@@ -630,6 +793,21 @@ class CommandCenterService:
                             action_url="/app/settings",
                             action_label="Retrieve Snapshot",
                             severity="INFO",
+                            required_role="ADMIN",
+                        )
+                    )
+                elif getattr(latest_snap, "provenance", None) != "FLAGSMITH_LIVE":
+                    recommendations.append(
+                        RecommendedActionItem(
+                            id="rec-flagsmith-synthetic",
+                            title="Synchronize Live Flagsmith Snapshot",
+                            reason="Current snapshot is a synthetic fixture; live production monitoring requires an authentic snapshot.",
+                            target="Flagsmith Integration",
+                            evidence="Snapshot was generated as an offline/test fixture without live Flagsmith provenance.",
+                            action_type="NAVIGATE",
+                            action_url="/app/settings",
+                            action_label="Retrieve Live Snapshot",
+                            severity="WARNING",
                             required_role="ADMIN",
                         )
                     )

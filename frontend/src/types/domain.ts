@@ -18,6 +18,7 @@ export interface HealthStatus {
   status: string;
   version?: string;
   environment?: string;
+  operating_mode?: string;
 }
 
 export interface ReadinessStatus {
@@ -54,6 +55,14 @@ export interface RolloutSummary {
   evidence_quality?: string | null;
   last_evaluated_at?: string | null;
   consecutive_breaches?: number;
+  snapshot_provenance?: string | null;
+  provenance_classification?: 'LIVE' | 'DEMO' | 'HISTORICAL_TEST' | 'UNVERIFIED';
+  is_live_provenance?: boolean;
+  is_synthetic?: boolean;
+  is_historical_test?: boolean;
+  gate_evidence_kind?: 'LIVE' | 'SIMULATED' | 'MISSING' | 'UNVERIFIED';
+  guard_evidence_kind?: 'LIVE' | 'SIMULATED' | 'MISSING' | 'UNVERIFIED';
+  operating_mode?: 'OPERATIONAL' | 'DEMO' | 'TEST';
   created_at: string;
   updated_at: string;
 }
@@ -112,6 +121,16 @@ export interface RolloutFlagsmithContext {
   snapshot_id?: string | null;
   has_snapshot: boolean;
   is_trusted: boolean;
+  is_complete?: boolean;
+  provenance?: 'FLAGSMITH_LIVE' | 'SYNTHETIC_FIXTURE' | 'LOCAL_IMPORT' | null;
+  is_live_provenance?: boolean;
+  is_synthetic?: boolean;
+  provenance_classification?: 'LIVE' | 'DEMO' | 'HISTORICAL_TEST' | 'UNVERIFIED';
+  is_historical_test?: boolean;
+  gate_evidence_kind?: 'LIVE' | 'SIMULATED' | 'MISSING' | 'UNVERIFIED';
+  guard_evidence_kind?: 'LIVE' | 'SIMULATED' | 'MISSING' | 'UNVERIFIED';
+  operating_mode?: 'OPERATIONAL' | 'DEMO' | 'TEST';
+  integration_id?: number | null;
   completeness?: string | null;
   fingerprint?: string | null;
   retrieved_at?: string | null;
@@ -154,6 +173,8 @@ export interface FlagsmithIntegrationStatus {
   last_successful_connection_at?: string | null;
   last_snapshot_retrieval_at?: string | null;
   has_trusted_snapshot?: boolean;
+  has_live_snapshot?: boolean;
+  latest_snapshot_provenance?: string | null;
   latest_snapshot_fingerprint?: string | null;
   latest_snapshot_completeness?: string | null;
   snapshot_freshness_seconds?: number | null;
@@ -204,11 +225,16 @@ export interface FlagsmithSnapshotSummary {
   fingerprint: string;
   completeness: string;
   is_trusted: boolean;
+  is_complete?: boolean;
+  provenance?: 'FLAGSMITH_LIVE' | 'SYNTHETIC_FIXTURE' | 'LOCAL_IMPORT';
+  is_live_provenance?: boolean;
+  integration_id?: number | null;
   features_count: number;
   feature_states_count: number;
   segments_count: number;
   feature_segments_count: number;
   issues: string[];
+  feature_names?: string[];
   retrieved_at: string;
   created_at: string;
 }
@@ -222,11 +248,53 @@ export interface FlagsmithDisconnectResponse {
 export interface PrometheusIntegrationStatus {
   is_configured: boolean;
   status: string;
-  server_url?: string | null;
+  api_url?: string | null;
+  auth_type?: string | null;
+  verify_tls?: boolean;
+  metric_mappings?: Record<string, unknown>;
   last_connection_test_at?: string | null;
   last_connection_test_success?: boolean | null;
   last_connection_test_error?: string | null;
   last_successful_connection_at?: string | null;
+}
+
+export type PrometheusAuthType = 'NONE' | 'BASIC' | 'BEARER';
+
+export interface PrometheusConnectRequest {
+  api_url: string;
+  auth_type?: PrometheusAuthType;
+  username?: string | null;
+  password?: string | null;
+  bearer_token?: string | null;
+  verify_tls?: boolean;
+}
+
+export interface PrometheusTestResponse {
+  success: boolean;
+  stage: string;
+  error_type?: string | null;
+  error_message?: string | null;
+  tested_at: string;
+  details: Record<string, unknown>;
+}
+
+export interface PrometheusMetricMappings {
+  evaluations_metric?: string | null;
+  http_requests_metric?: string | null;
+  latency_bucket_metric?: string | null;
+  feature_label?: string | null;
+  variant_label?: string | null;
+  outcome_label?: string | null;
+  error_outcome_value?: string | null;
+  success_outcome_value?: string | null;
+  extra_labels?: Record<string, string>;
+  custom_traffic_query?: string | null;
+  custom_error_query?: string | null;
+  custom_latency_p95_query?: string | null;
+}
+
+export interface PrometheusDisconnectResponse {
+  message: string;
 }
 
 export type RolloutLifecycleState =
@@ -253,6 +321,15 @@ export interface RolloutLifecycleTransition {
 export interface RolloutLifecycleTransitionRequest {
   target_state: RolloutLifecycleState;
   reason?: string | null;
+}
+
+export interface CreateRolloutRequest {
+  snapshot_id: string;
+  feature_name: string;
+  canary_percentage?: number | null;
+  guard_policy?: Record<string, any> | null;
+  required_metrics?: string[] | null;
+  minimum_traffic_per_window?: number;
 }
 
 export type InvestigationStatus =
@@ -343,6 +420,7 @@ export interface MonitoringIntegrationHealth {
   last_activity_at?: string | null;
   freshness_seconds?: number | null;
   has_trusted_evidence: boolean;
+  latest_snapshot_provenance?: string | null;
   last_error?: string | null;
 }
 
@@ -357,6 +435,11 @@ export interface CommandCenterSummaryResponse {
   flagsmith_health: MonitoringIntegrationHealth;
   prometheus_health: MonitoringIntegrationHealth;
   last_refreshed_at: string;
+  operating_mode?: string;
+  demo_rollouts_count?: number;
+  historical_test_rollouts_count?: number;
+  total_rollouts_count?: number;
+  demo_attention_count?: number;
 }
 
 export interface AttentionQueueMetricDetails {
@@ -395,6 +478,10 @@ export interface AttentionQueueItem {
   duration_sustained_breach?: string | null;
   last_evaluated_at?: string | null;
   assigned_operator?: string | null;
+  provenance_classification?: 'LIVE' | 'DEMO' | 'HISTORICAL_TEST' | 'UNVERIFIED';
+  is_synthetic?: boolean;
+  is_historical_test?: boolean;
+  evidence_kind?: string;
   investigations: Investigation[];
   metric_details?: AttentionQueueMetricDetails | null;
 }

@@ -9,3 +9,4 @@ export * from './app/GatePage';
 export * from './app/GuardPage';
 export * from './app/ChroniclePage';
 export * from './app/SettingsPage';
+export * from './app/DocsPage';

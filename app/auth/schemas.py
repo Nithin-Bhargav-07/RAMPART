@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 import re
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.auth.models import UserRole
+from app.utils.datetimes import UtcDateTime
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -146,9 +146,9 @@ class UserResponse(BaseModel):
     role: str
     is_active: bool
     full_name: Optional[str] = None
-    created_at: datetime
-    updated_at: datetime
-    last_login_at: Optional[datetime] = None
+    created_at: UtcDateTime
+    updated_at: UtcDateTime
+    last_login_at: Optional[UtcDateTime] = None
 
 
 # Backward-compatible alias

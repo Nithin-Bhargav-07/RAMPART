@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import enum
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.utils.datetimes import UtcDateTime
 
 
 class InvestigationStatus(str, enum.Enum):
@@ -90,7 +91,7 @@ class InvestigationNoteResponse(BaseModel):
     author_username: str
     author_role: str
     content: str
-    created_at: datetime
+    created_at: UtcDateTime
 
 
 class InvestigationResponse(BaseModel):
@@ -117,12 +118,12 @@ class InvestigationResponse(BaseModel):
     evaluation_history: List[Dict[str, Any]] = Field(default_factory=list)
     notes_count: int = 0
     notes: List[InvestigationNoteResponse] = Field(default_factory=list)
-    first_seen_at: datetime
-    last_seen_at: datetime
-    created_at: datetime
-    updated_at: datetime
-    resolved_at: Optional[datetime] = None
-    dismissed_at: Optional[datetime] = None
+    first_seen_at: UtcDateTime
+    last_seen_at: UtcDateTime
+    created_at: UtcDateTime
+    updated_at: UtcDateTime
+    resolved_at: Optional[UtcDateTime] = None
+    dismissed_at: Optional[UtcDateTime] = None
 
 
 class AssigneeResponse(BaseModel):

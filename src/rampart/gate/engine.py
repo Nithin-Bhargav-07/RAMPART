@@ -112,7 +112,14 @@ class GateEngine:
                 f"{', '.join(sorted(readiness_result.missing_metrics))}."
             )
 
-        unattributed = [m.metric_name for m in readiness_result.metrics if not m.distinguishes_variants]
+        # Only metrics that were actually checked can be declared as lacking
+        # attribution; UNVERIFIED means attribution was never evaluated.
+        unattributed = [
+            m.metric_name
+            for m in readiness_result.metrics
+            if not m.distinguishes_variants
+            and m.status in (ReadinessStatus.AVAILABLE, ReadinessStatus.STALE)
+        ]
         if unattributed:
             blocking_reasons.append(
                 f"[MONITORING_ATTRIBUTION] Metrics lack variant attribution: "

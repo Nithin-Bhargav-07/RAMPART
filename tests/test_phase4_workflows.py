@@ -34,6 +34,8 @@ from app.main import create_app
 from app.rollouts.db_models import GuardStateRecord, RolloutRecord
 from app.services import gate_orchestrator, guard_orchestrator
 from app.services.monitoring_worker import MonitoringWorker
+from rampart.chronicle.models import EventType, EvidenceKind
+from rampart.chronicle.repository import ChronicleRepository
 
 
 # ── Test Client & Database Fixtures ──────────────────────────────────────────
@@ -150,6 +152,8 @@ def seed_trusted_snapshot(db_factory) -> str:
         fingerprint=snapshot_model.fingerprint,
         completeness="COMPLETE",
         is_trusted=True,
+        provenance="FLAGSMITH_LIVE",
+        integration_id=1,
         features_count=2,
         feature_states_count=2,
         segments_count=0,
@@ -399,6 +403,41 @@ class TestGateOperationalWorkflow:
         # Check rollout status transitioned to GATE_EVALUATED
         rollout = test_app.get(f"/api/v1/rollouts/{rollout_id}").json()
         assert rollout["status"] == "GATE_EVALUATED"
+
+    def test_gate_events_are_recorded_as_simulated_evidence(self, test_app: TestClient) -> None:
+        """Gate scenarios are deterministic simulations and must never be recorded as production evidence."""
+        snap_id = seed_trusted_snapshot(test_app.db_factory)
+        create_resp = test_app.post(
+            "/api/v1/rollouts/",
+            json={"snapshot_id": snap_id, "feature_name": "checkout_button", "minimum_traffic_per_window": 200},
+        )
+        rollout_id = create_resp.json()["rollout_id"]
+
+        eval_resp = test_app.post(f"/api/v1/rollouts/{rollout_id}/gate/evaluate")
+        assert eval_resp.status_code == 200
+
+        repo = ChronicleRepository(session_factory=test_app.db_factory)
+        events = repo.get_stream_events("production:checkout_button")
+        gate_events = [
+            e
+            for e in events
+            if e.event_type
+            in (
+                EventType.GATE_ASSESSMENT_CREATED,
+                EventType.GATE_ASSESSMENT_READY,
+                EventType.GATE_ASSESSMENT_WARNING,
+                EventType.GATE_ASSESSMENT_BLOCKED,
+            )
+        ]
+        assert gate_events, "Expected Gate assessment events in the Chronicle stream"
+        for event in gate_events:
+            assert event.evidence_kind == EvidenceKind.SIMULATED
+            assert event.payload.get("is_simulated_evidence") is True
+
+        created_event = next(
+            e for e in gate_events if e.event_type == EventType.GATE_ASSESSMENT_CREATED
+        )
+        assert created_event.payload.get("is_simulation") is True
 
     def test_gate_evaluation_with_prometheus_available_returns_ready(self, test_app: TestClient) -> None:
         snap_id = seed_trusted_snapshot(test_app.db_factory)

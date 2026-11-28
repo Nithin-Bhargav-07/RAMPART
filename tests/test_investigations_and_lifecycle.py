@@ -216,6 +216,8 @@ def seed_snapshot(db_factory) -> str:
         fingerprint=snapshot_model.fingerprint,
         completeness="COMPLETE",
         is_trusted=True,
+        provenance="FLAGSMITH_LIVE",
+        integration_id=1,
         features_count=1,
         feature_states_count=1,
         segments_count=0,
