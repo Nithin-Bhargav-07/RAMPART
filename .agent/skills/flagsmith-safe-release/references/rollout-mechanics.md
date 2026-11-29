@@ -73,6 +73,21 @@ A rollout's blast radius is the set of code paths that evaluate the flag:
 - Client-side SDKs expose flags to end users; a kill switch hides the UI but does
   not undo a write the feature already performed.
 
+## Why the rails exist
+
+The five rules in `SKILL.md` are each one failure that is silent rather than loud:
+
+| Rail | What goes wrong without it |
+| --- | --- |
+| Confirm the environment first | The write succeeds in the wrong environment; there is no undo prompt and no audit trail pointing at you |
+| Human approval before every mutation | An agent with `--yes` can widen a rollout or delete an override in one turn, faster than a human can read the plan |
+| Never `feature delete` | It takes variants, overrides and history with it; `--archive` retires the flag and keeps the record |
+| Never recreate the segment | New segment id → new hashes → every user moves, so a "5% → 25%" looks like a broken deploy |
+| No rung without verification | The flag read says the config is right; it says nothing about error rate, so "healthy" becomes a guess |
+
+The recurring theme: Flagsmith will accept almost any write, and the failure shows
+up as traffic going somewhere unexpected rather than as an error.
+
 ## Defaults and limits worth knowing
 
 - 500 segments per project, 2000 segment overrides per environment, 100 rules per

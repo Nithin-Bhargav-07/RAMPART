@@ -32,7 +32,7 @@ The skill is packaged under `.agent/skills/flagsmith-safe-release/`:
 
 | File | Role |
 | :--- | :--- |
-| [`SKILL.md`](../.agent/skills/flagsmith-safe-release/SKILL.md) | Core workflow instructions (Phases 0–6, Rollback, Non-negotiables, Token discipline) |
+| [`SKILL.md`](../.agent/skills/flagsmith-safe-release/SKILL.md) | Core workflow instructions (Phases 0–6, Rollback, Safety rails, Token discipline) — 2,345 tokens |
 | [`scripts/release-state.sh`](../.agent/skills/flagsmith-safe-release/scripts/release-state.sh) | Read-only Bash helper that summarizes git branch/dirty state, flag overrides, and segment split in 4 compact lines |
 | [`assets/percent-split.rules.json`](../.agent/skills/flagsmith-safe-release/assets/percent-split.rules.json) | Canonical 2-level Flagsmith rule tree (`ALL` → `ANY` → `PERCENTAGE_SPLIT` = `5%`) |
 | [`references/cli-reference.md`](../.agent/skills/flagsmith-safe-release/references/cli-reference.md) | Verified `flagsmith-cli` v2.0.0 commands, JSON shapes, `--jq` usage, and exit codes |
@@ -99,10 +99,11 @@ The skill is already placed in the workspace at `.agent/skills/flagsmith-safe-re
 
 ## 9. Token Efficiency
 
-As documented in `SKILL.md`:
-- `SKILL.md` itself is ~11.5 KB (~2.9k tokens), with detailed CLI schemas and rollout mechanics split into `references/` so they are loaded only when needed.
+Measured with the `cl100k_base` tokenizer:
+- `SKILL.md` is **2,345 tokens / 9,288 B** — down from 2,889 tokens / 11,583 B, a **18.8% reduction**. It is written as checklists for Phases 0–6 so every command, sequencing step and verification stays inline; a routine 5% → 100% run needs no reference file at all.
+- `references/cli-reference.md` (2,937 tokens) holds the multi-command run recipes — probe sweep, widening variants, promote/clean-up, rollback escalation — plus install/auth detail. `references/rollout-mechanics.md` (1,176 tokens) holds the reasoning behind each safety rail. Both load only when a step points at them.
 - Every read command uses `--jq` filtering instead of dumping raw `flag list --json` payloads.
-- `scripts/release-state.sh` compresses git + flag + override + segment split state into 4 lines (documented in `SKILL.md` as 163 bytes / ~41 tokens for a sample report).
+- `scripts/release-state.sh` compresses git + flag + override + segment split state into 4 lines (~56 tokens for a sample report).
 
 ---
 
@@ -110,4 +111,5 @@ As documented in `SKILL.md`:
 
 - **Verified Artifacts:** The skill's CLI commands, JSON schemas, exit codes, and precedence rules were verified against `flagsmith-cli` v2.0.0 documentation and Flagsmith rollout mechanics (`references/cli-reference.md`, `references/rollout-mechanics.md`).
 - **No Automated Live CLI Suite in `tests/`:** Because executing `flagsmith-safe-release` mutates a live Flagsmith project/environment and requires `flagsmith` CLI authentication (`FLAGSMITH_API_KEY`), there are no automated pytest runs in `tests/` executing live `flagsmith` CLI mutations.
+- **Offline Workflow Validation:** The exact commands `SKILL.md` prescribes were executed in order against an offline stub of the CLI that models feature defaults, segment overrides and `PERCENTAGE_SPLIT` bucketing: dark create → guarded read → 5% bind → probe sweep → 25/50/100 rungs → promote → override/segment cleanup → archive, plus the rollback path (kill switch, escalation, fix-forward) and the script's exit codes 0/2/3/4/5. 37/37 assertions passed. This proves sequencing and verification logic, not live Flagsmith API compatibility.
 - **Independent Companion Tool:** Unlike RAMPART's Guard/Gate/Chronicle web application (which is read-only toward Flagsmith), this skill is an operator-driven CLI workflow for coding agents.

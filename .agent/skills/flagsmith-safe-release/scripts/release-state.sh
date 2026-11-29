@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# release-state.sh <flag> — compact release state for an agent, in ~120 tokens.
+# release-state.sh <flag> — compact release state for an agent, in ~56 tokens.
 # Read-only. Exit 0 when it reported, 2 on usage, 3 when the CLI is missing, 4
 # when the flag cannot be read (auth/context), 5 when jq is missing.
 set -uo pipefail

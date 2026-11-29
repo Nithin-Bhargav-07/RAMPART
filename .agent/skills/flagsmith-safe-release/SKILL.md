@@ -15,61 +15,47 @@ metadata:
 
 # Flagsmith safe release
 
-Drive one feature through its whole life in Flagsmith: flag created → code
-guarded → exposed to 5% → monitored → widened → promoted to the default →
-scaffolding deleted. Every rung is one mutation, one verification, one human
-decision.
+One feature through its whole life: flag created → code guarded → 5% → monitored
+→ widened → promoted to the default → scaffolding deleted. Every rung is one
+mutation, one verification, one human decision.
 
-## Shape of the job
+## Safety rails (every phase)
 
-```
-plan → create flag → guard code → bind % override → 5% → 25% → 50% → 100% → promote → clean up
-                                     └──────────── kill switch ready at every rung ───────────┘
-```
+1. **Confirm the target before the first mutation.** `flagsmith config` shows the
+   project, environment and where each value came from. Wrong environment → stop
+   and fix the binding; a write lands in exactly one environment, with no undo.
+2. **Get human approval in chat before every mutating command on a shared
+   environment**, naming the command and the flag. `--yes` answers the CLI's own
+   prompt, never the human's.
+3. **Never `feature delete`.** It drops the flag's whole configuration;
+   `feature update --archive` is the retirement path.
+4. **Never delete and recreate the rollout segment mid-rollout.** Buckets hash the
+   segment id, so a new id re-buckets every user. Widen by editing the existing
+   segment's value.
+5. **A rung is not done until verified** — a config read *and* the repo's own
+   health signal. Never report "healthy" from a flag read, never invent metrics.
 
-## Non-negotiables
-
-1. **Confirm the target before the first mutation.** `flagsmith config` shows which
-   project and environment this directory resolves to, and where each value came
-   from. If it is not the environment you intend, stop and fix the binding — a
-   flag write lands in exactly one environment and there is no undo prompt.
-2. **Ask in chat before every mutating command on a shared environment**, naming
-   the command and the flag. `--yes` only answers the CLI's own confirmation
-   prompt; it is never a substitute for the human's approval. Agent shells should
-   use `flagsmith` mutations only after that approval.
-3. **Never delete a feature during or after a rollout.** `feature delete` drops
-   the flag's whole configuration; `feature update --archive` is the retirement
-   path.
-4. **Never delete and recreate the rollout segment mid-rollout.** Buckets are
-   derived from the segment id, so a new id re-buckets every user. To widen,
-   `segment update` the existing segment's split value.
-5. **A rung is not done until it is verified** with `flag get` *and* whatever
-   health signal the repo actually has. Do not report "healthy" from a flag read
-   alone, and never invent metrics.
-
-## Phase 0 — Ground (read-only, cheap)
+## Phase 0 — Ground (read-only)
 
 ```bash
-flagsmith config                        # project, environment, api/sdk url, and where each came from
+flagsmith config
 git branch --show-current && git status --porcelain
-<skill>/scripts/release-state.sh <flag>          # after the flag exists (this skill's directory)
+<skill>/scripts/release-state.sh <flag>     # after the flag exists; <skill> = this directory
 ```
 
-Missing CLI: `curl -fsSL https://get.flagsmith.com | sh` (or
-`brew install Flagsmith/tap/flagsmith`). No `flagsmith.json`: run
-`flagsmith init` once and commit it — it holds no secrets.
+CLI missing or no `flagsmith.json` → `references/cli-reference.md#install--context`.
 
-## Phase 1 — Plan in one message
+## Phase 1 — Plan in one message, then wait for a yes
 
-Decide and state: flag name, target environment, the rungs and percentages,
-success criteria, abort criteria, and the exact kill-switch command. Get a yes.
+State: flag name, target environment, rungs and percentages, success criteria,
+abort criteria, and the exact kill-switch command.
 
-- Flag name: lowercase kebab, describes the capability (`checkout-v2`), not the
-  ticket. Reuse is a bug — check first:
-  `flagsmith feature list --json --jq '[.[].name] | index("checkout-v2")'` → `null` means free.
-- Type: standard unless the rungs need different *values* rather than on/off.
-- Success criteria must be measurable in this repo (error rate, p95, a smoke
-  test, a queue depth) — not "looks fine".
+- [ ] Name: lowercase kebab, names the capability (`checkout-v2`), not the
+      ticket. Check reuse first:
+      `flagsmith feature list --json --jq '[.[].name] | index("checkout-v2")'` → `null` = free.
+- [ ] Type: standard unless the rungs need different *values*, not on/off.
+- [ ] Success criteria measurable in this repo (error rate, p95, a smoke test, a
+      queue depth) — not "looks fine".
 
 ## Phase 2 — Create the flag and keep it dark
 
@@ -78,13 +64,10 @@ flagsmith feature create checkout-v2 --description "New checkout flow; owner @te
 flagsmith flag get checkout-v2 --jq '{enabled,value,segment_overrides}'
 ```
 
-`feature create` makes the feature project-wide and **off** in every environment.
-Never pass `--enabled` here: the point is that the code can ship before anyone
-sees it.
+`feature create` is project-wide and **off** in every environment. Never pass
+`--enabled` here — the code ships before anyone sees it. Expect `enabled:false`.
 
 ## Phase 3 — Guard the code
-
-One read of the flag, at one place, old path as the default:
 
 ```python
 flags = flagsmith.get_environment_flags()        # or get_identity_flags(identifier)
@@ -93,70 +76,52 @@ if flags.is_feature_enabled("checkout-v2"):
 return old_checkout(...)
 ```
 
-Absent / unevaluable / erroring flag must fall through to the old path. Every
-entry point the feature touches needs the guard (HTTP handler *and* worker *and*
-cron) — a flag only kills code that checks it.
+- [ ] Absent / unevaluable / erroring flag falls through to the old path.
+- [ ] Guard every entry point the feature touches (handler *and* worker *and*
+      cron) — a flag only kills code that reads it.
+- [ ] Prove the fallback while dark:
+      `flagsmith eval checkout-v2 --identity probe-1 --jq '.flags | to_entries[0].value.enabled'` → `false`.
 
-With the flag still dark, prove the fallback without a deploy: every read must
-take the old path.
-
-```bash
-flagsmith eval checkout-v2 --identity probe-1 --jq '.flags | to_entries[0].value.enabled'   # false
-```
-
-Percentage splits apply only to **identified** identities, and only once a
-segment override matches them — with no override bound there is nothing to probe
-for, so the in/out probes are picked in Phase 4, not here.
+A percentage split needs an *identified* identity and a bound override, so the
+`in`/`out` probes are picked in Phase 4, not here.
 
 ## Phase 4 — Bind the percentage override
 
-`assets/percent-split.rules.json` is the rule tree (`--rules` takes one rule
-object, nested at most two levels):
-
-```json
-{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","value":"5"}]}]}
-```
-
-Create the segment (`rollout:<flag>`), then bind it to the feature — a segment on
-its own changes nothing until a segment override exists:
+The tree is `assets/percent-split.rules.json` —
+`{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","value":"5"}]}]}`.
+`--rules` takes one rule object, nested at most two levels.
 
 ```bash
-mkdir -p .flagsmith   # <skill> = this skill's directory
+mkdir -p .flagsmith
 cp <skill>/assets/percent-split.rules.json .flagsmith/rollout.checkout-v2.json
 flagsmith segment create rollout:checkout-v2 --rules @.flagsmith/rollout.checkout-v2.json \
   --description "5% rollout of checkout-v2"
-flagsmith flag update checkout-v2 --enable --segment rollout:checkout-v2
+flagsmith flag update checkout-v2 --enable --segment rollout:checkout-v2   # a segment alone changes nothing
 flagsmith flag get checkout-v2 --segment rollout:checkout-v2 --jq '{enabled,priority,segment}'
 ```
 
 Commit `.flagsmith/rollout.checkout-v2.json` beside `flagsmith.json`: it is the
-reviewable record of what was deployed at 5%.
+reviewable record of what is live.
 
-Pick the two standing probes now, while the split is narrowest — at 5% roughly
-one identity in twenty falls inside:
+Pick the two standing probes now, at the narrowest rung (~1 identity in 20 at 5%):
 
 ```bash
-in=""; out=""
-for i in $(seq 1 200); do
-  v=$(flagsmith eval checkout-v2 --identity "probe-$i" --jq '.flags | to_entries[0].value.enabled')
-  if [ "$v" = "true" ]; then in=${in:-probe-$i}; else out=${out:-probe-$i}; fi
-  [ -n "$in" ] && [ -n "$out" ] && break
-done
-echo "in=$in out=$out"
+flagsmith eval checkout-v2 --identity probe-7 --jq '.flags | to_entries[0].value.enabled'
 ```
 
-Those two ids are the probes for every later rung: `in` must resolve `true`,
-`out` must stay `false` until 100%. Do not re-pick them mid-rollout — a probe
-that changes bucket is evidence something re-bucketed users, not a healthy rung.
-Leave either empty only if the loop hit its cap and say so.
+Sweep `probe-1…probe-200` until one resolves `true` (`in`) and one `false`
+(`out`); loop in `references/cli-reference.md#run-recipes`. Those ids stay for
+every later rung: `in` must resolve `true` at every rung and must never fall out.
+An `out` probe turning `true` as the split widens is arithmetic, not a fault —
+an `in` probe turning `false`, or the segment id changing, is the evidence that
+users were re-bucketed. Leave one empty only if the sweep hit its cap, and say so.
 
 ## Phase 5 — Widen, one rung at a time
 
-Each rung is the same three steps. Never skip the middle one, and never move two
+Ladder 5 → 25 → 50 → 100. Three steps per rung: never skip step 2, never move two
 rungs in one command.
 
-1. **Mutate** (keeps the segment id, so buckets stay stable) — edit the committed
-   rules file and deploy it, rather than typing a second copy of the JSON:
+1. **Mutate** — edit the committed file so the segment id survives:
 
 ```bash
 jq --arg p 25 '.rules[0].conditions[0].value = $p' .flagsmith/rollout.checkout-v2.json > .flagsmith/r.json \
@@ -164,92 +129,75 @@ jq --arg p 25 '.rules[0].conditions[0].value = $p' .flagsmith/rollout.checkout-v
 flagsmith segment update rollout:checkout-v2 --rules @.flagsmith/rollout.checkout-v2.json
 ```
 
-   `segment update --rules` replaces the whole tree, so the file in the PR is
-exactly what is live. Widening never deletes the segment.
+   `segment update --rules` replaces the whole tree, so the PR shows exactly what
+   is live. Widening never deletes the segment.
 
 2. **Verify the config**, not the intention:
 
 ```bash
 flagsmith flag get checkout-v2 --segment rollout:checkout-v2 --jq '"override=\(.enabled) priority=\(.priority)"'
-flagsmith segment get rollout:checkout-v2 --jq '[.. | select(.operator=="PERCENTAGE_SPLIT") | .value] | join(",")'
+flagsmith segment get rollout:checkout-v2 --jq '[.. | select(type=="object" and .operator=="PERCENTAGE_SPLIT") | .value] | join(",")'
 ```
 
-3. **Verify behaviour**: the `in` probe resolves `true`, the `out` probe stays
-   `false` until 100%. Then compare the rung's health window
-   against the Phase-1 criteria using the repo's own telemetry (dashboards, CI,
-   or a Guard-style assessment API if this repo has one). Report the numbers you
-   actually read, with their window.
+3. **Verify behaviour**: `in` → `true`, and any probe still outside the split →
+   `false`. Then compare the rung's health window against the Phase-1 criteria
+   using the repo's own telemetry. Report the numbers you read and their window.
 
-Ladder: 5 → 25 → 50 → 100. Widening is not automatic: pause on any criterion
-breach and go to Rollback.
+Widening is not automatic: pause on any criterion breach and go to Rollback.
 
 ## Phase 6 — Promote, then remove the scaffolding
 
-A percentage split only reaches identified users, so 100% is not "done":
+A split only reaches identified users, so 100% is not done:
 
 ```bash
-flagsmith flag update checkout-v2 --enable                              # environment default on for everyone
-flagsmith flag delete checkout-v2 --segment rollout:checkout-v2 --yes    # override gone
-flagsmith segment delete rollout:checkout-v2 --yes                       # segment gone
+flagsmith flag update checkout-v2 --enable                            # default on for everyone
+flagsmith flag delete checkout-v2 --segment rollout:checkout-v2 --yes # override gone
+flagsmith segment delete rollout:checkout-v2 --yes                    # segment gone
 flagsmith flag get checkout-v2 --jq '{enabled,segment_overrides,identity_overrides}'   # 0/0
 ```
 
-Keep the flag itself until the code no longer references it, then retire it:
-delete the guarded branch in a follow-up PR, confirm with
-`flagsmith flag list --json --jq '.[] | select(.feature=="checkout-v2") | .code_references'`
-and only then `flagsmith feature update checkout-v2 --archive`. Leave a
-one-line note in the PR: flag name, final state, date.
+Keep the flag until the code stops referencing it: delete the guarded branch in a
+follow-up PR, confirm
+`flagsmith flag list --json --jq '.[] | select(.feature=="checkout-v2") | .code_references'`,
+then `flagsmith feature update checkout-v2 --archive`. One-line note in the PR:
+flag name, final state, date.
 
 ## Rollback
 
 **Kill switch = disable the segment override, not the environment default.**
-Flagsmith resolves identity overrides → segment overrides (by priority) →
-environment default. A `flag disable` on the default does *nothing* while an
-enabled segment override matches, so this is the command that actually stops a
-rollout:
+Precedence is identity → segment (by priority) → default, so `flag disable` on the
+default does *nothing* while an enabled override matches.
 
 ```bash
 flagsmith flag update checkout-v2 --disable --segment rollout:checkout-v2
-flagsmith flag get checkout-v2 --segment rollout:checkout-v2 --jq '.enabled'   # false
-flagsmith eval checkout-v2 --identity <probe-in> --jq '.flags | to_entries[0].value.enabled'   # false
+flagsmith flag get checkout-v2 --segment rollout:checkout-v2 --jq '.enabled'                   # false
+flagsmith eval checkout-v2 --identity <probe-in> --jq '.flags | to_entries[0].value.enabled'  # false
 ```
 
-Escalation, in order:
+Exposure stops within one SDK refresh. Then, in order:
 
-1. Disable the segment override (above). Exposure stops within one SDK refresh.
-2. Also disable the environment default, in case anything else turned it on.
-3. Clear stray identity overrides the rollout added — list them, then remove each:
-   `flagsmith flag list --feature checkout-v2 --identities` and
-   `flagsmith flag delete checkout-v2 --identifier <id>`.
-4. Only if the code itself misbehaves: revert the commit. A flag cannot stop
-   work already queued in a worker, nor code paths that never read the flag.
-5. Fix forward, don't re-widen. The segment and its now-disabled override still
-   exist, so re-enable that override instead of creating a second one:
+1. Disable the environment default as well, in case anything else enabled it:
+   `flagsmith flag disable checkout-v2`.
+2. Clear stray identity overrides: `flagsmith flag list --feature checkout-v2 --identities`,
+   then `flagsmith flag delete checkout-v2 --identifier <id>` for each.
+3. Revert the commit only if the code itself misbehaves — a flag cannot recall
+   queued work or paths that never read it.
+4. Fix forward: re-enable the existing override rather than building a second one —
    `flagsmith flag update checkout-v2 --enable --segment rollout:checkout-v2`.
-   Only recreate the segment if you deleted it — that re-buckets everyone — and
-   re-pick the probes if you do.
-
-Record the rollback as a comment or incident note: flag, segment id, percentage
-at the moment of rollback, probe ids, timestamp. Write the note even when the
-rollback worked — that record is what later tells a cleanup pass that the flag
-survived an incident.
+   Recreate the segment only if you deleted it, and re-pick the probes if you do.
+5. Record flag, segment id, percentage at rollback, probe ids and timestamp — as a
+   comment or incident note, even when the rollback worked.
 
 ## Token discipline
 
-Mutating one rung costs three small commands. Keep it that way:
-
-- `--jq` (or `--json | jq`) on every read; never dump a bare `--json` list.
-  `flag list --json` on a 200-flag project is thousands of tokens for one bit.
-- `flag get` for one flag; `flag list --json --jq '.[].feature' | ...` only to
-  answer "does it exist".
-- Don't re-read the flag list every rung. One `flag get`, one `segment get`.
-- Measured: this file is ~11.5 KB (~2.9k tokens); one
-  `scripts/release-state.sh` report is 163 bytes (~41 tokens) for four lines of
-  state; each probe step prints one line, not a table.
+- `--jq` (or `--json | jq`) on every read; never a bare `--json` list.
+- `flag get` for one flag; a list projection only to answer "does it exist".
+- One `flag get` + one `segment get` per rung; never re-read the flag list.
+- `scripts/release-state.sh` is four lines of state; each probe step prints one line.
 
 ## Reference
 
-- `references/cli-reference.md` — every command, flag, output shape, and exit
-  code this skill relies on, verified against flagsmith-cli v2.0.0.
+- `references/cli-reference.md` — commands, flags, output shapes, exit codes, and
+  run recipes (probe sweep, widening variants, rollback escalation).
 - `references/rollout-mechanics.md` — bucketing, precedence, segment scope, and
-  the failure modes each step above is defending against.
+  why each rail exists.

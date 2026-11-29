@@ -153,7 +153,8 @@ flagsmith feature list --json --jq '[.[].name] | index("checkout-v2")'
 flagsmith flag get checkout-v2 --jq '"\(.enabled) seg=\(.segment_overrides) id=\(.identity_overrides) refs=\(.code_references)"'
 
 # the split value, wherever it sits in the tree
-flagsmith segment get rollout:checkout-v2 --jq '[.. | select(.operator=="PERCENTAGE_SPLIT") | .value] | join(",")'
+# (type=="object" is required: bare .. descends into numbers and jq errors on them)
+flagsmith segment get rollout:checkout-v2 --jq '[.. | select(type=="object" and .operator=="PERCENTAGE_SPLIT") | .value] | join(",")'
 
 # every flag with a segment override, name only
 flagsmith flag list --json --jq '.[] | select(.segment_overrides > 0) | .feature'
@@ -161,6 +162,93 @@ flagsmith flag list --json --jq '.[] | select(.segment_overrides > 0) | .feature
 # resolved boolean for a probe identity
 flagsmith eval checkout-v2 --identity probe-7 --jq '.flags | to_entries[0].value.enabled'
 ```
+
+## Run recipes
+
+Longer forms of the commands in `SKILL.md`. Nothing here is required for a
+routine rung; it is the escape hatch when a sweep, an edit or a recovery needs
+more than one command.
+
+### Probe sweep (pick `in` / `out` at 5%)
+
+Run once, at the narrowest rung, after the segment override is bound:
+
+```bash
+in=""; out=""
+for i in $(seq 1 200); do
+  v=$(flagsmith eval checkout-v2 --identity "probe-$i" --jq '.flags | to_entries[0].value.enabled')
+  if [ "$v" = "true" ]; then in=${in:-probe-$i}; else out=${out:-probe-$i}; fi
+  [ -n "$in" ] && [ -n "$out" ] && break
+done
+echo "in=$in out=$out"
+```
+
+`probe-7` alone only tells you that one identity's answer. Keep the pair; re-using
+the same two ids is what makes a later rung comparable. If the loop exits with
+one side empty, the split is narrower than the sweep — say so rather than
+inventing a probe.
+
+Reading the pair across rungs: a widening split is a range, so the `out` probe of
+a 5% rung legitimately turns `true` once the value passes its bucket — there is no
+probe that stays out until 100%, because 100% admits everyone. The stable signal is
+the `in` probe (always `true`, never falling out) plus the segment id (constant).
+That is why re-picking probes mid-rollout destroys the comparison: a new id
+re-buckets every identity and even `in` can drop out.
+
+### Widening variants
+
+`jq` rewriting the committed file is the default. Alternatives, and when they bite:
+
+```bash
+# 1. in-place with a temp file (portable; what SKILL.md shows)
+jq --arg p 25 '.rules[0].conditions[0].value = $p' .flagsmith/rollout.checkout-v2.json \
+  > .flagsmith/r.json && mv .flagsmith/r.json .flagsmith/rollout.checkout-v2.json
+
+# 2. stdin, no temp file (GNU-compatible jq; writes before reading is done on some shells)
+flagsmith segment update rollout:checkout-v2 --rules - <<< "$(jq --arg p 25 '.rules[0].conditions[0].value = $p' .flagsmith/rollout.checkout-v2.json)"
+
+# 3. inline JSON (fine for a one-off, but nothing in git records what is live)
+flagsmith segment update rollout:checkout-v2 --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","value":"25"}]}]}'
+```
+
+`--rules` takes one rule **object**, not an array, and refuses more than two
+levels of nesting (exit 2). `segment update --rules` replaces the whole tree, so
+a hand-written variant that omits a condition silently deletes it.
+
+### Promote and clean up
+
+```bash
+flagsmith flag update checkout-v2 --enable
+flagsmith flag delete checkout-v2 --segment rollout:checkout-v2 --yes
+flagsmith segment delete rollout:checkout-v2 --yes
+flagsmith flag get checkout-v2 --jq '{enabled,segment_overrides,identity_overrides}'
+```
+
+`flag delete` without `--segment`/`--identifier` is a usage error — it can never
+delete the feature. Verify `0/0` before believing the cleanup landed; an identity
+override left over from testing still outranks the default afterwards.
+
+### Rollback escalation
+
+```bash
+# 1. stop exposure (the kill switch)
+flagsmith flag update checkout-v2 --disable --segment rollout:checkout-v2
+
+# 2. belt and braces: the environment default
+flagsmith flag disable checkout-v2
+
+# 3. stray identity overrides
+flagsmith flag list --feature checkout-v2 --identities
+flagsmith flag get checkout-v2 --identifier <id> --jq '{enabled,value}'
+flagsmith flag delete checkout-v2 --identifier <id>
+
+# 4. fix forward: re-enable the override that already exists
+flagsmith flag update checkout-v2 --enable --segment rollout:checkout-v2
+```
+
+Never create a second `rollout:` segment to recover from a bad rung: it gets a
+new id and re-buckets everyone, which defeats the comparison the probes were
+chosen for. Reuse the existing one.
 
 ## Mistakes that cost a rollout
 
