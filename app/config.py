@@ -54,6 +54,16 @@ class Settings(BaseSettings):
         description="Explicitly allow/disallow public self-registration. Defaults to False in production, True otherwise.",
     )
 
+    # Dedicated Shared Demo Account Provisioning
+    DEMO_USER_USERNAME: Optional[str] = Field(
+        default=None,
+        description="Username for the dedicated least-privileged public demo account (e.g., rampart_judge).",
+    )
+    DEMO_USER_PASSWORD: Optional[str] = Field(
+        default=None,
+        description="Password for the dedicated public demo account. Never hardcoded or logged.",
+    )
+
     # Security & Sessions
     SECRET_KEY: str = Field(
         default="rampart_insecure_development_secret_change_me_in_production_32chars",

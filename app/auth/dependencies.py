@@ -93,6 +93,13 @@ def require_roles(*allowed_roles: UserRole | str) -> Callable[[AdminSession], Ad
 require_admin = require_roles(UserRole.ADMIN)
 require_operator = require_roles(UserRole.ADMIN, UserRole.OPERATOR)
 require_developer = require_roles(UserRole.ADMIN, UserRole.OPERATOR, UserRole.DEVELOPER)
+require_demo_manager = require_roles(UserRole.ADMIN, UserRole.OPERATOR, UserRole.DEMO)
+require_viewer = require_roles(
+    UserRole.ADMIN,
+    UserRole.OPERATOR,
+    UserRole.DEVELOPER,
+    UserRole.DEMO,
+)
 
 
 def verify_csrf(

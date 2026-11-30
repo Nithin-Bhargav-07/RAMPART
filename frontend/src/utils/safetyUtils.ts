@@ -59,7 +59,7 @@ export function canEvaluateSafety(role?: string | null): boolean {
 
 /** Chronicle is read-only for every authenticated role, but not for anonymous users. */
 export function canReadChronicle(role?: string | null): boolean {
-  return role === 'ADMIN' || role === 'OPERATOR' || role === 'DEVELOPER';
+  return role === 'ADMIN' || role === 'OPERATOR' || role === 'DEVELOPER' || role === 'DEMO';
 }
 
 function sanitizeMessage(message: string): string {

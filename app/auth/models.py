@@ -18,6 +18,7 @@ class UserRole(str, enum.Enum):
     ADMIN = "ADMIN"
     OPERATOR = "OPERATOR"
     DEVELOPER = "DEVELOPER"
+    DEMO = "DEMO"
 
 
 class AdminUser(Base):

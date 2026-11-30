@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.auth.dependencies import (
     get_current_session,
-    require_developer,
     require_operator,
+    require_viewer,
     verify_csrf,
 )
 from app.auth.models import AdminSession, AdminUser
@@ -563,7 +563,7 @@ def transition_rollout_lifecycle(
 def get_rollout_lifecycle_history(
     rollout_id: str,
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> List[RolloutLifecycleTransitionResponse]:
     history = RolloutLifecycleService.list_lifecycle_history(rollout_id=rollout_id, db=db)
     return [RolloutLifecycleTransitionResponse.model_validate(h) for h in history]
@@ -578,7 +578,7 @@ def list_rollout_investigations(
     rollout_id: str,
     status_filter: Optional[str] = Query(None, alias="status"),
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> List[InvestigationResponse]:
     from app.api.v1.investigations import _serialize_investigation
 
@@ -622,7 +622,7 @@ def create_rollout_investigation(
 def get_rollout_flagsmith_context(
     rollout_id: str,
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> Dict[str, Any]:
     """Return stored Flagsmith configuration context, feature states, and allocations for a rollout."""
     record = db.execute(

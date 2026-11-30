@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.auth.dependencies import require_developer, require_operator, verify_csrf
+from app.auth.dependencies import require_developer, require_operator, require_viewer, verify_csrf
 from app.auth.models import AdminUser
 from app.database import get_db
 from app.investigations.db_models import InvestigationNoteRecord, InvestigationRecord
@@ -132,7 +132,7 @@ def list_eligible_assignees(
 def get_investigation(
     investigation_id: str,
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> InvestigationResponse:
     """Retrieve investigation by ID (all authenticated roles)."""
     record = InvestigationService.get_investigation(investigation_id=investigation_id, db=db)
@@ -180,7 +180,7 @@ def update_investigation(
 def list_investigation_notes(
     investigation_id: str,
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> List[InvestigationNoteResponse]:
     """List notes in chronological order (all authenticated roles)."""
     notes = InvestigationService.list_notes_for_investigation(

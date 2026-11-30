@@ -180,7 +180,7 @@ class CreateUserRequest(BaseModel):
     )
     role: UserRole = Field(
         ...,
-        description="Assigned role: ADMIN, OPERATOR, or DEVELOPER",
+        description="Assigned role: ADMIN, OPERATOR, DEVELOPER, or DEMO",
     )
     full_name: Optional[str] = Field(
         default=None,

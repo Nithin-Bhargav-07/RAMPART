@@ -13,8 +13,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import api_v1_router
+from app.auth.demo_user import ensure_demo_user_provisioned
 from app.config import Settings, get_settings
-from app.database import check_database_connection, engine
+from app.database import SessionLocal, check_database_connection, engine
 from app.services.errors import ChronicleWriteError
 from app.services.monitoring_worker import MonitoringWorker
 from rampart.middleware import RampartMiddleware
@@ -29,8 +30,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("Starting RAMPART backend %s [env=%s]...", settings.VERSION, settings.ENVIRONMENT)
 
     # Verify initial database connectivity
-    if check_database_connection(engine):
+    target_engine = getattr(app.state, "engine", None) or engine
+    session_factory = getattr(app.state, "session_factory", None) or SessionLocal
+    if check_database_connection(target_engine):
         logger.info("Database connection established successfully.")
+        ensure_demo_user_provisioned(settings, session_factory=session_factory)
     else:
         logger.warning(
             "Database connection failed at startup. Backing store may be initializing."

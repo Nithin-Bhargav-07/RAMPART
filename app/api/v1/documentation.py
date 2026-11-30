@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app.auth.dependencies import require_developer
+from app.auth.dependencies import require_viewer
 from app.auth.models import AdminUser
 
 router = APIRouter(prefix="/documentation", tags=["Documentation"])
@@ -85,7 +85,7 @@ _ALLOWED_DOCS_BY_ID: Dict[str, DocEntry] = {d.doc_id: d for d in _ALLOWED_DOCS}
     summary="List available RAMPART documentation guides",
 )
 def list_documentation(
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> List[DocEntry]:
     return _ALLOWED_DOCS
 
@@ -96,7 +96,7 @@ def list_documentation(
 )
 def get_documentation_asset(
     asset_name: str,
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> FileResponse:
     safe_name = Path(asset_name).name
     if safe_name != asset_name or Path(safe_name).suffix.lower() not in _ALLOWED_IMAGE_EXTS:
@@ -122,7 +122,7 @@ def get_documentation_asset(
 )
 def get_documentation(
     doc_id: str,
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> DocContentResponse:
     entry = _ALLOWED_DOCS_BY_ID.get(doc_id)
     if entry is None:

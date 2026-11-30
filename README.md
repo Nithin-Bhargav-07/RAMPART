@@ -12,6 +12,23 @@ RAMPART does **not** replace Flagsmith or evaluate flags in place of Flagsmith. 
 
 ---
 
+## Judge Access
+
+- **Live Application:** [https://rampart-l3ia.onrender.com/](https://rampart-l3ia.onrender.com/)
+- **Demo Video:** [https://www.youtube.com/watch?v=VIKTOAQ1ITU](https://www.youtube.com/watch?v=VIKTOAQ1ITU)
+- **Demo Username:** `rampart_judge`
+- **Demo Password:** Supplied separately for evaluation (not stored in the repository)
+
+> **Note:** `rampart_judge` is a shared, least-privileged (`DEMO` role) demonstration account. It cannot modify operational rollouts, manage users, or alter live Flagsmith/Prometheus integrations.
+
+### How to Explore Demo Scenarios
+
+1. Open [https://rampart-l3ia.onrender.com/](https://rampart-l3ia.onrender.com/) and sign in with `rampart_judge`.
+2. In the Command Center (`/app`), click **Demo Mode** (or **Demo Scenarios** if Demo Mode is already active) in the top-right action bar.
+3. Select any of the 7 deterministic scenarios (for example, *Critical Rollout Incident* or *Multiple Active Rollouts*) to load isolated demo data and follow the **Guided Walkthrough** bar across Command Center, Rollouts, Gate, Guard, and Chronicle.
+
+---
+
 ## Why RAMPART Is Needed
 
 Feature-flag platforms make it easy to toggle features or adjust percentage rollouts, while metrics backends like Prometheus record raw time-series data. However, engineering teams still face critical operational gaps between flag configuration and production safety:

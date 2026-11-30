@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_session, require_admin, require_developer, verify_csrf
+from app.auth.dependencies import get_current_session, require_admin, require_viewer, verify_csrf
 from app.auth.models import AdminSession, AdminUser
 from app.config import Settings, get_settings
 from app.database import get_db
@@ -182,7 +182,7 @@ def _handle_adapter_errors(exc: Exception) -> HTTPException:
 )
 def get_integration_status(
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> FlagsmithIntegrationStatusResponse:
     """Return safe integration status view. Raw credentials are never exposed."""
     integration = _get_integration_or_none(db)
@@ -765,7 +765,7 @@ def retrieve_configuration_snapshot(
 )
 def get_latest_snapshot(
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> FlagsmithSnapshotSummaryResponse:
     """Return summary metadata of the most recently persisted configuration snapshot."""
     stmt = (
@@ -793,7 +793,7 @@ def list_snapshots(
     trusted_only: bool = Query(False, description="Filter only trusted snapshots"),
     limit: int = Query(20, ge=1, le=100, description="Max snapshots to return"),
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> List[FlagsmithSnapshotSummaryResponse]:
     """Return stored configuration snapshots ordered by creation date descending."""
     stmt = select(FlagsmithSnapshotRecord)

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.auth.dependencies import require_developer, require_operator, verify_csrf
+from app.auth.dependencies import require_demo_manager, require_viewer, verify_csrf
 from app.auth.models import AdminUser
 from app.config import Settings, get_settings
 from app.database import demo_engine as default_demo_engine
@@ -108,7 +108,7 @@ def _resolve_demo_engine(request: Request):
 def get_demo_status(
     request: Request,
     settings: Settings = Depends(get_settings),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> DemoStatusResponse:
     target_engine = getattr(request.app.state, "demo_engine", None)
     return _build_status(settings, target_engine=target_engine)
@@ -122,7 +122,7 @@ def get_demo_status(
 def list_demo_scenarios(
     request: Request,
     settings: Settings = Depends(get_settings),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> DemoScenarioCatalogResponse:
     target_engine = getattr(request.app.state, "demo_engine", None)
     snap = demo_state_manager.get_state(settings, target_engine=target_engine)
@@ -144,7 +144,7 @@ def load_demo_scenario(
     scenario_id: str,
     request: Request,
     settings: Settings = Depends(get_settings),
-    _operator: AdminUser = Depends(require_operator),
+    _operator: AdminUser = Depends(require_demo_manager),
 ) -> DemoStatusResponse:
     if scenario_id not in DEMO_SCENARIOS_BY_ID:
         raise HTTPException(
@@ -181,7 +181,7 @@ def load_demo_scenario(
 def reset_demo_scenario(
     request: Request,
     settings: Settings = Depends(get_settings),
-    _operator: AdminUser = Depends(require_operator),
+    _operator: AdminUser = Depends(require_demo_manager),
 ) -> DemoStatusResponse:
     state_engine = getattr(request.app.state, "demo_engine", None)
     snap = demo_state_manager.get_state(settings, target_engine=state_engine)
@@ -220,7 +220,7 @@ def reset_demo_scenario(
 def exit_demo_mode(
     request: Request,
     settings: Settings = Depends(get_settings),
-    _operator: AdminUser = Depends(require_operator),
+    _operator: AdminUser = Depends(require_demo_manager),
 ) -> DemoStatusResponse:
     if settings.OPERATING_MODE == "DEMO":
         raise HTTPException(

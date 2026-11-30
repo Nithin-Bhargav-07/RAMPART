@@ -6,6 +6,23 @@
 
 ---
 
+## Judge Access
+
+- **Live Application:** [https://rampart-l3ia.onrender.com/](https://rampart-l3ia.onrender.com/)
+- **Demo Video:** [https://www.youtube.com/watch?v=VIKTOAQ1ITU](https://www.youtube.com/watch?v=VIKTOAQ1ITU)
+- **Demo Username:** `rampart_judge`
+- **Demo Password:** Supplied separately for evaluation (not stored in the repository)
+
+> **Note:** This is a shared, least-privileged (`DEMO` role) account intended solely for product demonstration. It permits read-only exploration and Demo Mode scenario switching while blocking user management, operational rollout mutations, and live integration changes.
+
+### Logging In and Opening Demo Scenarios
+
+1. Visit [https://rampart-l3ia.onrender.com/](https://rampart-l3ia.onrender.com/) and log in via the standard login page using `rampart_judge` and the evaluation password.
+2. From the Command Center (`/app`), click **Demo Mode** (or **Demo Scenarios** if already active) to open the **Demo Scenario Manager**.
+3. Choose any prepared scenario to seed the isolated demo database, then use the **Guided Walkthrough** bar or sidebar navigation to inspect Rollouts, Gate, Guard, and Chronicle.
+
+---
+
 ## 1. Opening Introduction (30 seconds)
 
 > *"RAMPART stands for **Risk-Aware Monitoring and Protection for Adaptive Rollouts and Treatments**. It is an independent safety, pre-rollout verification, and governance layer built around feature-flag platforms like Flagsmith and telemetry systems like Prometheus."*

@@ -291,6 +291,11 @@ def change_password(
     Invalidates all other active sessions for this user.
     """
     user = session.user
+    if user.role == UserRole.DEMO.value:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Shared demo account password cannot be changed via API.",
+        )
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

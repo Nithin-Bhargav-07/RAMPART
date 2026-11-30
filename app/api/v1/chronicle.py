@@ -13,7 +13,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.auth.dependencies import require_developer
+from app.auth.dependencies import require_viewer
 from app.auth.models import AdminUser
 from app.chronicle.schemas import (
     ChronicleEventResponse,
@@ -82,7 +82,7 @@ def list_chronicle_events(
     offset: int = Query(default=0, ge=0),
     ascending: bool = Query(default=False),
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> List[ChronicleEventResponse]:
     """Return Chronicle events newest-first by default."""
     repo = _get_chronicle_repo(db)
@@ -118,7 +118,7 @@ def list_chronicle_events(
 def get_chronicle_event(
     event_id: str,
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> ChronicleEventResponse:
     repo = _get_chronicle_repo(db)
     try:
@@ -144,7 +144,7 @@ def get_chronicle_event(
 )
 def list_chronicle_streams(
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> List[ChronicleStreamSummary]:
     repo = _get_chronicle_repo(db)
     try:
@@ -165,7 +165,7 @@ def list_chronicle_streams(
 )
 def get_chronicle_summary(
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> ChronicleSummaryResponse:
     repo = _get_chronicle_repo(db)
     try:
@@ -188,7 +188,7 @@ def verify_chronicle_integrity(
     stream_key: Optional[str] = Query(default=None, max_length=256),
     max_streams: int = Query(default=50, ge=1, le=500),
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> ChronicleIntegrityResponse:
     """Verify a specific stream, or verify all streams up to ``max_streams``.
 

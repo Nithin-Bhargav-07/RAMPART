@@ -228,7 +228,7 @@ export const ChroniclePage: React.FC = () => {
         <EmptyState
           icon={<ScrollText className="h-6 w-6 text-[#1F1F1F] dark:text-[#ECECF4]" />}
           title="Chronicle access denied"
-          description="Chronicle requires an authenticated ADMIN, OPERATOR or DEVELOPER role. The backend enforces this restriction."
+          description="Chronicle requires an authenticated ADMIN, OPERATOR, DEVELOPER, or DEMO role. The backend enforces this restriction."
         />
       </div>
     );

@@ -14,6 +14,12 @@ if [ -n "${JUDGE_ADMIN_USERNAME:-}" ] && [ -n "${JUDGE_ADMIN_PASSWORD:-}" ]; the
   python /app/scripts/bootstrap_judge_admin.py
 fi
 
+# Idempotent dedicated public demo account bootstrap (creates account only if absent)
+if [ -n "${DEMO_USER_USERNAME:-}" ] && [ -n "${DEMO_USER_PASSWORD:-}" ]; then
+  echo "[entrypoint] Ensuring dedicated public demo account exists..."
+  python /app/scripts/bootstrap_demo_user.py
+fi
+
 # Start Uvicorn ASGI server bound to injected PORT (Render / Railway / Docker)
 LISTEN_PORT="${PORT:-8000}"
 echo "[entrypoint] Starting Uvicorn ASGI application on 0.0.0.0:${LISTEN_PORT}..."

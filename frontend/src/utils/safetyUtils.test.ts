@@ -108,11 +108,13 @@ test('RBAC helpers match backend role requirements', () => {
   assert.equal(canEvaluateSafety('ADMIN'), true);
   assert.equal(canEvaluateSafety('OPERATOR'), true);
   assert.equal(canEvaluateSafety('DEVELOPER'), false);
+  assert.equal(canEvaluateSafety('DEMO'), false);
   assert.equal(canEvaluateSafety(undefined), false);
 
   assert.equal(canReadChronicle('ADMIN'), true);
   assert.equal(canReadChronicle('OPERATOR'), true);
   assert.equal(canReadChronicle('DEVELOPER'), true);
+  assert.equal(canReadChronicle('DEMO'), true);
   assert.equal(canReadChronicle(undefined), false);
 });
 

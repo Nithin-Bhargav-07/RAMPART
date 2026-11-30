@@ -8,7 +8,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.auth.dependencies import require_developer
+from app.auth.dependencies import require_viewer
 from app.auth.models import AdminUser
 from app.command_center.schemas import (
     AttentionQueueItem,
@@ -38,7 +38,7 @@ def _get_chronicle_repo(db: Session) -> ChronicleRepository:
 )
 def get_command_center_summary(
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> CommandCenterSummaryResponse:
     """Retrieve operational counts, 24h Gate metrics, and integration health (all authenticated roles)."""
     chronicle_repo = _get_chronicle_repo(db)
@@ -52,7 +52,7 @@ def get_command_center_summary(
 )
 def get_attention_queue(
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> List[AttentionQueueItem]:
     """Retrieve rollouts grouped by feature with unresolved investigations and breaches."""
     return CommandCenterService.get_attention_queue(db=db)
@@ -66,7 +66,7 @@ def get_attention_queue(
 def get_activity_feed(
     hours: int = Query(default=24, ge=1, le=168, description="Time window in hours"),
     db: Session = Depends(get_db),
-    _user: AdminUser = Depends(require_developer),
+    _user: AdminUser = Depends(require_viewer),
 ) -> List[CommandCenterActivityItem]:
     """Retrieve recent operational events from the last 24 hours."""
     chronicle_repo = _get_chronicle_repo(db)
@@ -80,7 +80,7 @@ def get_activity_feed(
 )
 def get_recommended_actions(
     db: Session = Depends(get_db),
-    user: AdminUser = Depends(require_developer),
+    user: AdminUser = Depends(require_viewer),
 ) -> List[RecommendedActionItem]:
     """Retrieve operational recommendations derived from actual system state and user role."""
     return CommandCenterService.get_recommended_actions(db=db, user_role=user.role)
