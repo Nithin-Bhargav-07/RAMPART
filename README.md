@@ -17,7 +17,7 @@ RAMPART does **not** replace Flagsmith or evaluate flags in place of Flagsmith. 
 - **Live Application:** [https://rampart-l3ia.onrender.com/](https://rampart-l3ia.onrender.com/)
 - **Demo Video:** [https://www.youtube.com/watch?v=VIKTOAQ1ITU](https://www.youtube.com/watch?v=VIKTOAQ1ITU)
 - **Demo Username:** `rampart_judge`
-- **Demo Password:** Supplied separately for evaluation (not stored in the repository)
+- **Demo Password:** `Demo@123`
 
 > **Note:** `rampart_judge` is a shared, least-privileged (`DEMO` role) demonstration account. It cannot modify operational rollouts, manage users, or alter live Flagsmith/Prometheus integrations.
 
