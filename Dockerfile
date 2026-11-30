@@ -37,6 +37,7 @@ COPY JUDGE_WALKTHROUGH.md /app/JUDGE_WALKTHROUGH.md
 COPY docs/ /app/docs/
 COPY scripts/entrypoint.sh /app/scripts/entrypoint.sh
 COPY scripts/bootstrap_judge_admin.py /app/scripts/bootstrap_judge_admin.py
+COPY scripts/bootstrap_demo_user.py /app/scripts/bootstrap_demo_user.py
 COPY --from=frontend-builder /frontend/dist /app/frontend/dist
 
 # Set environment variables
