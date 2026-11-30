@@ -8,7 +8,7 @@ RAMPART is an independent safety, pre-rollout verification, and governance layer
 
 RAMPART does **not** replace Flagsmith or evaluate flags in place of Flagsmith. Instead, it wraps rollout workflows with deterministic pre-deployment checks (**Gate**), continuous or on-demand telemetry risk evaluation (**Guard**), and a tamper-evident audit timeline (**Chronicle**).
 
-![RAMPART Command Center](docs/screenshots/dashboard-final.png)
+![RAMPART Command Center](docs/dashboard-final.png)
 
 ---
 
